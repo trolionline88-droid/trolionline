@@ -51,9 +51,9 @@ test('tier grosir tertinggi, diskon produk, kupon maksimum, dan asuransi dihitun
   assert.equal(result.items[0].line_discount, 35000);
   assert.equal(result.items[0].line_total, 315000);
   assert.equal(result.subtotal, 350000);
-  assert.equal(result.discount, 66500);
-  assert.equal(result.insuranceFee, 1418);
-  assert.equal(result.total, 284918);
+  assert.equal(result.discount, 55000);
+  assert.equal(result.insuranceFee, 1475);
+  assert.equal(result.total, 296475);
   assert.equal(result.promoId, 'coupon-1');
 });
 
