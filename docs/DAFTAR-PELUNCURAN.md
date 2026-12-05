@@ -2,9 +2,9 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Poin 24 selesai melalui uji responsif otomatis pada Chromium, Firefox, dan WebKit dengan viewport ponsel setara Android, tablet, dan laptop; pemeriksaan mencakup CTA, tautan navigasi, halaman 404, serta tidak adanya overflow horizontal. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: harga grosir bertingkat, diskon produk, kupon, serta promo kilat sudah terhubung ke mesin harga server. Promo kilat memiliki jadwal, batas stok, dan reservasi kuota atomik yang dikunci bersama reservasi stok produk; database menolak promo tanpa batas kuota yang valid. Kuota kembali saat pesanan dibatalkan/kedaluwarsa dan menjadi terpakai saat pembayaran disetujui. Tes harga lulus di CI #168; smoke test SQL rollback membuktikan kuota penuh ditolak, pembatalan melepas kuota, dan kuota terpakai tidak dapat dijual ulang. Uji browser nyata masih terbuka. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
+Status diperbarui 6 Desember 2026. Poin 24 selesai melalui uji responsif otomatis pada Chromium, Firefox, dan WebKit dengan viewport ponsel setara Android, tablet, dan laptop; pemeriksaan mencakup CTA, tautan navigasi, halaman 404, serta tidak adanya overflow horizontal. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 selesai: harga grosir bertingkat, diskon produk/toko, kupon, dan promo kilat terhubung ke mesin harga server. Tes regresi mencakup ambang harga grosir, cakupan dan batas diskon, masa aktif promo, minimal belanja dan batas maksimum kupon, serta jadwal flash sale. CI #183 lulus seluruh tahap: audit dependensi, tes harga, TypeScript, build, dan tes browser responsif. Smoke test SQL rollback membuktikan kuota flash sale penuh ditolak, pembatalan melepas reservasi, dan kuota terpakai tidak dapat dijual ulang. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
-## Sudah selesai — 26/35
+## Sudah selesai — 27/35
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 20–22).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -25,7 +25,7 @@ Status diperbarui 6 Desember 2026. Poin 24 selesai melalui uji responsif otomati
 - [x] 17. Pengelolaan produk seller: tambah, ubah, unggah foto, atur harga/stok, dan tampilkan/sembunyikan produk; perubahan lulus CI.
 - [x] 18. Keranjang multi-produk tersimpan di perangkat, jumlah dapat diubah, produk dikelompokkan per toko, checkout per toko, dan harga/stok dihitung ulang di server; CI run #90 lulus.
 
-## Belum selesai — 9/35
+## Belum selesai — 8/35
 
 ### A. Rilis dan akses publik
 
@@ -53,7 +53,7 @@ Status diperbarui 6 Desember 2026. Poin 24 selesai melalui uji responsif otomati
 ### D. Keuangan dan fitur pertumbuhan
 
 - [x] 33. Laporan keuangan platform tersedia: kewajiban setoran tercatat ketika pembayaran order disetujui, setoran terverifikasi mengurangi kewajiban per jenis, dan Super Admin dapat melihat ringkasan harian, ringkasan per jenis, saldo kewajiban/setoran per Seller, serta antrean verifikasi. View laporan memakai security_invoker dan RLS buku kas admin-only; smoke test SQL menguji pencatatan dan rekonsiliasi.
-- [ ] 34. Selesaikan dan uji harga grosir bertingkat, diskon produk, kupon, promo toko, dan promo kilat/flash sale. Harga grosir, diskon, kupon, dan promo kilat sudah memiliki validasi server serta tes regresi otomatis. Promo kilat menggunakan batas stok yang diperiksa secara atomik di database; uji checkout browser nyata masih perlu diselesaikan. **Affiliate dikeluarkan sementara dari ruang lingkup** sampai proses pendaftaran dan pengelolaan akun affiliate ditetapkan.
+- [x] 34. Harga grosir bertingkat, diskon produk/toko, kupon, promo toko, dan promo kilat/flash sale telah terhubung ke perhitungan harga server. Tes regresi memeriksa ambang kuantitas, cakupan produk, batas potongan, masa aktif promo, minimum belanja, kupon invalid, jadwal flash sale, dan prioritas diskon. Kuota flash sale dikunci atomik bersama reservasi stok; smoke test SQL rollback membuktikan kuota penuh ditolak, pembatalan melepas reservasi, dan kuota yang sudah terpakai tidak dijual ulang. CI #183 lulus audit dependensi, tes harga, TypeScript, build, serta tes browser responsif. **Affiliate dikeluarkan sementara dari ruang lingkup** sampai proses pendaftaran dan pengelolaan akun affiliate ditetapkan.
 - [ ] 35. Selesaikan integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, dan smoke test produksi sebelum transaksi publik.
 
 ## Aturan penyelesaian
