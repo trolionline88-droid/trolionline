@@ -13,7 +13,7 @@ Database aktif saat dokumen ini dibuat belum memiliki akun Auth atau anggota Sup
 
 Aktivasi tidak dapat dijalankan dari chat karena email pemilik dan konfigurasi Vercel harus diisi oleh pemilik akun. Jangan mengirim kata sandi atau secret ke chat.
 
-## Setelah Super Admin aktif
+## Aktivasi WhatsApp mitra\n\nForm mitra kini mendukung pilihan email atau nomor WhatsApp + kata sandi. Jalur WhatsApp menggunakan OTP Supabase dengan `channel: whatsapp`; untuk mengirim pesan WhatsApp, project Auth harus memakai provider **Twilio** atau **Twilio Verify** dan sender WhatsApp yang telah disetujui. Konfigurasi ini berada pada Authentication → Providers → Phone di Supabase Dashboard. Jangan mengaktifkan tombol WhatsApp di produksi sebelum pengiriman OTP berhasil diuji. Referensi: https://supabase.com/docs/guides/auth/phone-login\n\n## Setelah Super Admin aktif
 
 1. Buka **Pengaturan platform** (`/admin/pengaturan`) dan isi rekening penerimaan platform.
 2. Periksa harga membership: normal Rp399.000 per 30 hari; promo/perpanjangan Rp99.000 per 30 hari.
