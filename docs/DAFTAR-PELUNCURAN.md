@@ -2,7 +2,7 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
+Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; tidak termasuk fitur aktif maupun perhitungan transaksi. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
 ## Sudah selesai — 25/35
 
@@ -53,7 +53,7 @@ Status diperbarui 6 Desember 2026. Poin 29–31 sudah diimplementasikan. Poin 33
 ### D. Keuangan dan fitur pertumbuhan
 
 - [x] 33. Laporan keuangan platform tersedia: kewajiban setoran tercatat ketika pembayaran order disetujui, setoran terverifikasi mengurangi kewajiban per jenis, dan Super Admin dapat melihat ringkasan harian, ringkasan per jenis, saldo kewajiban/setoran per Seller, serta antrean verifikasi. View laporan memakai security_invoker dan RLS buku kas admin-only; smoke test SQL menguji pencatatan dan rekonsiliasi.
-- [ ] 34. Aktifkan dan uji fungsi affiliate (tautan unik per produk, komisi ditetapkan seller dan pencatatannya), harga grosir/reseller bertingkat, diskon, kupon, serta promo.
+- [ ] 34. Aktifkan dan uji harga grosir bertingkat, diskon produk, kupon, serta promo toko. **Affiliate dikeluarkan sementara dari ruang lingkup** sampai proses pendaftaran dan pengelolaan akun affiliate ditetapkan.
 - [ ] 35. Selesaikan integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, dan smoke test produksi sebelum transaksi publik.
 
 ## Aturan penyelesaian
@@ -64,6 +64,7 @@ Status diperbarui 6 Desember 2026. Poin 29–31 sudah diimplementasikan. Poin 33
 - Poin 13 adalah halaman akun pelanggan lama, bukan ketentuan bahwa pembeli harus login. Fitur itu tidak boleh menghalangi guest checkout.
 - Poin 1 berarti domain sudah dimiliki, bukan berarti domain sudah terhubung.
 - CI lulus tidak berarti deployment produksi atau uji transaksi end-to-end browser/API berhasil; poin 19 dan 32 tetap terbuka.
+- Program affiliate saat ini ditangguhkan; jangan tampilkan menu, tautan, komisi, atau tagihan affiliate dalam alur aktif. Kolom/data lama dipertahankan agar tidak merusak riwayat.
 - Token pesanan adalah rahasia pembeli. Jangan memasukkan token, kata sandi, OTP, atau bukti transfer asli ke laporan.
 - Reservasi stok kedaluwarsa tidak boleh dianggap transaksi siap dibayar; seller hanya dapat melanjutkan pesanan yang masih memiliki reservasi aktif.
 - Vercel build-rate-limit menunda deployment, bukan pekerjaan GitHub/Supabase yang tidak bergantung pada deployment.
