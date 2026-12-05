@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:pricing": "node --test tests/commerce-pricing.test.mjs",
-    "test:responsive": "playwright test"
+    "test:responsive": "playwright test",
+    "test:proof": "node --test tests/payment-proof.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
