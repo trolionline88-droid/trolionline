@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../lib/commerce/payment-proof.ts';
+
+test('menerima signature JPG, PNG, WEBP, dan PDF yang benar', () => {
+  assert.deepEqual(detectPaymentProofFile(Uint8Array.from([0xff,0xd8,0xff,0x00])), {ext:'jpg',mime:'image/jpeg'});
+  assert.deepEqual(detectPaymentProofFile(Uint8Array.from([137,80,78,71,13,10,26,10])), {ext:'png',mime:'image/png'});
+  assert.deepEqual(detectPaymentProofFile(Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80])), {ext:'webp',mime:'image/webp'});
+  assert.deepEqual(detectPaymentProofFile(new TextEncoder().encode('%PDF-1.7')), {ext:'pdf',mime:'application/pdf'});
+});
+
+test('menolak signature palsu, file kosong, dan signature terpotong', () => {
+  assert.equal(detectPaymentProofFile(new Uint8Array()), null);
+  assert.equal(detectPaymentProofFile(new TextEncoder().encode('bukan gambar')), null);
+  assert.equal(detectPaymentProofFile(Uint8Array.from([137,80,78,71])), null);
+  assert.equal(detectPaymentProofFile(new TextEncoder().encode('%PD')), null);
+});
+
+test('batas unggah bukti transfer adalah 5 MB', () => {
+  assert.equal(MAX_PAYMENT_PROOF_SIZE, 5 * 1024 * 1024);
+});
