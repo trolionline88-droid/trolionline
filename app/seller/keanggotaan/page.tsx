@@ -1,5 +1,5 @@
 'use client';
-import {FormEvent,useEffect,useState} from 'react';
+import {ChangeEvent,FormEvent,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '../../../lib/supabase/browser';
 type Bank={bank_name?:string;account_number?:string;account_name?:string;name?:string;number?:string;holder?:string};
