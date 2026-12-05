@@ -2,24 +2,16 @@
 
 Database aktif saat dokumen ini dibuat belum memiliki akun Auth atau anggota Super Admin. Demi keamanan, aplikasi tidak menyediakan tombol pendaftaran Super Admin publik.
 
-## Langkah aktivasi
+## Langkah aktivasi yang aman
 
-1. Buka situs TROLIONLINE dan buat akun pemilik melalui halaman **Daftar akun pelanggan** menggunakan email milik pemilik platform.
-2. Selesaikan konfirmasi email, lalu masuk sekali agar akun tercatat pada Supabase Auth.
-3. Buka Supabase Dashboard untuk project TROLIONLINE yang sudah ada, lalu masuk ke SQL Editor.
-4. Jalankan query berikut dengan mengganti alamat email contoh menjadi email pemilik yang baru didaftarkan:
+1. Tambahkan environment variable `BOOTSTRAP_SUPER_ADMIN_EMAIL` pada project Vercel yang sudah ada, dengan email pemilik platform.
+2. Pastikan `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` telah diisi pada environment yang benar. Kunci service role harus server-only.
+3. Buka situs TROLIONLINE, buat akun pemilik melalui halaman daftar akun pelanggan, lalu konfirmasi email.
+4. Masuk menggunakan email pemilik yang sama, lalu buka `/admin/bootstrap`.
+5. Tekan **Aktifkan Super Admin pertama**. Backend memeriksa email terkonfirmasi, mengunci proses secara atomik, dan hanya mengizinkan satu Super Admin pertama. Fungsi database hanya dapat dipanggil service role; pengguna publik tidak dapat memanggilnya.
+6. Keluar lalu masuk kembali, kemudian buka dashboard `/admin`.
 
-```sql
-insert into public.platform_admins (user_id)
-select id
-from auth.users
-where lower(email) = lower('EMAIL-PEMILIK-ANDA')
-on conflict (user_id) do nothing;
-```
-
-5. Keluar dari TROLIONLINE, lalu masuk kembali. Buka halaman `/admin`.
-
-**Penting:** jalankan query tersebut hanya untuk akun pemilik platform yang benar. Jangan memberikan akses Super Admin kepada seller atau pelanggan biasa.
+Aktivasi tidak dapat dijalankan dari chat karena email pemilik dan konfigurasi Vercel harus diisi oleh pemilik akun. Jangan mengirim kata sandi atau secret ke chat.
 
 ## Setelah Super Admin aktif
 
@@ -28,12 +20,12 @@ on conflict (user_id) do nothing;
 3. Gunakan **Pemeriksaan Mitra** untuk meninjau pendaftaran.
 4. Gunakan **Keuangan & verifikasi setoran** untuk memeriksa bukti pembayaran membership dan setoran seller.
 
-## Variabel Vercel
+## Pemeriksaan environment Vercel\n\nSetelah Super Admin aktif dan kode terbaru ter-deploy, buka **Dashboard Super Admin → Pemeriksaan konfigurasi** (`/admin/diagnostik`). Halaman ini memeriksa keberadaan variabel inti dan koneksi database tanpa menampilkan nilai kunci rahasia. Status pada halaman ini menjadi bukti verifikasi; file `.env.example` hanya contoh, bukan bukti bahwa environment produksi sudah diisi.\n\n## Variabel Vercel
 
 Pada project Vercel yang sudah terhubung, pastikan tersedia:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (server-only, tidak boleh memakai prefix `NEXT_PUBLIC_`)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only, tidak boleh memakai prefix `NEXT_PUBLIC_`)\n- `BOOTSTRAP_SUPER_ADMIN_EMAIL` (email pemilik yang sudah dikonfirmasi; hapus setelah bootstrap pertama berhasil jika tidak diperlukan lagi)
 
 Jangan mengirim token atau secret melalui chat.
 
