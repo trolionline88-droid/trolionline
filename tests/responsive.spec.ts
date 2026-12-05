@@ -1,4 +1,4 @@
-import { test, expect, devices } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 const viewports = [
   { name: 'Android phone', width: 390, height: 844, isMobile: true, hasTouch: true },
