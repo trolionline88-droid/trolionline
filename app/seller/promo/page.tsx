@@ -75,7 +75,7 @@ export default function SellerPromoPage() {
   }
 
   return <main className="min-h-screen bg-slate-50"><header className="border-b bg-white"><div className="mx-auto max-w-5xl px-5 py-4"><Link href="/seller" className="font-black">← Dashboard Mitra</Link></div></header>
-    <div className="mx-auto max-w-5xl px-5 py-8"><p className="text-xs font-extrabold tracking-widest text-blue-700">PROMO TOKO</p><h1 className="mt-2 text-3xl font-black">Diskon dan Kupon</h1><p className="mt-2 max-w-2xl text-slate-600">Buat diskon produk, kupon, atau promo kilat dengan batas stok. Harga dan kuota diperiksa ulang oleh server saat pembeli memesan.</p>
+    <div className="mx-auto max-w-5xl px-5 py-8"><p className="text-xs font-extrabold tracking-widest text-blue-700">PROMO TOKO</p><h1 className="mt-2 text-3xl font-black">Diskon, Kupon, dan Promo Kilat</h1><p className="mt-2 max-w-2xl text-slate-600">Buat diskon produk, kupon, atau promo kilat dengan batas stok. Harga dan kuota diperiksa ulang oleh server saat pembeli memesan.</p>
       {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Buat promo baru</h2>
