@@ -2,9 +2,9 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026.
+Status diperbarui 6 Desember 2026. Revisi terakhir: guest checkout dasar telah diimplementasikan dan CI #100 lulus.
 
-## Sudah selesai — 18/35
+## Sudah selesai — 19/35
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 20–22).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -25,7 +25,7 @@ Status diperbarui 6 Desember 2026.
 - [x] 17. Pengelolaan produk seller: tambah, ubah, unggah foto, atur harga/stok, dan tampilkan/sembunyikan produk; perubahan lulus CI.
 - [x] 18. Keranjang multi-produk tersimpan di perangkat, jumlah dapat diubah, produk dikelompokkan per toko, checkout per toko, dan harga/stok dihitung ulang di server; CI run #90 lulus.
 
-## Belum selesai — 17/35
+## Belum selesai — 16/35
 
 ### A. Rilis dan akses publik
 
@@ -42,7 +42,7 @@ Status diperbarui 6 Desember 2026.
 
 ### C. Guest checkout dan transaksi aman — diperluas dari pekerjaan transaksi sebelumnya
 
-- [ ] 26. Ubah backend checkout agar pembeli dapat membuat pesanan tanpa login; tetap validasi toko aktif, membership, produk, harga, jumlah, dan stok di server.
+- [x] 26. Backend checkout menerima pembeli tanpa login (`buyer_id` tetap null untuk tamu), tetap memvalidasi toko aktif, membership, kepemilikan dan status produk, harga, jumlah, serta stok di server. Form checkout tidak lagi mensyaratkan login dan mengarahkan pembeli ke halaman konfirmasi dengan kode pesanan. CI #100 lulus (npm install, npm audit, TypeScript, Next.js build).
 - [ ] 27. Buat token pelacakan pesanan acak, kuat, tidak mudah ditebak, disimpan dengan aman, serta punya mekanisme kedaluwarsa/pencabutan.
 - [ ] 28. Buat halaman pelacakan pesanan publik berbasis token untuk melihat status, rincian pembayaran yang diperlukan, konfirmasi ongkir, dan status pengiriman tanpa membuka data internal.
 - [ ] 29. Sediakan unggah bukti transfer tanpa akun melalui token; batasi ukuran/jenis file, gunakan penyimpanan privat, dan jangan mengekspos URL bukti secara publik.
@@ -64,7 +64,7 @@ Status diperbarui 6 Desember 2026.
 - Poin 13 adalah halaman akun pelanggan lama, bukan ketentuan bahwa pembeli harus login. Fitur itu tidak boleh menghalangi guest checkout.
 - Poin 1 berarti domain sudah dimiliki, bukan berarti domain sudah terhubung.
 - CI lulus tidak berarti deployment produksi berhasil; poin 19 tetap terbuka sampai Vercel mengonfirmasi deployment.
-- Checkout saat ini masih mewajibkan login; halaman akun dan kebijakan RLS pembayaran masih bergantung pada buyer_id/auth.uid(). Karena itu poin 26–30 belum selesai.
+- Checkout tamu dasar sudah berjalan pada poin 26, tetapi akses privat setelah checkout belum selesai. Halaman pelacakan, detail pembayaran, dan unggah bukti masih memerlukan token; kebijakan RLS lama masih berbasis buyer_id/auth.uid(). Karena itu poin 27–30 tetap terbuka.
 - Database sudah memiliki kolom buyer_id nullable pada orders, tetapi hal tersebut sendiri belum cukup untuk guest checkout yang aman.
 - Pemeriksaan stok saat checkout saat ini belum mengunci/reservasi stok; jangan menerima transaksi publik sampai poin 31–32 lulus.
 - Vercel build-rate-limit menunda deployment, bukan pekerjaan GitHub/Supabase yang tidak bergantung pada deployment.
