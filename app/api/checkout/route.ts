@@ -24,7 +24,15 @@ export async function POST(request:Request){
   const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon']);
   if(promoError){console.error('checkout promo lookup failed',promoError.message);return NextResponse.json({error:'Promo belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const now=Date.now();const activePromos=(promoRows||[]) as PromoRecord[];
-  const validPromo=(p:PromoRecord)=>p.is_active&&(!p.starts_at||new Date(p.starts_at).getTime()<=now)&&(!p.ends_at||new Date(p.ends_at).getTime()>now);
+  const validPromo=(p:PromoRecord)=>{
+   const value=Number(p.discount_value);const minimum=Number(p.minimum_order);const cap=p.max_discount===null?null:Number(p.max_discount);
+   return p.is_active&&Number.isSafeInteger(value)&&value>0&&
+    (p.discount_type==='fixed'||(p.discount_type==='percent'&&value<=100))&&
+    Number.isSafeInteger(minimum)&&minimum>=0&&
+    (cap===null||(Number.isSafeInteger(cap)&&cap>0))&&
+    (!p.starts_at||new Date(p.starts_at).getTime()<=now)&&
+    (!p.ends_at||new Date(p.ends_at).getTime()>now);
+  };
   const activeDiscounts=activePromos.filter(p=>p.kind==='diskon'&&validPromo(p));
   const coupon=promoCode?activePromos.find(p=>p.kind==='kupon'&&p.code===promoCode&&validPromo(p)):null;
   if(promoCode&&!coupon)return NextResponse.json({error:'Kode kupon tidak berlaku atau sudah berakhir.'},{status:400});
