@@ -40,3 +40,5 @@ alter table public.promos validate constraint promos_discount_value_check;
 alter table public.promos validate constraint promos_minimum_order_check;
 alter table public.promos validate constraint promos_max_discount_check;
 alter table public.promos validate constraint promos_dates_check;
+
+create index if not exists orders_promo_id_idx on public.orders(promo_id) where promo_id is not null;
