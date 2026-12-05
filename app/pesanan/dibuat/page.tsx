@@ -1,0 +1,7 @@
+import Link from 'next/link';
+
+export default async function OrderCreatedPage({searchParams}:{searchParams:Promise<{code?:string}>}){
+ const {code}=await searchParams;
+ const safeCode=typeof code==='string'&&/^TRL-[A-Z0-9-]{6,40}$/.test(code)?code:null;
+ return <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10"><section className="w-full max-w-lg rounded-3xl border bg-white p-8 text-center shadow-sm"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div><p className="mt-6 text-xs font-extrabold tracking-widest text-green-700">PESANAN TERCATAT</p><h1 className="mt-2 text-3xl font-black text-slate-900">Terima kasih sudah berbelanja</h1><p className="mt-3 text-slate-600">Pesananmu berhasil dibuat. Penjual akan mengonfirmasi ongkos kirim dan total pembayaran sebelum kamu melakukan transfer.</p>{safeCode&&<div className="mt-6 rounded-2xl bg-slate-50 p-5"><p className="text-sm text-slate-500">Simpan kode pesanan ini</p><p className="mt-2 break-all text-xl font-black tracking-wide text-blue-700">{safeCode}</p></div>}<p className="mt-4 text-sm text-slate-500">Simpan kode pesanan untuk membantu proses pengecekan. Fitur pelacakan dan unggah bukti transfer tanpa akun akan tersedia melalui tautan privat pesanan.</p><Link href="/marketplace" className="mt-7 inline-flex rounded-xl bg-blue-600 px-6 py-3 font-extrabold text-white">Kembali ke marketplace</Link></section></main>;
+}
