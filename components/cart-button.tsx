@@ -1,0 +1,17 @@
+'use client';
+import { useState } from 'react';
+
+type CartLine={productId:string;name:string;price:number;image:string|null;storeSlug:string;storeName:string;quantity:number};
+const KEY='trolionline-cart-v1';
+export default function CartButton({item}:{item:Omit<CartLine,'quantity'>}){
+ const [added,setAdded]=useState(false);
+ function add(){
+  try{
+   const raw=localStorage.getItem(KEY);const lines:CartLine[]=raw?JSON.parse(raw):[];
+   const existing=lines.find(line=>line.productId===item.productId);
+   if(existing)existing.quantity=Math.min(100,existing.quantity+1);else lines.push({...item,quantity:1});
+   localStorage.setItem(KEY,JSON.stringify(lines));setAdded(true);window.setTimeout(()=>setAdded(false),1800);
+  }catch{setAdded(false);}
+ }
+ return <div className="mt-3 grid grid-cols-2 gap-3"><button type="button" onClick={add} className="rounded-xl border-2 border-blue-600 px-4 py-3 font-extrabold text-blue-700">{added?'✓ Ditambahkan':'Tambah ke keranjang'}</button><a href={'/toko/'+item.storeSlug+'/checkout?product='+encodeURIComponent(item.productId)} className="rounded-xl bg-orange-500 px-4 py-3 text-center font-extrabold text-white">Pesan sekarang</a></div>;
+}
