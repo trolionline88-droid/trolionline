@@ -21,7 +21,7 @@ export async function POST(request:Request){
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==requested.length)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
-  const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon']);
+  const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active,flash_start,flash_end,flash_stock').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon','flash_sale']);
   if(promoError){console.error('checkout promo lookup failed',promoError.message);return NextResponse.json({error:'Promo belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   let pricing;
   try {
