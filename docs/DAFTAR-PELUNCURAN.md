@@ -4,7 +4,7 @@ Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh t
 
 Status diperbarui 6 Desember 2026.
 
-## Sudah selesai — 18/34
+## Sudah selesai — 18/35
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 20–22).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -25,7 +25,7 @@ Status diperbarui 6 Desember 2026.
 - [x] 17. Pengelolaan produk seller: tambah, ubah, unggah foto, atur harga/stok, dan tampilkan/sembunyikan produk; perubahan lulus CI.
 - [x] 18. Keranjang multi-produk tersimpan di perangkat, jumlah dapat diubah, produk dikelompokkan per toko, checkout per toko, dan harga/stok dihitung ulang di server; CI run #90 lulus.
 
-## Belum selesai — 16/34
+## Belum selesai — 17/35
 
 ### A. Rilis dan akses publik
 
@@ -53,7 +53,8 @@ Status diperbarui 6 Desember 2026.
 ### D. Keuangan dan fitur pertumbuhan
 
 - [ ] 33. Selesaikan laporan keuangan, pencatatan setoran seller, fee, asuransi, affiliate, dan rekonsiliasi.
-- [ ] 34. Aktifkan fungsi affiliate, harga grosir/reseller, diskon, kupon, promo, integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, serta smoke test produksi. (Subfitur boleh dipecah lagi bila diperlukan agar pengujian dan statusnya terukur.)
+- [ ] 34. Aktifkan dan uji fungsi affiliate (tautan unik per produk, komisi ditetapkan seller dan pencatatannya), harga grosir/reseller bertingkat, diskon, kupon, serta promo.
+- [ ] 35. Selesaikan integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, dan smoke test produksi sebelum transaksi publik.
 
 ## Aturan penyelesaian
 
