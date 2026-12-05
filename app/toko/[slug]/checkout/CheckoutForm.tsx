@@ -10,7 +10,7 @@ export default function CheckoutForm({slug,products}:Props){
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');
   try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:address,insurance})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
    try{const key='trolionline-cart-v1';const raw=localStorage.getItem(key);const lines=raw?JSON.parse(raw):[];localStorage.setItem(key,JSON.stringify(Array.isArray(lines)?lines.filter((x:any)=>!products.some(p=>p.id===x.productId)):[]));}catch{}
-   router.push('/pesanan/dibuat?code='+encodeURIComponent(data.code));
+   router.push('/pesanan/'+encodeURIComponent(data.code)+'?token='+encodeURIComponent(data.trackingToken));
   }catch{setError('Koneksi terganggu. Coba kembali.');}finally{setBusy(false);}
  }
  return <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border bg-white p-6 shadow-sm"><section className="space-y-3 rounded-2xl bg-slate-50 p-4"><h2 className="font-extrabold">Ringkasan produk ({products.length})</h2>{products.map(product=><div key={product.id} className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="font-bold">{product.name}</p><p className="mt-1 text-sm text-slate-600">{money(product.price)} × {product.quantity}</p><p className="text-xs text-slate-500">Stok tersedia {product.stock}</p></div><b className="whitespace-nowrap">{money(product.price*product.quantity)}</b></div>)}</section>
