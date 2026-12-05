@@ -49,7 +49,8 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>)}</div>
       <div className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotal || 0)}</b></div>
-        <div className="flex justify-between"><span>Potongan harga</span><b>-{money(order.discount || 0)}</b></div>{order.promo_code&&<div className="flex justify-between text-xs text-slate-500"><span>Kode kupon</span><b>{order.promo_code}</b></div>}\n        <div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
+        <div className="flex justify-between"><span>Potongan harga</span><b>-{money(order.discount || 0)}</b></div>{order.promo_code&&<div className="flex justify-between text-xs text-slate-500"><span>Kode kupon</span><b>{order.promo_code}</b></div>}
+        <div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
         <div className="flex justify-between"><span>Asuransi</span><b>{money(order.insurance_fee || 0)}</b></div>
         <div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total || 0)}</b></div>
       </div>
