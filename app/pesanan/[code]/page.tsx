@@ -4,7 +4,7 @@ import { createAdminClient } from '../../../lib/supabase/admin';
 import PaymentProofForm from './PaymentProofForm';
 
 export const dynamic = 'force-dynamic';
-type Item = { name?: string; quantity?: number; unit_price?: number; line_total?: number };
+type Item = { name?: string; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
@@ -24,7 +24,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     .eq('token_hash', tokenHash).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
   if (!access) notFound();
   const { data: order } = await admin.from('orders')
-    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address')
+    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code')
     .eq('id', access.order_id).eq('code', code).maybeSingle();
   if (!order) notFound();
   const { data: store } = await admin.from('profiles')
@@ -44,12 +44,12 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     </header>
     <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2>
       <div className="mt-4 space-y-3">{items.map((item, i) => <div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm">
-        <div><p className="font-bold">{item.name || 'Produk'}</p><p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}</p></div>
+        <div><p className="font-bold">{item.name || 'Produk'}</p><p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}{item.price_type==='harga_grosir'?' · Harga grosir':''}</p>{Number(item.line_discount)>0&&<p className="text-xs text-emerald-700">Potongan produk {money(Number(item.line_discount))}</p>}</div>
         <b className="whitespace-nowrap">{money(item.line_total || 0)}</b>
       </div>)}</div>
       <div className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotal || 0)}</b></div>
-        <div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
+        <div className="flex justify-between"><span>Potongan harga</span><b>-{money(order.discount || 0)}</b></div>{order.promo_code&&<div className="flex justify-between text-xs text-slate-500"><span>Kode kupon</span><b>{order.promo_code}</b></div>}\n        <div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
         <div className="flex justify-between"><span>Asuransi</span><b>{money(order.insurance_fee || 0)}</b></div>
         <div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total || 0)}</b></div>
       </div>
