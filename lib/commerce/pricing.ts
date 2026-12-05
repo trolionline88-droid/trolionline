@@ -22,6 +22,9 @@ export type PricingPromo = {
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
+  flash_start?: string | null;
+  flash_end?: string | null;
+  flash_stock?: number | null;
 };
 export type PricingErrorCode =
   | 'PRODUCT_UNAVAILABLE'
@@ -49,6 +52,7 @@ export type CheckoutPricingResult = {
     line_discount: number;
     line_total: number;
     image_urls: unknown;
+    flash_promo_id: string | null;
   }>;
   subtotal: number;
   discount: number;
@@ -63,6 +67,7 @@ function isPromoValid(promo: PricingPromo, now: number): boolean {
   const minimum = Number(promo.minimum_order);
   const cap = promo.max_discount === null ? null : Number(promo.max_discount);
   return promo.is_active &&
+    (promo.kind !== 'flash_sale' || (Number.isSafeInteger(Number(promo.flash_stock)) && Number(promo.flash_stock) > 0 && !!promo.flash_start && !!promo.flash_end && new Date(promo.flash_start).getTime() <= now && new Date(promo.flash_end).getTime() > now)) &&
     Number.isSafeInteger(value) && value > 0 &&
     (promo.discount_type === 'fixed' || (promo.discount_type === 'percent' && value <= 100)) &&
     Number.isSafeInteger(minimum) && minimum >= 0 &&
@@ -84,6 +89,7 @@ export function calculateCheckoutPricing(input: {
   const byId = new Map(products.map((product) => [product.id, product]));
   const activePromos = promos.filter((promo) => isPromoValid(promo, now));
   const activeDiscounts = activePromos.filter((promo) => promo.kind === 'diskon');
+  const activeFlashSales = activePromos.filter((promo) => promo.kind === 'flash_sale');
   const coupon = promoCode
     ? activePromos.find((promo) => promo.kind === 'kupon' && promo.code === promoCode)
     : undefined;
@@ -142,9 +148,22 @@ export function calculateCheckoutPricing(input: {
       })
       .sort((a, b) => b - a)[0] || 0;
 
-    const lineTotal = grossLine - bestProductPromo;
+    const bestFlashSale = activeFlashSales
+      .filter((promo) => promo.product_ids?.includes(product.id))
+      .map((promo) => {
+        const value = Number(promo.discount_value);
+        const perUnit = promo.discount_type === 'percent'
+          ? Math.round(unitPrice * value / 100)
+          : Math.min(unitPrice, value);
+        const amount = Math.min(grossLine, perUnit * requestedItem.quantity);
+        return { promo, amount };
+      })
+      .sort((a, b) => b.amount - a.amount)[0];
+    const useFlashSale = !!bestFlashSale && bestFlashSale.amount > bestProductPromo;
+    const selectedDiscount = useFlashSale ? bestFlashSale.amount : bestProductPromo;
+    const lineTotal = grossLine - selectedDiscount;
     subtotal += grossLine;
-    productDiscount += bestProductPromo;
+    productDiscount += selectedDiscount;
     discountedSubtotal += lineTotal;
     items.push({
       product_id: product.id,
@@ -152,9 +171,10 @@ export function calculateCheckoutPricing(input: {
       quantity: requestedItem.quantity,
       unit_price: unitPrice,
       price_type: priceType,
-      line_discount: bestProductPromo,
+      line_discount: selectedDiscount,
       line_total: lineTotal,
       image_urls: product.image_urls || [],
+      flash_promo_id: useFlashSale ? bestFlashSale!.promo.id : null,
     });
   }
 
