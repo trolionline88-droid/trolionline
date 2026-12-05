@@ -34,8 +34,11 @@ Hanya dua akun dengan alamat email berbeda:
 - Setelah pesanan dibuat, pembeli menerima kode pesanan dan tautan pelacakan privat berbasis token acak. Tautan tidak boleh hanya memakai UUID atau kode pesanan yang mudah ditebak.
 - Tautan pelacakan hanya menampilkan informasi pesanan yang diperlukan pembeli. Tidak boleh menampilkan data internal seller, data pembeli lain, atau informasi rahasia.
 - Pembeli dapat melihat konfirmasi ongkir dan total akhir, informasi rekening seller, serta mengirim bukti transfer melalui tautan privat tanpa login.
-- Seller dapat melihat pesanan tokonya, mengonfirmasi ongkir, dan memeriksa bukti pembayaran.
+- Form bukti menerima JPG, PNG, WEBP, atau PDF maksimal 5 MB. Uji juga file terlalu besar, ekstensi/MIME palsu, dan format yang tidak didukung.
+- Uji token salah, token kedaluwarsa, token dicabut, kode pesanan yang tidak cocok, serta percobaan membuka pesanan lain.
+- Seller dapat melihat pesanan tokonya, mengonfirmasi ongkir, dan memeriksa bukti pembayaran melalui tautan sementara yang dibuat setelah hak akses seller diperiksa.
 - Seller tidak dapat membaca atau mengubah pesanan toko lain; tautan/token yang tidak valid atau kedaluwarsa ditolak.
+- Pembeli tetap tidak perlu akun setelah mengirim bukti transfer; status pelacakan menunjukkan pembayaran sedang diperiksa.
 
 ## Skenario seller dan Super Admin
 
@@ -44,13 +47,25 @@ Hanya dua akun dengan alamat email berbeda:
 - Seller memasukkan ongkir: fee pengiriman = 4% dari ongkir, maksimal Rp3.000; total akhir dihitung server.
 - Seller memeriksa bukti. Jika disetujui, pembayaran terverifikasi dan pesanan diproses; jika ditolak, status diperbarui dengan alasan.
 - Super Admin memeriksa keanggotaan, setoran seller, dan pencatatan keuangan sesuai kewenangannya.
+- Seller hanya dapat membaca pesanan tokonya; Super Admin hanya dapat melakukan tindakan admin sesuai kewenangan.
+- Uji akses langsung ke tabel orders, payment submissions, token, dan storage menggunakan sesi anon: tidak boleh dapat membaca atau menulis data pesanan/bukti.
+- Bukti transfer harus tetap berada di bucket privat; jangan membuat public URL permanen.
+
+## Skenario reservasi stok
+
+- Checkout membuat reservasi atomik untuk setiap produk selama 48 jam. Uji dua checkout bersamaan pada stok terbatas; total kuantitas yang berhasil direservasi tidak boleh melebihi stok.
+- Reservasi mengurangi stok yang tersedia untuk checkout lain, tetapi tidak langsung mengurangi angka stok fisik.
+- Saat seller mengonfirmasi ongkir, reservasi aktif diperpanjang 24 jam.
+- Reservasi yang kedaluwarsa otomatis tidak lagi dihitung sebagai stok terpesan. Pesanan dengan reservasi kedaluwarsa tidak boleh dilanjutkan ke pembayaran.
+- Saat pesanan dibatalkan, trigger melepas reservasi.
+- Saat pembayaran disetujui seller, stok fisik dikurangi satu kali dan reservasi ditandai terpakai. Uji pengiriman bukti berulang dan verifikasi ganda untuk memastikan stok tidak dikurangi dua kali.
 
 ## Catatan penting sebelum uji uang sungguhan
 
-Checkout saat ini memeriksa stok saat pembuatan pesanan dan pemeriksaan ulang ketika seller menyetujui pembayaran. Stok belum dikunci/reservasi selama buyer menunggu transfer. Mekanisme reservasi stok, kedaluwarsa reservasi, dan pelepasan stok harus dituntaskan sebelum transaksi publik.
+Implementasi guest checkout, token pelacakan, unggah bukti tanpa akun, kontrol akses database, dan reservasi stok telah masuk ke kode dan migrasi Supabase. CI GitHub run #109 lulus untuk instalasi, audit dependensi, TypeScript, dan build Next.js.
 
-Alur checkout saat ini juga masih mewajibkan login. Implementasi guest checkout, token pelacakan privat, pengiriman bukti tanpa akun, dan pengujian akses harus diselesaikan sebelum fitur ini dinyatakan siap.
+Namun, CI bukan pengganti uji transaksi end-to-end. Sebelum menerima transaksi publik, selesaikan pengujian poin 32, verifikasi deployment produksi, environment variables, domain, dan seluruh alur pembayaran manual. Jangan menerima uang sungguhan sebelum uji tersebut lulus.
 
 ## Bukti kelulusan
 
-Catat kode pesanan, status sebelum/sesudah setiap langkah, total produk, ongkir, fee, asuransi, total akhir, stok sebelum/sesudah, dan hasil uji akses. Jangan memasukkan kata sandi, OTP, token pelacakan, atau bukti transfer asli ke laporan.
+Catat kode pesanan, status sebelum/sesudah setiap langkah, total produk, ongkir, fee, asuransi, total akhir, stok sebelum/sesudah, hasil uji token salah/kedaluwarsa, serta hasil uji akses seller/admin. Jangan memasukkan kata sandi, OTP, token pelacakan, atau bukti transfer asli ke laporan.
