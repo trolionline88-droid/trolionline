@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateCheckoutPricing, CheckoutPricingError } from '../lib/commerce/pricing.ts';
+
+const product = {
+  id: 'product-1',
+  name: 'Produk Uji',
+  price: 100000,
+  stock: 20,
+  is_active: true,
+  reseller_tiers: [{ min_qty: 3, price: 80000 }, { min_qty: 5, price: 70000 }],
+};
+const discount = {
+  id: 'discount-1',
+  kind: 'diskon',
+  code: null,
+  product_ids: ['product-1'],
+  discount_type: 'percent',
+  discount_value: 10,
+  minimum_order: 0,
+  max_discount: null,
+  starts_at: null,
+  ends_at: null,
+  is_active: true,
+};
+const coupon = {
+  id: 'coupon-1',
+  kind: 'kupon',
+  code: 'HEMAT10',
+  product_ids: [],
+  discount_type: 'percent',
+  discount_value: 10,
+  minimum_order: 200000,
+  max_discount: 20000,
+  starts_at: null,
+  ends_at: null,
+  is_active: true,
+};
+
+test('tier grosir tertinggi, diskon produk, kupon maksimum, dan asuransi dihitung konsisten', () => {
+  const result = calculateCheckoutPricing({
+    products: [product],
+    requested: [{ productId: 'product-1', quantity: 5 }],
+    promos: [discount, coupon],
+    promoCode: 'HEMAT10',
+    insurance: true,
+    now: Date.parse('2026-12-06T00:00:00Z'),
+  });
+  assert.equal(result.items[0].unit_price, 70000);
+  assert.equal(result.items[0].price_type, 'harga_grosir');
+  assert.equal(result.items[0].line_discount, 35000);
+  assert.equal(result.items[0].line_total, 315000);
+  assert.equal(result.subtotal, 350000);
+  assert.equal(result.discount, 66500);
+  assert.equal(result.insuranceFee, 1418);
+  assert.equal(result.total, 284918);
+  assert.equal(result.promoId, 'coupon-1');
+});
+
+test('harga reseller lama tetap didukung jika tingkat baru belum diatur', () => {
+  const legacyProduct = { ...product, reseller_tiers: [], reseller_price: 75000, reseller_min_qty: 5 };
+  const result = calculateCheckoutPricing({
+    products: [legacyProduct],
+    requested: [{ productId: 'product-1', quantity: 5 }],
+    promos: [],
+    promoCode: '',
+    insurance: false,
+  });
+  assert.equal(result.items[0].unit_price, 75000);
+  assert.equal(result.items[0].price_type, 'harga_grosir');
+  assert.equal(result.total, 375000);
+});
+
+test('kupon nominal dibatasi subtotal dan minimal belanja diperiksa', () => {
+  const fixedCoupon = { ...coupon, code: 'POTONG15', discount_type: 'fixed', discount_value: 15000, minimum_order: 0, max_discount: null };
+  const result = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 2 }],
+    promos: [fixedCoupon],
+    promoCode: 'POTONG15',
+    insurance: false,
+  });
+  assert.equal(result.discount, 15000);
+  assert.equal(result.total, 185000);
+
+  assert.throws(() => calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 1 }],
+    promos: [coupon],
+    promoCode: 'HEMAT10',
+    insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'COUPON_MINIMUM_NOT_MET');
+});
+
+test('kupon kedaluwarsa dan stok tidak mencukupi ditolak', () => {
+  const expired = { ...coupon, starts_at: '2026-01-01T00:00:00Z', ends_at: '2026-01-02T00:00:00Z' };
+  assert.throws(() => calculateCheckoutPricing({
+    products: [product],
+    requested: [{ productId: 'product-1', quantity: 3 }],
+    promos: [expired],
+    promoCode: 'HEMAT10',
+    insurance: false,
+    now: Date.parse('2026-12-06T00:00:00Z'),
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'INVALID_COUPON');
+
+  assert.throws(() => calculateCheckoutPricing({
+    products: [product],
+    requested: [{ productId: 'product-1', quantity: 21 }],
+    promos: [],
+    promoCode: '',
+    insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'INSUFFICIENT_STOCK');
+});
