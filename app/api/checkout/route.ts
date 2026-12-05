@@ -18,9 +18,9 @@ export async function POST(request:Request){
   const unitPrice=Number(product.price);if(!Number.isSafeInteger(unitPrice)||unitPrice<1)return NextResponse.json({error:'Harga produk tidak valid.'},{status:409});
   const subtotal=unitPrice*quantity;if(!Number.isSafeInteger(subtotal))return NextResponse.json({error:'Jumlah pesanan terlalu besar.'},{status:400});
   const insurance=body.insurance===true?Math.round(subtotal*0.005):0;const total=subtotal+insurance;
-  const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+Date.now().toString(36).toUpperCase();
+  const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
   const items=[{product_id:product.id,name:product.name,quantity,unit_price:unitPrice,line_total:subtotal,image_urls:product.image_urls||[]}];
-  const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user.id,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
+  const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user.id,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,shipping_address:{recipient_name:buyerName,recipient_phone:buyerPhone,address:buyerAddress},items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
   if(error){console.error('checkout insert failed',error.message);return NextResponse.json({error:'Pesanan belum berhasil disimpan. Silakan coba kembali.'},{status:500});}
   await admin.from('audit_logs').insert({actor_id:user.id,action:'order_created',entity_type:'order',entity_id:order.id,details:{store_id:store.id,subtotal,total,quantity}});
   return NextResponse.json({ok:true,id:order.id,code:order.code,total:order.total});
