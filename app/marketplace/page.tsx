@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { createAdminClient } from '../../lib/supabase/admin';
 
+type ProductRow={id:string;owner_id:string;name:string;category:string|null;description:string|null;price:number;stock:number|null;sold_count:number|null;rating:number|null;image_urls:string[]|null;created_at:string};
+type StoreRow={id:string;store_name:string;store_slug:string;store_logo_url:string|null};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 export const dynamic='force-dynamic';
 
@@ -8,8 +10,8 @@ export default async function MarketplacePage({searchParams}:{searchParams:Promi
   const params=await searchParams;
   const q=(params.q||'').trim().slice(0,80);
   const category=(params.category||'').trim().slice(0,80);
-  let products:any[]=[];
-  let stores:any[]=[];
+  let products:ProductRow[]=[];
+  let stores:StoreRow[]=[];
   let unavailable=false;
   try {
     const db=createAdminClient();
@@ -18,12 +20,12 @@ export default async function MarketplacePage({searchParams}:{searchParams:Promi
     if(category) query=query.eq('category',category);
     const result=await query;
     if(result.error) throw result.error;
-    products=result.data||[];
+    products=(result.data||[]) as ProductRow[];
     const ownerIds=[...new Set(products.map(p=>p.owner_id))];
     if(ownerIds.length){
       const storeResult=await db.from('storefronts').select('id,store_name,store_slug,store_logo_url').in('id',ownerIds);
       if(storeResult.error) throw storeResult.error;
-      stores=storeResult.data||[];
+      stores=(storeResult.data||[]) as StoreRow[];
     }
   } catch {
     unavailable=true;
