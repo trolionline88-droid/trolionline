@@ -4,6 +4,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 
 type RequestedItem={productId:string;quantity:number};
+type PromoRecord={id:string;kind:string;code:string|null;product_ids:string[]|null;discount_type:string;discount_value:number;minimum_order:number;max_discount:number|null;starts_at:string|null;ends_at:string|null;is_active:boolean};
 export async function POST(request:Request){
  try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();
@@ -22,9 +23,10 @@ export async function POST(request:Request){
   if(byId.size!==requested.length)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
   const {data:promoRows,promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon']);
   if(promoError){console.error('checkout promo lookup failed',promoError.message);return NextResponse.json({error:'Promo belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
-  const now=Date.now();const validPromo=(p:any)=>p.is_active&&(!p.starts_at||new Date(p.starts_at).getTime()<=now)&&(!p.ends_at||new Date(p.ends_at).getTime()>now);
-  const activeDiscounts=(promoRows||[]).filter(p=>p.kind==='diskon'&&validPromo(p));
-  const coupon=promoCode?(promoRows||[]).find(p=>p.kind==='kupon'&&p.code===promoCode&&validPromo(p)):null;
+  const now=Date.now();const activePromos=(promoRows||[]) as PromoRecord[];
+  const validPromo=(p:PromoRecord)=>p.is_active&&(!p.starts_at||new Date(p.starts_at).getTime()<=now)&&(!p.ends_at||new Date(p.ends_at).getTime()>now);
+  const activeDiscounts=activePromos.filter(p=>p.kind==='diskon'&&validPromo(p));
+  const coupon=promoCode?activePromos.find(p=>p.kind==='kupon'&&p.code===promoCode&&validPromo(p)):null;
   if(promoCode&&!coupon)return NextResponse.json({error:'Kode kupon tidak berlaku atau sudah berakhir.'},{status:400});
   const items=[];let subtotal=0;let productDiscount=0;let discountedSubtotal=0;
   for(const requestedItem of requested){
@@ -39,9 +41,19 @@ export async function POST(request:Request){
    const legacyMin=Number(product.reseller_min_qty||5);const legacyPrice=Number(product.reseller_price||0);
    const useLegacy=!selectedTier&&Number.isInteger(legacyMin)&&legacyMin>=2&&requestedItem.quantity>=legacyMin&&Number.isSafeInteger(legacyPrice)&&legacyPrice>0&&legacyPrice<=Number(product.price);
    const unitPrice=selectedTier?.price||(useLegacy?legacyPrice:Number(product.price));const priceType=selectedTier||useLegacy?'harga_grosir':'normal';
-   const lineTotal=unitPrice*requestedItem.quantity;
-   if(!Number.isSafeInteger(unitPrice)||unitPrice<1||!Number.isSafeInteger(lineTotal)||!Number.isSafeInteger(subtotal+lineTotal))return NextResponse.json({error:'Harga atau jumlah pesanan tidak valid.'},{status:409});
-   subtotal+=lineTotal;items.push({product_id:product.id,name:product.name,quantity:requestedItem.quantity,unit_price:unitPrice,price_type:priceType,line_total:lineTotal,image_urls:product.image_urls||[]});
+   const grossLine=unitPrice*requestedItem.quantity;
+   const bestProductPromo=activeDiscounts.filter(p=>!p.product_ids?.length||p.product_ids.includes(product.id))
+    .map(p=>{
+      const perUnit=p.discount_type==='percent'?Math.round(unitPrice*Number(p.discount_value)/100):Math.min(unitPrice,Number(p.discount_value));
+      let amount=Math.min(grossLine,perUnit*requestedItem.quantity);
+      if(p.max_discount!==null)amount=Math.min(amount,Number(p.max_discount));
+      return {promo:p,amount:Math.max(0,amount)};
+    }).sort((a,b)=>b.amount-a.amount)[0];
+   const lineDiscount=bestProductPromo?.amount||0;
+   const lineTotal=grossLine-lineDiscount;
+   if(!Number.isSafeInteger(unitPrice)||unitPrice<1||!Number.isSafeInteger(grossLine)||!Number.isSafeInteger(lineTotal)||!Number.isSafeInteger(subtotal+grossLine))return NextResponse.json({error:'Harga atau jumlah pesanan tidak valid.'},{status:409});
+   subtotal+=grossLine;productDiscount+=lineDiscount;discountedSubtotal+=lineTotal;
+   items.push({product_id:product.id,name:product.name,quantity:requestedItem.quantity,unit_price:unitPrice,price_type:priceType,line_discount:lineDiscount,line_total:lineTotal,image_urls:product.image_urls||[]});
   }
   let couponDiscount=0;
   if(coupon){
