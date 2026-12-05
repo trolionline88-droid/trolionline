@@ -61,6 +61,17 @@ begin
  select coalesce(sum(amount),0) into v_due from public.platform_ledger
   where order_id=v_order and direction='debit' and reference_type='order_remittance';
  if v_due<>21300 then raise exception 'seller remittance ledger mismatch: %',v_due; end if;
+ if not exists(select 1 from public.admin_finance_seller_reconciliation where seller_id=v_user and kind='shipping_deposit' and outstanding_amount=20000) then
+  raise exception 'seller finance reconciliation did not report shipping deposit receivable';
+ end if;
+ insert into public.platform_ledger(seller_id,kind,amount,direction,reference_type,reference_id,note)
+ values(v_user,'shipping_deposit',20000,'credit','seller_deposit',gen_random_uuid(),'smoke test deposit');
+ if not exists(select 1 from public.admin_finance_seller_reconciliation where seller_id=v_user and kind='shipping_deposit' and outstanding_amount=0 and amount_received=20000) then
+  raise exception 'seller deposit credit did not reconcile against receivable';
+ end if;
+ if not exists(select 1 from public.admin_finance_kind_summary where kind='shipping_fee' and total_due=800) then
+  raise exception 'finance kind summary did not include shipping fee';
+ end if;
  begin
   perform public.seller_review_order_payment(v_submission,true,'duplicate');
   raise exception 'duplicate payment verification unexpectedly succeeded';
