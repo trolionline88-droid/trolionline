@@ -15,7 +15,7 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 
 - Satu paket keanggotaan: normal Rp399.000 per 30 hari; promo dan perpanjangan Rp99.000 per 30 hari.
 - Seller aktif setelah pendaftaran disetujui dan pembayaran keanggotaan diverifikasi admin.
-- Komisi affiliate menjadi tanggungan seller; tautan affiliate unik per produk.
+- Program affiliate ditangguhkan sementara; jangan tampilkan komisi atau alur affiliate aktif sampai proses akun ditetapkan.
 - Reseller terbuka dengan harga grosir bertingkat.
 - Fee pengiriman 4% dari ongkir, maksimal Rp3.000.
 - Asuransi opsional 0,5% dari subtotal produk.
@@ -33,7 +33,7 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Halaman status Affiliate, Harga Grosir/Reseller, Promo Seller, Pengiriman Admin, dan Promosi Marketplace disediakan. Halaman tersebut secara jelas menyatakan bahwa pengaturan/transaksi belum diaktifkan.
 - Halaman global loading, error, dan 404 berbahasa Indonesia ditambahkan.
 - SEO teknis awal: metadataBase mengikuti NEXT_PUBLIC_SITE_URL/VERCEL_PROJECT_PRODUCTION_URL, robots.txt melindungi dashboard privat dari indexing, sitemap publik untuk beranda dan marketplace, manifest PWA, dan ikon aplikasi ditambahkan.
-- Form pendaftaran seller sekarang tidak mewajibkan nomor WhatsApp untuk jalur email/password. Login melalui nomor WhatsApp belum diaktifkan karena metode autentikasi/provider WhatsApp belum dikonfigurasi.
+- Form pendaftaran mitra mengumpulkan nama pemilik, nomor WhatsApp, email/kata sandi, alamat pribadi, nama/jenis/alamat usaha, nama toko, serta rekening toko. Login menggunakan email; login WhatsApp belum diaktifkan karena provider autentikasi WhatsApp belum dikonfigurasi. Data pribadi disimpan pada tabel seller_registration_details yang ber-RLS dan tidak dipakai dalam proyeksi etalase publik.
 - Checkout menyimpan alamat penerima dalam struktur shipping_address dan menggunakan kode pesanan acak untuk mengurangi risiko benturan kode.
 - Navigasi dashboard seller dan Super Admin diperluas menuju halaman-halaman yang sudah tersedia.
 - CI GitHub pada commit `a6c5cb091f7b951547f729df3d03f1062acc39fa` berhasil: instalasi dependensi, audit dependensi (0 kerentanan terdeteksi), TypeScript, dan build Next.js.
@@ -50,7 +50,7 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Form pendaftaran mitra masih meminta email dan WhatsApp sekaligus; aturan bisnis mengizinkan salah satu.
 - Form pendaftaran mitra belum menjadi wizard lengkap untuk data pribadi, alamat, usaha, toko, dan rekening.
 - Affiliate, reseller, promosi, kupon, flash sale, laporan keuangan, dan alur refund belum terbukti terintegrasi end-to-end. Halaman awal untuk beberapa fitur sudah tersedia sebagai placeholder.
-- Integrasi API Mengantar.id belum aktif.
+- Integrasi API Mengantar.id belum aktif; daftar kurir dan kredensial provider belum dikonfigurasi.
 - Perlu pengujian konkurensi stok dan pencegahan pesanan ganda sebelum transaksi nyata.
 - Perlu pengujian autentikasi dan alur transaksi end-to-end dengan akun uji.
 - Domain milik pengguna sudah tersedia menurut konfirmasi pengguna. Integrasi domain/DNS ke project Vercel yang sudah ada dan verifikasi HTTPS masih belum dilakukan. Akses pengaturan domain Vercel belum tersedia melalui koneksi alat pada pemeriksaan ini.
