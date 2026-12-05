@@ -1,0 +1,17 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { createAdminClient } from '../../../lib/supabase/admin';
+const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
+export const dynamic='force-dynamic';
+export default async function StorefrontPage({params}:{params:{slug:string}}){
+ const db=createAdminClient();
+ const {data:store}=await db.from('storefronts').select('*').eq('store_slug',params.slug).maybeSingle();
+ if(!store)notFound();
+ const {data:products}=await db.from('storefront_products').select('id,name,category,description,price,stock,image_urls').eq('owner_id',store.id).order('created_at',{ascending:false});
+ return <main className="min-h-screen bg-slate-50" style={{'--store-color':store.store_theme_color||'#2563eb'} as React.CSSProperties}>
+  <header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><Link href="/" className="font-black">TroliOnline</Link><Link href="/masuk" className="rounded-xl border px-4 py-2 text-sm font-bold">Masuk</Link></div></header>
+  <section className="mx-auto max-w-6xl px-5 py-8"><div className="overflow-hidden rounded-3xl border bg-white">{store.store_banner_url?<img src={store.store_banner_url} alt="" className="h-48 w-full object-cover"/>:<div className="h-36 bg-gradient-to-r from-blue-100 to-orange-100"/>}<div className="flex flex-wrap items-center gap-4 p-6">{store.store_logo_url?<img src={store.store_logo_url} alt="" className="h-20 w-20 rounded-2xl object-cover"/>:<div className="grid h-20 w-20 place-items-center rounded-2xl bg-blue-100 text-3xl font-black text-blue-700">{store.store_name?.slice(0,1)||'T'}</div>}<div><h1 className="text-3xl font-black">{store.store_name}</h1><p className="mt-1 text-slate-600">{store.store_description||'Selamat datang di toko kami.'}</p></div></div></div>
+  <div className="mt-9 flex items-end justify-between"><div><p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p><h2 className="mt-2 text-2xl font-black">Produk pilihan</h2></div><span className="text-sm text-slate-500">{products?.length||0} produk</span></div>
+  {products?.length?<div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.map(p=>{const img=Array.isArray(p.image_urls)?p.image_urls[0]:null;return <article key={p.id} className="overflow-hidden rounded-2xl border bg-white">{img?<img src={img} alt={p.name} className="h-48 w-full object-cover"/>:<div className="grid h-48 place-items-center bg-slate-100 text-5xl text-slate-300">▧</div>}<div className="p-5"><p className="text-xs font-bold uppercase tracking-wide text-blue-600">{p.category||'Produk'}</p><h3 className="mt-2 text-lg font-extrabold">{p.name}</h3><p className="mt-2 text-xl font-black">{money(p.price)}</p><p className="mt-1 text-sm text-slate-500">Stok: {p.stock||0}</p>{Number(p.stock)>0&&<Link href={'/toko/'+params.slug+'/checkout?product='+p.id} className="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">Pesan produk</Link>}</div></article>})}</div>:<div className="mt-5 rounded-2xl border bg-white p-10 text-center"><h3 className="text-xl font-bold">Produk sedang disiapkan</h3><p className="mt-2 text-slate-500">Silakan kembali lagi nanti.</p></div>}
+  <footer className="py-12 text-center text-sm text-slate-500">Pembayaran dilakukan melalui transfer langsung ke rekening toko. Ongkir dikonfirmasi penjual setelah pesanan diterima.</footer></section></main>;
+}
