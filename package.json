@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:pricing": "node --test tests/commerce-pricing.test.mjs"
+    "test:pricing": "node --test tests/commerce-pricing.test.mjs",
+    "test:responsive": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
@@ -22,7 +23,8 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.23",
     "tailwindcss": "^3.4.13",
-    "typescript": "^5.5.4"
+    "typescript": "^5.5.4",
+    "@playwright/test": "^1.56.1"
   },
   "overrides": {
     "postcss": "^8.5.23"
