@@ -1,49 +1,53 @@
-# TroliOnline.com - Integrasi Vercel + Supabase
+# TROLIONLINE
 
-## 1. Supabase (15 menit)
-1. Buat akun di supabase.com > New Project (Region: Singapore)
-2. Di Supabase > SQL Editor > New Query, paste isi file `sql/01-schema.sql` > Run
-3. Di Supabase > Authentication > Providers > aktifkan Email
-4. Di Supabase > Storage > New Bucket:
-   - `products` (Public)
-   - `proofs` (Private)
-   - `qris` (Public)
-5. Di Supabase > Settings > API, salin URL + anon key + service_role key
+Aplikasi SaaS toko online multi-seller berbasis Next.js App Router dan Supabase. Repository ini adalah proyek yang sudah ada; jangan membuat repository, Supabase project, atau Vercel project baru untuk melanjutkannya.
 
-## 2. GitHub + Vercel (10 menit)
-1. Buat repo baru di GitHub `trolionline`
-2. Upload semua file dari paket ini (kecuali .env.local)
-3. Di vercel.com > Add New > Project > Import dari GitHub
-4. Di Vercel > Settings > Environment Variables, isi:
-   - NEXT_PUBLIC_SUPABASE_URL
-   - NEXT_PUBLIC_SUPABASE_ANON_KEY
-   - SUPABASE_SERVICE_ROLE_KEY
-   - MENGANTAR_API_KEY, MENGANTAR_MERCHANT_ID, MENGANTAR_WEBHOOK_SECRET
-5. Deploy > Selesai
+## Stack
 
-## 3. Domain trolionline.com
-1. Di Vercel > Domains > Add `trolionline.com` + `www.trolionline.com`
-2. Di penyedia domain, pasang:
-   - A Record @ -> IP dari Vercel
-   - CNAME www -> cname.vercel-dns.com
-   - CNAME * -> cname.vercel-dns.com (untuk tokoa.trolionline.com)
-3. Domain seller custom: CNAME ke `cname.vercel-dns.com` + TXT verifikasi
+- Next.js 14 App Router, React 18, TypeScript, Tailwind CSS.
+- Supabase Auth untuk sesi dan akun.
+- Supabase Postgres + RLS untuk data toko, produk, pesanan, membership, dan setoran.
+- Supabase Storage untuk media dan bukti pembayaran.
+- Vercel untuk hosting aplikasi yang sudah terhubung ke repository ini.
 
-## 4. Webhook Mengantar.id (1x saja, di Admin)
-- Webhook URL baru: https://trolionline.com/api/webhook/mengantar
-- Di Dashboard Mengantar.id > Pengaturan > Webhook, ganti ke URL baru di atas
-- Sistem baca kode order TRL-NAMATOKO-2026-0001 untuk tahu toko siapa
+## Pengembangan lokal
 
-## 5. Keamanan (sudah dikunci di SQL)
-- Seller A TIDAK bisa lihat data Seller B (RLS by owner_id)
-- Harga dihitung ulang di server (API route), bukan dari frontend
-- API Key Mengantar hanya di server, tidak di frontend
+1. Gunakan Node.js 20 atau versi LTS yang kompatibel.
+2. Jalankan `npm install`.
+3. Salin `.env.example` menjadi `.env.local`, lalu isi URL Supabase dan anon/publishable key project aktif.
+4. Isi `SUPABASE_SERVICE_ROLE_KEY` hanya di lingkungan server lokal/Vercel. Jangan pernah menambahkan prefix `NEXT_PUBLIC_` atau mengirim key ini ke browser.
+5. Jalankan `npm run dev`.
+6. Jalankan pemeriksaan `npm run typecheck` dan `npm run build` sebelum rilis.
 
-## 6. Revisi setelah pindah
-- Revisi lewat GitHub > edit > Push > Vercel deploy otomatis (1-2 menit)
-- Data di Supabase TIDAK kehapus saat revisi
-- Bisa rollback di Vercel > Deployments > Promote to Production
+## Konfigurasi Vercel yang sudah ada
 
-## Akun Demo (buat di Supabase Auth setelah deploy)
-- Seller: seller@demo.com / seller123
-- Admin: admin@demo.com / admin123 (set role admin di tabel profiles manual)
+Pastikan project Vercel yang saat ini terhubung ke repository memakai branch `main`. Atur environment variables berikut pada project tersebut:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only)
+
+Kredensial Mengantar.id belum diaktifkan. Jangan mengisi nilai palsu; integrasi pengiriman tetap nonaktif sampai pemilik platform memberikan kredensial dan konfigurasi webhook yang sah.
+
+## Aturan bisnis
+
+- Satu paket membership 30 hari: harga normal Rp399.000; harga promo/perpanjangan Rp99.000 (dapat diubah oleh Super Admin).
+- Seller aktif hanya setelah pendaftaran disetujui dan pembayaran membership diverifikasi.
+- Pembayaran pesanan dilakukan melalui transfer manual langsung ke seller.
+- Komisi affiliate menjadi tanggungan seller.
+- Fee pengiriman platform sebesar 4% dari ongkir, maksimal Rp3.000.
+- Asuransi pesanan bersifat opsional sebesar 0,5% dari subtotal produk.
+- Pengiriman Mengantar.id dikelola Super Admin untuk semua toko.
+
+## Keamanan
+
+- Sesi diverifikasi melalui Supabase Auth pada server.
+- Data tabel tetap dibatasi oleh RLS dan kepemilikan akun.
+- Harga produk dan subtotal checkout dibaca ulang dari database pada server; browser tidak menjadi sumber kebenaran nilai transaksi.
+- Bukti transfer disimpan pada bucket privat.
+- Service role key hanya boleh dipakai di server.
+- Jangan membuat akun demo dengan password yang ditulis di dokumentasi. Akun Super Admin pertama harus dipromosikan oleh pemilik setelah akun pemilik terdaftar, melalui prosedur aman di database.
+
+## Status pekerjaan
+
+Lihat [docs/STATUS-IMPLEMENTASI.md](docs/STATUS-IMPLEMENTASI.md). Build penuh, uji end-to-end, dan deployment hanya dinyatakan selesai setelah benar-benar dijalankan dan diverifikasi.
