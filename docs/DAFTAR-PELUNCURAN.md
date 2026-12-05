@@ -2,7 +2,7 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: pengaturan harga grosir bertingkat, diskon produk, dan kupon sudah dibuat; perhitungan diterapkan di server saat checkout, tetapi masih menunggu CI dan uji transaksi nyata sebelum dicentang. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
+Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: harga grosir bertingkat, diskon produk, dan kupon sudah terhubung ke mesin harga server; tes regresi otomatis untuk tingkat harga, diskon, kupon, stok, dan asuransi ditambahkan ke CI. Promo kilat/flash sale serta uji transaksi browser nyata masih terbuka. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
 ## Sudah selesai — 25/35
 
@@ -53,7 +53,7 @@ Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara kare
 ### D. Keuangan dan fitur pertumbuhan
 
 - [x] 33. Laporan keuangan platform tersedia: kewajiban setoran tercatat ketika pembayaran order disetujui, setoran terverifikasi mengurangi kewajiban per jenis, dan Super Admin dapat melihat ringkasan harian, ringkasan per jenis, saldo kewajiban/setoran per Seller, serta antrean verifikasi. View laporan memakai security_invoker dan RLS buku kas admin-only; smoke test SQL menguji pencatatan dan rekonsiliasi.
-- [ ] 34. Aktifkan dan uji harga grosir bertingkat, diskon produk, kupon, serta promo toko. **Affiliate dikeluarkan sementara dari ruang lingkup** sampai proses pendaftaran dan pengelolaan akun affiliate ditetapkan.
+- [ ] 34. Selesaikan dan uji harga grosir bertingkat, diskon produk, kupon, promo toko, dan promo kilat/flash sale. Harga grosir, diskon, serta kupon sudah memiliki validasi server dan tes regresi otomatis; promo kilat dan uji browser nyata masih perlu diselesaikan. **Affiliate dikeluarkan sementara dari ruang lingkup** sampai proses pendaftaran dan pengelolaan akun affiliate ditetapkan.
 - [ ] 35. Selesaikan integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, dan smoke test produksi sebelum transaksi publik.
 
 ## Aturan penyelesaian
