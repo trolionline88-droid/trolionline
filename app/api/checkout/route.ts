@@ -16,7 +16,7 @@ export async function POST(request:Request){
   const {data:store}=await admin.from('profiles').select('id,store_name,seller_status,membership_status,membership_expires_at').eq('store_slug',slug).maybeSingle();
   if(!store||store.seller_status!=='active'||store.membership_status!=='active'||!store.membership_expires_at||new Date(store.membership_expires_at)<=new Date())return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
   const ids=requested.map(x=>x.productId);
-  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,price,stock,is_active,image_urls').eq('owner_id',store.id).in('id',ids);
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers').eq('owner_id',store.id).in('id',ids);
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==requested.length)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
@@ -25,9 +25,17 @@ export async function POST(request:Request){
    const product=byId.get(requestedItem.productId);
    if(!product||!product.is_active)return NextResponse.json({error:'Salah satu produk sudah tidak tersedia.'},{status:409});
    if(requestedItem.quantity>Number(product.stock||0))return NextResponse.json({error:'Stok '+product.name+' tidak mencukupi.'},{status:409});
-   const unitPrice=Number(product.price);const lineTotal=unitPrice*requestedItem.quantity;
+   const tiers=Array.isArray(product.reseller_tiers)?product.reseller_tiers as Array<{min_qty?:unknown;price?:unknown}>:[];
+   const eligible=tiers.map(t=>({min_qty:Number(t.min_qty),price:Number(t.price)}))
+    .filter(t=>Number.isInteger(t.min_qty)&&t.min_qty>=2&&Number.isSafeInteger(t.price)&&t.price>0&&t.price<=Number(product.price))
+    .sort((a,b)=>b.min_qty-a.min_qty);
+   const selectedTier=eligible.find(t=>requestedItem.quantity>=t.min_qty);
+   const legacyMin=Number(product.reseller_min_qty||5);const legacyPrice=Number(product.reseller_price||0);
+   const useLegacy=!selectedTier&&Number.isInteger(legacyMin)&&legacyMin>=2&&requestedItem.quantity>=legacyMin&&Number.isSafeInteger(legacyPrice)&&legacyPrice>0&&legacyPrice<=Number(product.price);
+   const unitPrice=selectedTier?.price||(useLegacy?legacyPrice:Number(product.price));const priceType=selectedTier||useLegacy?'harga_grosir':'normal';
+   const lineTotal=unitPrice*requestedItem.quantity;
    if(!Number.isSafeInteger(unitPrice)||unitPrice<1||!Number.isSafeInteger(lineTotal)||!Number.isSafeInteger(subtotal+lineTotal))return NextResponse.json({error:'Harga atau jumlah pesanan tidak valid.'},{status:409});
-   subtotal+=lineTotal;items.push({product_id:product.id,name:product.name,quantity:requestedItem.quantity,unit_price:unitPrice,line_total:lineTotal,image_urls:product.image_urls||[]});
+   subtotal+=lineTotal;items.push({product_id:product.id,name:product.name,quantity:requestedItem.quantity,unit_price:unitPrice,price_type:priceType,line_total:lineTotal,image_urls:product.image_urls||[]});
   }
   const insurance=body.insurance===true?Math.round(subtotal*0.005):0;const total=subtotal+insurance;
   const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+randomUUID().slice(0,8).toUpperCase();
