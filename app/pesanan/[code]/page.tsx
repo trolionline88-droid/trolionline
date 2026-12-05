@@ -1,22 +1,66 @@
 import { createHash } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
+import PaymentProofForm from './PaymentProofForm';
 
-export const dynamic='force-dynamic';
-type Item={name?:string;quantity?:number;unit_price?:number;line_total?:number};
-const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
-const labels:Record<string,string>={awaiting_shipping_quote:'Menunggu konfirmasi ongkir',awaiting_payment:'Menunggu pembayaran',processing:'Diproses penjual',shipped:'Dalam pengiriman',completed:'Selesai',cancelled:'Dibatalkan',pending:'Menunggu pemeriksaan',verified:'Pembayaran terverifikasi',rejected:'Pembayaran perlu diperbaiki'};
-export default async function GuestOrderTrackingPage({params,searchParams}:{params:Promise<{code:string}>;searchParams:Promise<{token?:string}>}){
- const [{code},{token}]=await Promise.all([params,searchParams]);
- if(!token||token.length<40||token.length>100)notFound();
- const tokenHash=createHash('sha256').update(token).digest('hex');
- const admin=createAdminClient();
- const {data:access}=await admin.from('order_access_tokens').select('order_id').eq('token_hash',tokenHash).is('revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();
- if(!access)notFound();
- const {data:order}=await admin.from('orders').select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address').eq('id',access.order_id).eq('code',code).maybeSingle();
- if(!order)notFound();
- const {data:store}=await admin.from('profiles').select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id',order.store_id).maybeSingle();
- const items=Array.isArray(order.items)?order.items as Item[]:[];
- const canPay=order.status==='awaiting_payment'&&order.payment_status==='awaiting_transfer';
- return <main className="min-h-screen bg-slate-50 px-4 py-10"><section className="mx-auto max-w-2xl space-y-5"><header className="rounded-3xl border bg-white p-6"><p className="text-xs font-extrabold tracking-widest text-blue-700">PELACAKAN PESANAN PRIVAT</p><h1 className="mt-2 text-2xl font-black">Pesanan {order.code}</h1><p className="mt-2 text-sm text-slate-500">{store?.store_name||'Toko'} · {new Date(order.created_at).toLocaleString('id-ID')}</p><div className="mt-4 rounded-xl bg-blue-50 p-4"><p className="text-sm text-blue-800">Status pesanan</p><p className="mt-1 font-extrabold text-blue-950">{labels[order.status]||order.status}</p><p className="mt-1 text-sm text-blue-800">Pembayaran: {labels[order.payment_status]||order.payment_status}</p></div></header><section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2><div className="mt-4 space-y-3">{items.map((item,i)=><div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm"><div><p className="font-bold">{item.name||'Produk'}</p><p className="text-slate-500">{item.quantity||0} × {money(item.unit_price||0)}</p></div><b className="whitespace-nowrap">{money(item.line_total||0)}</b></div>)}</div><div className="mt-4 space-y-2 text-sm"><div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotal||0)}</b></div><div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost||0)}</b></div><div className="flex justify-between"><span>Asuransi</span><b>{money(order.insurance_fee||0)}</b></div><div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total||0)}</b></div></div></section>{canPay&&<section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2><p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir.</p>{store?.bank_name&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p><p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}{store?.qris_url&&<a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer">Lihat QRIS toko</a>}<p className="mt-4 text-xs text-slate-500">Unggah bukti transfer akan tersedia melalui pembaruan berikutnya. Simpan tautan privat ini.</p></section>}<p className="px-2 text-center text-xs text-slate-500">Tautan ini bersifat rahasia. Jangan bagikan kepada orang lain. Tautan berlaku selama 30 hari.</p></section></main>;
+export const dynamic = 'force-dynamic';
+type Item = { name?: string; quantity?: number; unit_price?: number; line_total?: number };
+const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
+const labels: Record<string, string> = {
+  awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
+  processing: 'Diproses penjual', shipped: 'Dalam pengiriman', completed: 'Selesai',
+  cancelled: 'Dibatalkan', pending: 'Menunggu pemeriksaan', verified: 'Pembayaran terverifikasi',
+  rejected: 'Pembayaran perlu diperbaiki'
+};
+
+export default async function GuestOrderTrackingPage({ params, searchParams }: {
+  params: Promise<{ code: string }>; searchParams: Promise<{ token?: string }>
+}) {
+  const [{ code }, { token }] = await Promise.all([params, searchParams]);
+  if (!token || token.length < 40 || token.length > 100) notFound();
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const admin = createAdminClient();
+  const { data: access } = await admin.from('order_access_tokens').select('order_id')
+    .eq('token_hash', tokenHash).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
+  if (!access) notFound();
+  const { data: order } = await admin.from('orders')
+    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address')
+    .eq('id', access.order_id).eq('code', code).maybeSingle();
+  if (!order) notFound();
+  const { data: store } = await admin.from('profiles')
+    .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
+  const items = Array.isArray(order.items) ? order.items as Item[] : [];
+  const canPay = order.status === 'awaiting_payment' && order.payment_status === 'awaiting_transfer';
+
+  return <main className="min-h-screen bg-slate-50 px-4 py-10"><section className="mx-auto max-w-2xl space-y-5">
+    <header className="rounded-3xl border bg-white p-6">
+      <p className="text-xs font-extrabold tracking-widest text-blue-700">PELACAKAN PESANAN PRIVAT</p>
+      <h1 className="mt-2 text-2xl font-black">Pesanan {order.code}</h1>
+      <p className="mt-2 text-sm text-slate-500">{store?.store_name || 'Toko'} · {new Date(order.created_at).toLocaleString('id-ID')}</p>
+      <div className="mt-4 rounded-xl bg-blue-50 p-4"><p className="text-sm text-blue-800">Status pesanan</p>
+        <p className="mt-1 font-extrabold text-blue-950">{labels[order.status] || order.status}</p>
+        <p className="mt-1 text-sm text-blue-800">Pembayaran: {labels[order.payment_status] || order.payment_status}</p>
+      </div>
+    </header>
+    <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2>
+      <div className="mt-4 space-y-3">{items.map((item, i) => <div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm">
+        <div><p className="font-bold">{item.name || 'Produk'}</p><p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}</p></div>
+        <b className="whitespace-nowrap">{money(item.line_total || 0)}</b>
+      </div>)}</div>
+      <div className="mt-4 space-y-2 text-sm">
+        <div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotal || 0)}</b></div>
+        <div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
+        <div className="flex justify-between"><span>Asuransi</span><b>{money(order.insurance_fee || 0)}</b></div>
+        <div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total || 0)}</b></div>
+      </div>
+    </section>
+    {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
+      <p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir.</p>
+      {store?.bank_name && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p>
+        <p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}
+      {store?.qris_url && <a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}
+      <PaymentProofForm code={code} token={token} />
+    </section>}
+    <p className="px-2 text-center text-xs text-slate-500">Tautan ini bersifat rahasia. Jangan bagikan kepada orang lain. Tautan berlaku selama 30 hari.</p>
+  </section></main>;
 }
