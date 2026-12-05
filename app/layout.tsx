@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const metadataBase = configuredSiteUrl
+  ? new URL(configuredSiteUrl.startsWith('http') ? configuredSiteUrl : `https://${configuredSiteUrl}`)
+  : undefined;
+
 export const metadata: Metadata = {
+  metadataBase,
   title: {
     default: "TROLIONLINE — Toko Online Milikmu",
     template: "%s | TROLIONLINE",
