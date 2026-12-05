@@ -24,3 +24,6 @@ jobs:
       - run: npm run test:pricing
       - run: npm run typecheck
       - run: npm run build
+      - name: Install browser engines for responsive checks
+        run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:responsive
