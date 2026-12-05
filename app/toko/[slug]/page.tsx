@@ -3,9 +3,10 @@ import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 export const dynamic='force-dynamic';
-export default async function StorefrontPage({params}:{params:{slug:string}}){
+export default async function StorefrontPage({params}:{params:Promise<{slug:string}>}){
+ const {slug}=await params;
  const db=createAdminClient();
- const {data:store}=await db.from('storefronts').select('*').eq('store_slug',params.slug).maybeSingle();
+ const {data:store}=await db.from('storefronts').select('*').eq('store_slug',slug).maybeSingle();
  if(!store)notFound();
  const {data:products}=await db.from('storefront_products').select('id,name,category,description,price,stock,image_urls').eq('owner_id',store.id).order('created_at',{ascending:false});
  return <main className="min-h-screen bg-slate-50" style={{'--store-color':store.store_theme_color||'#2563eb'} as React.CSSProperties}>
