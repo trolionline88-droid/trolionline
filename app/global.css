@@ -1,0 +1,3 @@
+body { margin: 0; font-family: sans-serif; background: #f8fafc; color: #0f172a; }
+a { color: #2563eb; text-decoration: none; }
+button { background: #2563eb; color: white; border: 0; padding: 12px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; }
