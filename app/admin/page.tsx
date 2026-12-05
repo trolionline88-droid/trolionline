@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import Link from 'next/link';
 import {createClient} from '../../lib/supabase/server';
 import AdminSellerActions from './actions';
-type SellerRecord={id:string;store_name:string;email:string|null;phone:string|null;seller_status:string;created_at:string;seller_registration_details:{full_name:string;personal_address:string;business_name:string;business_type:string;business_address:string;bank_name:string;bank_account_number:string;bank_account_name:string}|null};
+type SellerRecord={id:string;store_name:string;email:string|null;phone:string|null;seller_status:string;created_at:string;seller_registration_details:Array<{full_name:string;personal_address:string;business_name:string;business_type:string;business_address:string;bank_name:string;bank_account_number:string;bank_account_name:string}>};
 export const dynamic='force-dynamic';
 export default async function AdminPage(){
  const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect('/masuk');
