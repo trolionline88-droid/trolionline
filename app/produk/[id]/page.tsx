@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
+import CartButton from '../../../components/cart-button';
 
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 export const dynamic='force-dynamic';
@@ -22,7 +23,7 @@ export default async function ProductDetailPage({params}:{params:Promise<{id:str
           <div className="my-6 border-t"/>
           <h2 className="font-extrabold">Deskripsi produk</h2><p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-600">{product.description||'Informasi produk belum ditambahkan oleh penjual.'}</p>
           <div className="mt-auto pt-8"><div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4">{store.store_logo_url?<img src={store.store_logo_url} alt="" className="h-12 w-12 rounded-xl object-cover"/>:<div className="grid h-12 w-12 place-items-center rounded-xl bg-blue-100 font-black text-blue-700">{store.store_name.slice(0,1)}</div>}<div className="min-w-0 flex-1"><p className="text-xs text-slate-500">Dijual oleh</p><p className="truncate font-extrabold">{store.store_name}</p></div><Link href={'/toko/'+store.store_slug} className="text-sm font-bold text-blue-700">Kunjungi toko</Link></div>
-            {Number(product.stock)>0?<Link href={'/toko/'+store.store_slug+'/checkout?product='+product.id} className="mt-4 inline-flex w-full justify-center rounded-xl bg-orange-500 px-6 py-4 font-extrabold text-white hover:bg-orange-600">Pesan Produk</Link>:<p className="mt-4 rounded-xl bg-slate-100 px-5 py-4 text-center font-bold text-slate-500">Stok sedang habis</p>}
+            {Number(product.stock)>0?<CartButton item={{productId:product.id,name:product.name,price:Number(product.price),image,storeSlug:store.store_slug,storeName:store.store_name}}/>:<p className="mt-4 rounded-xl bg-slate-100 px-5 py-4 text-center font-bold text-slate-500">Stok sedang habis</p>}
           </div>
         </div>
       </div>
