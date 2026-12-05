@@ -6,16 +6,25 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
+
   const supabase = createServerClient(url, key, {
     cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(values) {
-        values.forEach(({ name, value }) => request.cookies.set(name, value));
+      get(name) {
+        return request.cookies.get(name)?.value;
+      },
+      set(name, value, options) {
+        request.cookies.set({ name, value, ...options });
         response = NextResponse.next({ request });
-        values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        response.cookies.set({ name, value, ...options });
+      },
+      remove(name, options) {
+        request.cookies.set({ name, value: '', ...options });
+        response = NextResponse.next({ request });
+        response.cookies.set({ name, value: '', ...options });
       },
     },
   });
+
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
   if ((path.startsWith('/seller') || path.startsWith('/admin') || path.startsWith('/akun')) && !user) {
@@ -26,4 +35,7 @@ export async function middleware(request: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'] };
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+};
