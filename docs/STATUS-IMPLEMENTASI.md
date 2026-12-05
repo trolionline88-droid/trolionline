@@ -24,6 +24,11 @@ Dokumen ini mencatat kondisi integrasi dan pekerjaan yang sudah diverifikasi. Pe
 - Migrasi skema dan kebijakan akses Supabase telah diterapkan pada project aktif.
 - Alur verifikasi seller, pembayaran keanggotaan, setoran seller, bukti pembayaran pesanan, dan pencatatan audit/ledger telah disiapkan di database.
 - Pembuatan slug toko unik dilakukan secara atomik saat pendaftaran.
+- Nilai dan masa keanggotaan (30 hari) dipaksakan oleh trigger database; browser tidak dapat mengirim nominal atau durasi keanggotaan sendiri.
+- Dashboard admin menyediakan antrean verifikasi pendaftaran, pembayaran keanggotaan, dan setoran seller.
+- Dashboard seller menyediakan pengelolaan produk, pesanan, pengaturan rekening toko, keanggotaan, dan setoran.
+- Pelanggan dapat melihat pesanan serta mengunggah bukti transfer melalui akun mereka.
+- CI GitHub menjalankan audit dependensi, pemeriksaan TypeScript, dan build Next.js. Perbaikan tipe middleware sudah menghasilkan satu run CI sukses pada commit `e710585`; pemeriksaan untuk perubahan halaman admin terbaru masih berjalan.
 - Pembuatan pesanan harus melalui proses server-side; harga dan total tidak boleh dipercaya dari browser.
 - Bucket bukti pembayaran bersifat privat.
 - Pemeriksaan keamanan sebelumnya tidak menemukan temuan kritis. Peringatan fungsi SECURITY DEFINER dan kebijakan RLS duplikat/permisif masih perlu ditinjau saat integrasi aplikasi dan pengujian berjalan.
