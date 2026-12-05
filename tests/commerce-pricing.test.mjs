@@ -193,3 +193,60 @@ test('flash sale tanpa kuota atau sebelum jadwal mulai tidak memberi potongan', 
   assert.equal(result.items[0].line_discount, 0);
   assert.equal(result.items[0].flash_promo_id, null);
 });
+
+
+test('diskon toko hanya mengenai produk yang dipilih dan menghormati batas potongan', () => {
+  const scoped = { ...discount, product_ids: ['product-2'], discount_value: 50, max_discount: 5000 };
+  const products = [
+    { ...product, reseller_tiers: [] },
+    { ...product, id: 'product-2', name: 'Produk Kedua', reseller_tiers: [] },
+  ];
+  const result = calculateCheckoutPricing({
+    products, requested: [{ productId: 'product-1', quantity: 1 }, { productId: 'product-2', quantity: 1 }],
+    promos: [scoped], promoCode: '', insurance: false,
+  });
+  assert.equal(result.items[0].line_discount, 0);
+  assert.equal(result.items[1].line_discount, 5000);
+  assert.equal(result.total, 195000);
+});
+
+test('promo nonaktif dan di luar jendela waktu tidak memotong harga', () => {
+  const base = { ...product, reseller_tiers: [] };
+  const inactive = { ...discount, is_active: false };
+  const notStarted = { ...discount, starts_at: '2026-12-07T00:00:00Z' };
+  const ended = { ...discount, ends_at: '2026-12-06T12:00:00Z' };
+  for (const promo of [inactive, notStarted, ended]) {
+    const result = calculateCheckoutPricing({
+      products: [base], requested: [{ productId: 'product-1', quantity: 1 }],
+      promos: [promo], promoCode: '', insurance: false, now: Date.parse('2026-12-06T12:00:00Z'),
+    });
+    assert.equal(result.items[0].line_discount, 0);
+    assert.equal(result.total, 100000);
+  }
+});
+
+test('tingkat grosir memakai ambang tertinggi yang tercapai dan harga normal di bawah ambang', () => {
+  const base = { ...product, reseller_tiers: [{ min_qty: 3, price: 85000 }, { min_qty: 5, price: 70000 }] };
+  const atThree = calculateCheckoutPricing({ products: [base], requested: [{ productId: 'product-1', quantity: 3 }], promos: [], promoCode: '', insurance: false });
+  const belowThree = calculateCheckoutPricing({ products: [base], requested: [{ productId: 'product-1', quantity: 2 }], promos: [], promoCode: '', insurance: false });
+  assert.equal(atThree.items[0].unit_price, 85000);
+  assert.equal(atThree.total, 255000);
+  assert.equal(belowThree.items[0].unit_price, 100000);
+  assert.equal(belowThree.items[0].price_type, 'normal');
+});
+
+test('kupon persentase menerapkan batas maksimum dan promo invalid tidak diterima', () => {
+  const capped = { ...coupon, discount_value: 50, max_discount: 10000, minimum_order: 0 };
+  const result = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }], requested: [{ productId: 'product-1', quantity: 2 }],
+    promos: [capped], promoCode: 'HEMAT10', insurance: false,
+  });
+  assert.equal(result.discount, 10000);
+  assert.equal(result.total, 190000);
+  const invalid = { ...discount, discount_type: 'percent', discount_value: 101 };
+  const noDiscount = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }], requested: [{ productId: 'product-1', quantity: 1 }],
+    promos: [invalid], promoCode: '', insurance: false,
+  });
+  assert.equal(noDiscount.total, 100000);
+});
