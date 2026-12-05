@@ -111,3 +111,65 @@ test('kupon kedaluwarsa dan stok tidak mencukupi ditolak', () => {
     insurance: false,
   }), (error) => error instanceof CheckoutPricingError && error.code === 'INSUFFICIENT_STOCK');
 });
+
+
+test('flash sale hanya berlaku pada jadwal aktif dan menyimpan id promo pada item', () => {
+  const flash = {
+    id: 'flash-1',
+    kind: 'flash_sale',
+    code: null,
+    product_ids: ['product-1'],
+    discount_type: 'percent',
+    discount_value: 25,
+    minimum_order: 0,
+    max_discount: null,
+    starts_at: null,
+    ends_at: null,
+    flash_start: '2026-12-06T00:00:00Z',
+    flash_end: '2026-12-07T00:00:00Z',
+    flash_stock: 8,
+    is_active: true,
+  };
+  const result = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 2 }],
+    promos: [flash],
+    promoCode: '',
+    insurance: false,
+    now: Date.parse('2026-12-06T12:00:00Z'),
+  });
+  assert.equal(result.items[0].line_discount, 50000);
+  assert.equal(result.items[0].line_total, 150000);
+  assert.equal(result.items[0].flash_promo_id, 'flash-1');
+
+  const expired = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 2 }],
+    promos: [{ ...flash, flash_end: '2026-12-06T11:00:00Z' }],
+    promoCode: '',
+    insurance: false,
+    now: Date.parse('2026-12-06T12:00:00Z'),
+  });
+  assert.equal(expired.items[0].line_discount, 0);
+  assert.equal(expired.items[0].flash_promo_id, null);
+});
+
+test('diskon produk yang lebih besar dipilih daripada flash sale dan tidak memakai kuota flash', () => {
+  const flash = {
+    id: 'flash-2', kind: 'flash_sale', code: null, product_ids: ['product-1'],
+    discount_type: 'percent', discount_value: 10, minimum_order: 0, max_discount: null,
+    starts_at: null, ends_at: null, flash_start: '2026-12-06T00:00:00Z',
+    flash_end: '2026-12-07T00:00:00Z', flash_stock: 5, is_active: true,
+  };
+  const betterDiscount = { ...discount, discount_value: 20 };
+  const result = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 1 }],
+    promos: [flash, betterDiscount],
+    promoCode: '',
+    insurance: false,
+    now: Date.parse('2026-12-06T12:00:00Z'),
+  });
+  assert.equal(result.items[0].line_discount, 20000);
+  assert.equal(result.items[0].flash_promo_id, null);
+});
