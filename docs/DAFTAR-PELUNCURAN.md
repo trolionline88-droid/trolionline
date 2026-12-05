@@ -2,7 +2,7 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; tidak termasuk fitur aktif maupun perhitungan transaksi. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
+Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; tidak termasuk fitur aktif maupun perhitungan transaksi. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: pengaturan harga grosir bertingkat, diskon produk, dan kupon sudah dibuat; perhitungan diterapkan di server saat checkout, tetapi masih menunggu CI dan uji transaksi nyata sebelum dicentang. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
 ## Sudah selesai — 25/35
 
