@@ -6,7 +6,7 @@ type RequestedItem={productId:string;quantity:number};
 export async function POST(request:Request){
  try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();
-  if(!user)return NextResponse.json({error:'Silakan masuk sebagai pelanggan terlebih dahulu.'},{status:401});
+  // Pembeli boleh checkout sebagai tamu; sesi yang ada hanya ditautkan bila tersedia.
   const body=await request.json();const slug=String(body.storeSlug||'').toLowerCase();
   const buyerName=String(body.buyerName||'').trim().slice(0,120);const buyerPhone=String(body.buyerPhone||'').trim().slice(0,30);const buyerAddress=String(body.buyerAddress||'').trim().slice(0,500);
   const requested:RequestedItem[]=Array.isArray(body.items)?body.items.map((x:unknown)=>({productId:String((x as {productId?:unknown})?.productId||''),quantity:Number((x as {quantity?:unknown})?.quantity)})):[{productId:String(body.productId||''),quantity:Number(body.quantity)}];
@@ -30,9 +30,9 @@ export async function POST(request:Request){
   }
   const insurance=body.insurance===true?Math.round(subtotal*0.005):0;const total=subtotal+insurance;
   const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
-  const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user.id,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,shipping_address:{recipient_name:buyerName,recipient_phone:buyerPhone,address:buyerAddress},items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
+  const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user?.id??null,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,shipping_address:{recipient_name:buyerName,recipient_phone:buyerPhone,address:buyerAddress},items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
   if(error){console.error('checkout insert failed',error.message);return NextResponse.json({error:'Pesanan belum berhasil disimpan. Silakan coba kembali.'},{status:500});}
-  await admin.from('audit_logs').insert({actor_id:user.id,action:'order_created',entity_type:'order',entity_id:order.id,details:{store_id:store.id,subtotal,item_count:items.length}});
+  await admin.from('audit_logs').insert({actor_id:user?.id??null,action:'order_created',entity_type:'order',entity_id:order.id,details:{store_id:store.id,subtotal,item_count:items.length}});
   return NextResponse.json({ok:true,id:order.id,code:order.code,total:order.total});
  }catch(error){console.error('checkout error',error);return NextResponse.json({error:'Terjadi kendala saat membuat pesanan.'},{status:500});}
 }
