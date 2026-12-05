@@ -1,73 +1,72 @@
 export default function Home() {
   return (
-    <div style={{ fontFamily: 'sans-serif', background: '#f8fafc', color: '#0f172a', margin: 0 }}>
-      {/* HEADER */}
-      <header style={{ background: 'white', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, boxShadow: '0 1px 10px rgba(0,0,0,0.08)' }}>
-        <div style={{ fontWeight: 800, fontSize: 22 }}>🛒 Troli<span style={{ color: '#2563eb' }}>Online</span><span style={{ fontSize: 12, color: '#64748b' }}>.com</span></div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <a href="#harga" style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #e2e8f0', color: '#0f172a', textDecoration: 'none', fontWeight: 600 }}>Harga</a>
-          <a href="#daftar" style={{ padding: '10px 18px', borderRadius: 10, background: '#2563eb', color: 'white', textDecoration: 'none', fontWeight: 700 }}>Coba Gratis</a>
+    <div className="min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+          <div className="text-2xl font-black tracking-tight">🛒 Troli<span className="text-blue-600">Online</span><span className="text-sm text-slate-400 font-medium">.com</span></div>
+          <nav className="hidden md:flex gap-7 text-sm font-medium text-slate-600"><a href="#fitur">Fitur</a><a href="#harga">Harga</a><a href="#testimoni">Testimoni</a></nav>
+          <div className="flex gap-2"><a href="#harga" className="px-4 py-2.5 rounded-xl border font-semibold text-sm">Masuk</a><a href="#daftar" className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-600/20">Coba Gratis 14 Hari</a></div>
         </div>
       </header>
 
-      {/* HERO */}
-      <main style={{ maxWidth: 1000, margin: '0 auto', padding: '40px 20px' }}>
-        <div style={{ textAlign: 'center' }}>
-          <span style={{ background: '#dbeafe', color: '#1d4ed8', padding: '8px 14px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>✨ GRATIS 14 HARI • TANPA KARTU KREDIT</span>
-          <h1 style={{ fontSize: 44, lineHeight: 1.1, margin: '20px 0 12px' }}>Jualan Online Jadi<br />Gampang, Cepat, &amp; Laris.</h1>
-          <p style={{ fontSize: 18, color: '#475569', maxWidth: 620, margin: '0 auto 24px' }}>Buat toko online profesional dalam 5 menit. Upload produk, terima pesanan WhatsApp, dan kelola stok — semua dari HP.</p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="#daftar" style={{ background: '#2563eb', color: 'white', padding: '14px 26px', borderRadius: 12, fontWeight: 800, textDecoration: 'none' }}>Buat Toko Gratis →</a>
-            <a href="#fitur" style={{ background: 'white', border: '1px solid #e2e8f0', padding: '14px 26px', borderRadius: 12, fontWeight: 700, color: '#0f172a', textDecoration: 'none' }}>Lihat Fitur</a>
+      <main className="max-w-6xl mx-auto px-5">
+        <section className="text-center pt-16 pb-10">
+          <span className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-bold">✨ GRATIS 14 HARI • TANPA KARTU KREDIT • BATALKAN KAPAN SAJA</span>
+          <h1 className="text-5xl md:text-6xl font-black leading-[1.05] mt-6">Jualan Online Jadi<br/><span className="text-blue-600">Gampang, Cepat, & Laris.</span></h1>
+          <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mt-5 leading-relaxed">Buat toko online profesional dalam 5 menit. Upload produk, terima pesanan WhatsApp, dan kelola stok — semua dari HP, tanpa perlu skill coding.</p>
+          <div className="flex flex-wrap justify-center gap-3 mt-8">
+            <a href="#daftar" className="bg-blue-600 text-white px-8 py-4 rounded-2xl font-extrabold text-base shadow-xl shadow-blue-600/25">Buat Toko Gratis →</a>
+            <a href="#fitur" className="bg-white border px-8 py-4 rounded-2xl font-bold text-base">Lihat Fitur ↓</a>
           </div>
-          <p style={{ color: '#64748b', marginTop: 14, fontSize: 14 }}>⭐ 4.9/5 dari 2.300+ seller • Sudah dipakai di seluruh Indonesia</p>
-        </div>
-
-        {/* FITUR */}
-        <div id="fitur" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 48 }}>
-          {[
-            ['⚡', 'Super Cepat', 'Toko langsung jadi, link langsung bisa dishare ke WhatsApp & IG.'],
-            ['📦', 'Kelola Stok', 'Tambah produk, foto, harga, dan stok semudah update status.'],
-            ['💬', 'Order via WhatsApp', 'Pembeli checkout langsung masuk ke WhatsApp kamu, tanpa ribet.'],
-            ['💳', 'Terima Semua Pembayaran', 'Transfer bank, QRIS, e-wallet — tinggal aktifkan.'],
-          ].map(([icon, title, desc]) => (
-            <div key={title} style={{ background: 'white', padding: 22, borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: 30 }}>{icon}</div>
-              <h3 style={{ margin: '12px 0 6px' }}>{title}</h3>
-              <p style={{ color: '#475569', margin: 0, lineHeight: 1.5 }}>{desc}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* HARGA */}
-        <div id="harga" style={{ marginTop: 56, textAlign: 'center' }}>
-          <h2 style={{ fontSize: 32 }}>Harga Jujur, Tanpa Biaya Tersembunyi</h2>
-          <p style={{ color: '#475569' }}>Mulai gratis, upgrade kapan aja kalau udah laris.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginTop: 24, textAlign: 'left' }}>
-            <div style={{ background: 'white', padding: 24, borderRadius: 18 }}>
-              <b>STARTER</b><div style={{ fontSize: 34, fontWeight: 800, margin: '10px 0' }}>Gratis</div><p style={{ color: '#475569' }}>14 hari pertama</p><ul style={{ lineHeight: 1.8, color: '#334155' }}><li>10 Produk</li><li>Order via WhatsApp</li><li>Link toko sendiri</li></ul>
-            </div>
-            <div style={{ background: '#0f172a', color: 'white', padding: 24, borderRadius: 18, transform: 'scale(1.02)' }}>
-              <b style={{ color: '#93c5fd' }}>⭐ PALING LARIS - PRO</b><div style={{ fontSize: 34, fontWeight: 800, margin: '10px 0' }}>Rp 49.900<span style={{ fontSize: 14, fontWeight: 400 }}>/bulan</span></div><p style={{ color: '#cbd5e1' }}>Untuk yang serius jualan</p><ul style={{ lineHeight: 1.8 }}><li>Produk Tanpa Batas</li><li>Domain .com Gratis*</li><li>Laporan Penjualan</li><li>Prioritas Support</li></ul><a href="#daftar" style={{ display: 'block', textAlign: 'center', background: '#2563eb', color: 'white', padding: 14, borderRadius: 12, fontWeight: 800, textDecoration: 'none', marginTop: 12 }}>Pilih PRO</a>
-            </div>
-            <div style={{ background: 'white', padding: 24, borderRadius: 18 }}>
-              <b>BISNIS</b><div style={{ fontSize: 34, fontWeight: 800, margin: '10px 0' }}>Rp 99.000<span style={{ fontSize: 14, fontWeight: 400 }}>/bulan</span></div><p style={{ color: '#475569' }}>Untuk tim &amp; reseller</p><ul style={{ lineHeight: 1.8, color: '#334155' }}><li>Semua di PRO</li><li>3 Akun Admin</li><li>Multi Cabang</li></ul>
-            </div>
+          <p className="mt-6 text-sm text-slate-400">⭐⭐⭐⭐⭐ <b className="text-slate-700">4.9/5</b> dari 2.300+ seller • Sudah dipakai di seluruh Indonesia</p>
+          <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto mt-10">
+            {[["2.300+","Seller Aktif"],["125rb+","Pesanan Diproses"],["5 Menit","Toko Langsung Jadi"]].map(([n,l])=>(
+              <div key={l} className="bg-white rounded-2xl p-5 shadow-sm border"><div className="text-2xl font-black">{n}</div><div className="text-sm text-slate-500">{l}</div></div>
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* DAFTAR */}
-        <div id="daftar" style={{ marginTop: 56, background: '#2563eb', color: 'white', padding: 32, borderRadius: 20, textAlign: 'center' }}>
-          <h2 style={{ fontSize: 30, margin: '0 0 10px' }}>Buat Toko Kamu Sekarang, Gratis!</h2>
-          <p style={{ color: '#dbeafe' }}>Isi nama toko, langsung jadi. Nggak perlu install apa-apa.</p>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 20 }}>
-            <input placeholder="Nama toko kamu, contoh: bajuku.id" style={{ padding: 14, borderRadius: 12, border: 0, width: 280, maxWidth: '100%' }} />
-            <button style={{ background: '#0f172a', color: 'white', padding: '14px 22px', borderRadius: 12, fontWeight: 800, border: 0 }}>Buat Toko →</button>
+        <section id="fitur" className="py-10">
+          <h2 className="text-3xl font-black text-center">Semua yang Kamu Butuhin Buat Jualan</h2>
+          <p className="text-center text-slate-500 mt-2">Nggak perlu aplikasi ribet, semua jadi satu di TroliOnline.</p>
+          <div className="grid md:grid-cols-4 gap-5 mt-8">
+            {[
+              ["⚡","Super Cepat","Toko langsung jadi, link langsung bisa dishare ke WhatsApp & Instagram."],
+              ["📦","Kelola Stok Gampang","Tambah produk, foto, harga, dan stok semudah update status WA."],
+              ["💬","Order via WhatsApp","Pembeli checkout langsung masuk ke WhatsApp kamu, tanpa ribet."],
+              ["💳","Semua Pembayaran","Transfer bank, QRIS, e-wallet — tinggal aktifkan sekali."],
+            ].map(([i,t,d])=>(
+              <div key={t} className="bg-white p-6 rounded-3xl shadow-sm border hover:shadow-lg transition"><div className="text-4xl">{i}</div><h3 className="font-bold text-lg mt-4">{t}</h3><p className="text-slate-500 text-sm leading-relaxed mt-1">{d}</p></div>
+            ))}
           </div>
-          <p style={{ fontSize: 13, color: '#bfdbfe', marginTop: 14 }}>Gratis 14 hari • Bisa batalkan kapan saja • Tanpa kartu kredit</p>
-        </div>
+        </section>
 
-        <footer style={{ textAlign: 'center', color: '#94a3b8', fontSize: 13, padding: '32px 0 10px' }}>© 2026 TroliOnline.com — Dibuat untuk seller Indonesia 🇮🇩</footer>
+        <section id="harga" className="py-10">
+          <h2 className="text-3xl font-black text-center">Harga Jujur, Tanpa Biaya Tersembunyi</h2>
+          <p className="text-center text-slate-500 mt-2">Mulai gratis, upgrade kapan aja kalau udah laris.</p>
+          <div className="grid md:grid-cols-3 gap-5 mt-8 items-stretch">
+            <div className="bg-white p-7 rounded-3xl border"><b className="text-slate-500">STARTER</b><div className="text-4xl font-black my-3">Gratis</div><p className="text-slate-500 text-sm">14 hari pertama, buat coba-coba</p><ul className="mt-5 space-y-2 text-sm text-slate-600"><li>✅ 10 Produk</li><li>✅ Order via WhatsApp</li><li>✅ Link toko sendiri</li></ul><a href="#daftar" className="block text-center mt-6 border py-3 rounded-xl font-bold">Mulai Gratis</a></div>
+            <div className="bg-slate-900 text-white p-7 rounded-3xl shadow-2xl md:scale-[1.03]"><b className="text-blue-300">⭐ PALING LARIS — PRO</b><div className="text-4xl font-black my-3">Rp 49.900<span className="text-base font-normal text-slate-400">/bulan</span></div><p className="text-slate-300 text-sm">Untuk yang serius jualan</p><ul className="mt-5 space-y-2 text-sm"><li>✅ Produk Tanpa Batas</li><li>✅ Domain .com Gratis*</li><li>✅ Laporan Penjualan</li><li>✅ Prioritas Support</li></ul><a href="#daftar" className="block text-center mt-6 bg-blue-600 py-3.5 rounded-xl font-extrabold">Pilih PRO →</a></div>
+            <div className="bg-white p-7 rounded-3xl border"><b className="text-slate-500">BISNIS</b><div className="text-4xl font-black my-3">Rp 99.000<span className="text-base font-normal text-slate-400">/bulan</span></div><p className="text-slate-500 text-sm">Untuk tim & reseller</p><ul className="mt-5 space-y-2 text-sm text-slate-600"><li>✅ Semua di PRO</li><li>✅ 3 Akun Admin</li><li>✅ Multi Cabang</li></ul><a href="#daftar" className="block text-center mt-6 border py-3 rounded-xl font-bold">Pilih Bisnis</a></div>
+          </div>
+        </section>
+
+        <section id="testimoni" className="py-6">
+          <div className="grid md:grid-cols-3 gap-5">
+            {[["“Baru 3 hari udah ada 12 order masuk dari IG. Gila sih secepat ini.”","Rina — Jualan Hijab, Bandung"],["“Dulu pake marketplace potongannya gede. Di sini untungnya full buat saya.”","Budi — Jualan Kopi, Lampung"],["“Bikin toko cuma 5 menit sambil ngopi. Customer langsung bisa checkout.”","Sari — Jualan Skincare, Jakarta"]].map(([q,n])=>(
+              <div key={n} className="bg-white p-6 rounded-3xl border"><p className="leading-relaxed">{q}</p><b className="block mt-4 text-sm">{n}</b></div>
+            ))}
+          </div>
+        </section>
+
+        <section id="daftar" className="my-10 bg-blue-600 rounded-[2rem] p-8 md:p-12 text-center text-white shadow-2xl shadow-blue-600/30">
+          <h2 className="text-3xl md:text-4xl font-black">Buat Toko Kamu Sekarang, Gratis!</h2>
+          <p className="text-blue-100 mt-3">Isi nama toko, langsung jadi. Nggak perlu install apa-apa.</p>
+          <div className="flex flex-wrap justify-center gap-3 mt-7"><input placeholder="Nama toko kamu, contoh: bajuku.id" className="px-5 py-4 rounded-2xl text-slate-900 w-[320px] max-w-full outline-none" /><button className="bg-slate-900 px-7 py-4 rounded-2xl font-extrabold">Buat Toko →</button></div>
+          <p className="text-blue-200 text-sm mt-4">Gratis 14 hari • Bisa batalkan kapan saja • Tanpa kartu kredit</p>
+        </section>
+
+        <footer className="text-center text-slate-400 text-sm pb-10">© 2026 TroliOnline.com — Dibuat untuk seller Indonesia 🇮🇩</footer>
       </main>
     </div>
   );
