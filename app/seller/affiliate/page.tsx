@@ -1,2 +1,6 @@
-import Link from 'next/link';
-export default function SellerAffiliatePage(){return <main className="min-h-screen bg-slate-50"><header className="border-b bg-white"><div className="mx-auto max-w-5xl px-5 py-4"><Link href="/seller" className="font-black">← Dashboard Mitra</Link></div></header><div className="mx-auto max-w-5xl px-5 py-10"><p className="text-xs font-extrabold tracking-widest text-blue-700">PENGEMBANGAN TOKO</p><h1 className="mt-2 text-3xl font-black">Program Affiliate</h1><p className="mt-3 max-w-2xl leading-7 text-slate-600">Kelola tautan affiliate unik untuk setiap produk dan atur komisi yang menjadi tanggungan toko.</p><section className="mt-7 rounded-3xl border bg-white p-8"><div className="text-4xl">🤝</div><h2 className="mt-4 text-xl font-black">Pengaturan affiliate sedang disiapkan</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Halaman ini sudah disediakan untuk pengelolaan affiliate. Pengaturan komisi, daftar mitra, pelacakan transaksi, dan laporan komisi akan diaktifkan pada tahap penyempurnaan.</p><span className="mt-5 inline-flex rounded-full bg-amber-50 px-4 py-2 text-xs font-extrabold text-amber-800">Belum tersedia untuk transaksi</span></section></div></main>}
+import { redirect } from 'next/navigation';
+
+// Program affiliate ditangguhkan sampai proses akun affiliate ditetapkan.
+export default function SellerAffiliatePage(){
+  redirect('/seller');
+}
