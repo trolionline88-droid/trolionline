@@ -2,9 +2,9 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Tiga poin baru (29–31) telah diimplementasikan. CI GitHub run #109 lulus setelah perubahan guest checkout, unggah bukti, kontrol akses, dan reservasi stok. Pengujian transaksi end-to-end dan deployment produksi tetap terpisah dan belum dinyatakan selesai.
+Status diperbarui 6 Desember 2026. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
-## Sudah selesai — 24/35
+## Sudah selesai — 25/35
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 20–22).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -25,7 +25,7 @@ Status diperbarui 6 Desember 2026. Tiga poin baru (29–31) telah diimplementasi
 - [x] 17. Pengelolaan produk seller: tambah, ubah, unggah foto, atur harga/stok, dan tampilkan/sembunyikan produk; perubahan lulus CI.
 - [x] 18. Keranjang multi-produk tersimpan di perangkat, jumlah dapat diubah, produk dikelompokkan per toko, checkout per toko, dan harga/stok dihitung ulang di server; CI run #90 lulus.
 
-## Belum selesai — 11/35
+## Belum selesai — 10/35
 
 ### A. Rilis dan akses publik
 
@@ -48,11 +48,11 @@ Status diperbarui 6 Desember 2026. Tiga poin baru (29–31) telah diimplementasi
 - [x] 29. Unggah bukti transfer tanpa akun melalui token privat telah tersedia. Endpoint memvalidasi token dan status pesanan di server, membatasi file 5 MB, memeriksa signature file (JPG/PNG/WEBP/PDF), menyimpan ke bucket privat `proofs`, mencatat submission pending, dan membersihkan file bila pencatatan gagal.
 - [x] 30. Kontrol akses guest order diverifikasi: tidak ada hak SELECT/INSERT anon pada orders, payment submissions, atau token; token table RLS aktif tanpa akses publik; seller hanya membaca submission untuk order tokonya; admin melalui kebijakan admin; bukti berada di bucket privat. Seller dashboard menghasilkan signed URL sementara untuk bukti yang berhak dilihat. CI #109 lulus. Uji skenario runtime token salah/kedaluwarsa dan akses silang masih masuk uji end-to-end poin 32.
 - [x] 31. Reservasi stok atomik dibuat saat checkout dengan penguncian baris produk dan perhitungan stok yang sudah direservasi; masa awal 48 jam, diperpanjang 24 jam ketika seller mengonfirmasi ongkir, kedaluwarsa otomatis tidak lagi dihitung sebagai stok terpesan, pembatalan melepas reservasi melalui trigger, dan stok fisik baru dikurangi saat pembayaran disetujui. Fungsi reservasi hanya dapat dipanggil service role; tabel RLS tanpa akses anon/authenticated.
-- [ ] 32. Uji transaksi end-to-end: checkout tamu, ongkir, fee 4% maksimal Rp3.000, asuransi opsional 0,5%, total akhir, transfer manual, bukti bayar, verifikasi seller, status pesanan, pembatalan, dan konsistensi stok.
+- [ ] 32. Uji transaksi end-to-end: checkout tamu, ongkir, fee 4% maksimal Rp3.000, asuransi opsional 0,5%, total akhir, transfer manual, bukti bayar, verifikasi seller, status pesanan, pembatalan, dan konsistensi stok. Smoke test database rollback sudah lulus untuk reservasi, konfirmasi ongkir, fee 4%, asuransi, verifikasi, konsumsi stok satu kali, pembatalan, dan rekonsiliasi ledger; pengujian endpoint upload file dan browser nyata tetap perlu.
 
 ### D. Keuangan dan fitur pertumbuhan
 
-- [ ] 33. Selesaikan laporan keuangan, pencatatan setoran seller, fee, asuransi, affiliate, dan rekonsiliasi.
+- [x] 33. Laporan keuangan platform tersedia: kewajiban setoran tercatat ketika pembayaran order disetujui, setoran terverifikasi mengurangi kewajiban per jenis, dan Super Admin dapat melihat ringkasan harian, ringkasan per jenis, saldo kewajiban/setoran per Seller, serta antrean verifikasi. View laporan memakai security_invoker dan RLS buku kas admin-only; smoke test SQL menguji pencatatan dan rekonsiliasi.
 - [ ] 34. Aktifkan dan uji fungsi affiliate (tautan unik per produk, komisi ditetapkan seller dan pencatatannya), harga grosir/reseller bertingkat, diskon, kupon, serta promo.
 - [ ] 35. Selesaikan integrasi Mengantar.id, bootstrap Super Admin yang aman, konfigurasi rekening platform, dan smoke test produksi sebelum transaksi publik.
 
@@ -63,7 +63,7 @@ Status diperbarui 6 Desember 2026. Tiga poin baru (29–31) telah diimplementasi
 - Pembeli tidak perlu membuat akun. Akun yang diperlukan untuk pengujian operasional hanya Super Admin dan Seller; pembeli disimulasikan lewat browser tanpa login.
 - Poin 13 adalah halaman akun pelanggan lama, bukan ketentuan bahwa pembeli harus login. Fitur itu tidak boleh menghalangi guest checkout.
 - Poin 1 berarti domain sudah dimiliki, bukan berarti domain sudah terhubung.
-- CI lulus tidak berarti deployment produksi atau uji transaksi end-to-end berhasil; poin 19 dan 32 tetap terbuka.
+- CI lulus tidak berarti deployment produksi atau uji transaksi end-to-end browser/API berhasil; poin 19 dan 32 tetap terbuka.
 - Token pesanan adalah rahasia pembeli. Jangan memasukkan token, kata sandi, OTP, atau bukti transfer asli ke laporan.
 - Reservasi stok kedaluwarsa tidak boleh dianggap transaksi siap dibayar; seller hanya dapat melanjutkan pesanan yang masih memiliki reservasi aktif.
 - Vercel build-rate-limit menunda deployment, bukan pekerjaan GitHub/Supabase yang tidak bergantung pada deployment.
