@@ -1,5 +1,51 @@
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-export const metadata = { title: "TroliOnline.com - Jualan Online Jadi Gampang", description: "Buat toko online profesional dalam 5 menit" };
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="id"><body className="bg-slate-50 text-slate-900 antialiased">{children}</body></html>);
+
+export const metadata: Metadata = {
+  title: {
+    default: "TROLIONLINE — Toko Online Milikmu",
+    template: "%s | TROLIONLINE",
+  },
+  description:
+    "Bangun toko online sendiri, kelola produk dan pesanan, serta kembangkan usaha melalui TROLIONLINE.",
+  applicationName: "TROLIONLINE",
+  keywords: [
+    "TROLIONLINE",
+    "toko online",
+    "buat toko online",
+    "marketplace Indonesia",
+    "affiliate",
+    "reseller",
+    "harga grosir",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "TROLIONLINE",
+    title: "TROLIONLINE — Toko Online Milikmu",
+    description:
+      "Satu tempat untuk membangun toko online, mengelola produk, dan memantau pesanan.",
+    locale: "id_ID",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#1d4ed8",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="id">
+      <body className="bg-slate-50 text-slate-900 antialiased">{children}</body>
+    </html>
+  );
 }
