@@ -173,3 +173,23 @@ test('diskon produk yang lebih besar dipilih daripada flash sale dan tidak memak
   assert.equal(result.items[0].line_discount, 20000);
   assert.equal(result.items[0].flash_promo_id, null);
 });
+
+
+test('flash sale tanpa kuota atau sebelum jadwal mulai tidak memberi potongan', () => {
+  const flash = {
+    id: 'flash-invalid', kind: 'flash_sale', code: null, product_ids: ['product-1'],
+    discount_type: 'fixed', discount_value: 30000, minimum_order: 0, max_discount: null,
+    starts_at: null, ends_at: null, flash_start: '2026-12-07T00:00:00Z',
+    flash_end: '2026-12-08T00:00:00Z', flash_stock: 0, is_active: true,
+  };
+  const result = calculateCheckoutPricing({
+    products: [{ ...product, reseller_tiers: [] }],
+    requested: [{ productId: 'product-1', quantity: 1 }],
+    promos: [flash],
+    promoCode: '',
+    insurance: false,
+    now: Date.parse('2026-12-06T12:00:00Z'),
+  });
+  assert.equal(result.items[0].line_discount, 0);
+  assert.equal(result.items[0].flash_promo_id, null);
+});
