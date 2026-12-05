@@ -1,46 +1,69 @@
 # Status Implementasi TROLIONLINE
 
-Dokumen ini mencatat kondisi integrasi dan pekerjaan yang sudah diverifikasi. Perbarui setelah perubahan nyata pada repository atau layanan.
+Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan nyata pada repository atau layanan.
 
-## Repository dan layanan
+## Infrastruktur yang dipertahankan
 
-- Repository: `trolionline88-droid/trolionline`
-- Branch kerja: `main`
-- Backend: Supabase project yang sudah digunakan TROLIONLINE.
-- Hosting target: project Vercel yang sudah ada (bukan project baru).
+- Repository: `trolionline88-droid/trolionline`, branch `main`.
+- Backend: Supabase project aktif yang sudah digunakan TROLIONLINE.
+- Hosting: project Vercel yang sudah ada.
 - Pembayaran: transfer manual; tidak menggunakan payment gateway.
+- Tidak membuat repository, proyek hosting, atau database baru.
 
 ## Aturan bisnis inti
 
-- Hanya satu paket keanggotaan: harga normal Rp399.000 per 30 hari; harga promo dan perpanjangan Rp99.000 per 30 hari.
+- Satu paket keanggotaan: normal Rp399.000 per 30 hari; promo dan perpanjangan Rp99.000 per 30 hari.
 - Seller aktif setelah pendaftaran disetujui dan pembayaran keanggotaan diverifikasi admin.
-- Komisi affiliate menjadi tanggungan seller.
-- Fee pengiriman platform 4% dari ongkos kirim, maksimal Rp3.000.
+- Komisi affiliate menjadi tanggungan seller; tautan affiliate unik per produk.
+- Reseller terbuka dengan harga grosir bertingkat.
+- Fee pengiriman 4% dari ongkir, maksimal Rp3.000.
 - Asuransi opsional 0,5% dari subtotal produk.
-- Integrasi pengiriman Mengantar.id dikelola Super Admin untuk seluruh toko.
+- Mengantar.id dikelola Super Admin untuk semua toko.
+- Subdomain toko menggunakan slug otomatis dan harus unik.
 
-## Status backend yang telah diterapkan
+## Sudah diterapkan dan diverifikasi
 
-- Migrasi skema dan kebijakan akses Supabase telah diterapkan pada project aktif.
-- Alur verifikasi seller, pembayaran keanggotaan, setoran seller, bukti pembayaran pesanan, dan pencatatan audit/ledger telah disiapkan di database.
-- Pembuatan slug toko unik dilakukan secara atomik saat pendaftaran.
-- Nilai dan masa keanggotaan (30 hari) dipaksakan oleh trigger database; browser tidak dapat mengirim nominal atau durasi keanggotaan sendiri.
-- Dashboard admin menyediakan antrean verifikasi pendaftaran, pembayaran keanggotaan, dan setoran seller.
-- Dashboard seller menyediakan pengelolaan produk, pesanan, pengaturan rekening toko, keanggotaan, dan setoran.
-- Pelanggan dapat melihat pesanan serta mengunggah bukti transfer melalui akun mereka.
-- CI GitHub menjalankan audit dependensi, pemeriksaan TypeScript, dan build Next.js. Perbaikan tipe middleware sudah menghasilkan satu run CI sukses pada commit `e710585`; pemeriksaan untuk perubahan halaman admin terbaru masih berjalan.
-- Pembuatan pesanan harus melalui proses server-side; harga dan total tidak boleh dipercaya dari browser.
-- Bucket bukti pembayaran bersifat privat.
-- Pemeriksaan keamanan sebelumnya tidak menemukan temuan kritis. Peringatan fungsi SECURITY DEFINER dan kebijakan RLS duplikat/permisif masih perlu ditinjau saat integrasi aplikasi dan pengujian berjalan.
+- Struktur Next.js, halaman landing, pendaftaran/masuk, toko, checkout satu produk, akun pelanggan, dashboard seller, dan dashboard Super Admin.
+- Dashboard seller: produk, pesanan, pengaturan toko, keanggotaan, dan pengajuan setoran.
+- Dashboard admin: pemeriksaan mitra, pembayaran keanggotaan, setoran, dan pengaturan platform.
+- CI GitHub pada commit `287de09` berhasil: audit dependensi, TypeScript, dan build Next.js.
+- Status deployment Vercel yang terhubung ke commit tersebut dilaporkan sukses oleh pemeriksaan GitHub.
+- Database aktif telah menerima 18 migrasi menurut catatan pengerjaan sebelumnya; RLS, workflow membership/payment/deposit, ledger/audit, dan slug toko atomik telah disiapkan.
+- Checkout server-side menghitung ulang harga dari database dan tidak menerima total belanja dari browser.
+- Bukti pembayaran disimpan pada bucket privat.
+- Endpoint webhook Mengantar.id sekarang gagal-tertutup (503) sampai verifikasi tanda tangan dan skema event resmi diimplementasikan. Endpoint tidak lagi mengakui callback yang belum diverifikasi.
 
-## Hal yang masih memerlukan konfigurasi pemilik
+## Temuan integrasi yang masih perlu ditangani
 
-- Membuat akun Super Admin pertama melalui proses aman.
-- Mengisi rekening resmi platform pada pengaturan.
-- Menambahkan kredensial Mengantar.id jika integrasi akan diaktifkan.
-- Memasang variabel lingkungan server-only pada Vercel, termasuk `SUPABASE_SERVICE_ROLE_KEY`; jangan pernah mengeksposnya ke browser.
-- Menyelesaikan integrasi UI/API, build produksi, dan deployment setelah perubahan kode digabungkan.
+- Keranjang multi-produk belum terintegrasi; checkout saat ini menangani satu produk.
+- Form pendaftaran mitra saat ini meminta email dan WhatsApp sekaligus; aturan bisnis mengizinkan salah satu.
+- Form pendaftaran mitra belum menjadi wizard lengkap untuk data pribadi, alamat, usaha, toko, dan rekening.
+- Affiliate, reseller, promosi, kupon, flash sale, laporan keuangan, dan alur refund belum terbukti terintegrasi end-to-end.
+- Konfirmasi ongkir dilakukan seller melalui alur manual; integrasi API Mengantar.id belum aktif.
+- Perlu pengujian konkurensi stok dan pencegahan pesanan ganda sebelum transaksi nyata.
+- Pemeriksaan Supabase sebelumnya mencatat peringatan fungsi SECURITY DEFINER yang memang perlu pemeriksaan otorisasi, serta kebijakan RLS permisif ganda yang perlu dirapikan secara terukur.
+
+## Status operasional Supabase pada pemeriksaan 5 Desember 2026
+
+Query langsung pada database menunjukkan:
+- Pengguna Auth: 0.
+- Super Admin terdaftar: 0.
+- Produk: 0.
+- Pesanan: 0.
+- Pengaturan publik: 1 baris.
+- Rekening bank platform terkonfigurasi: belum ada.
+
+Angka ini adalah snapshot saat pemeriksaan, bukan data yang harus di-seed dengan data palsu.
+
+## Konfigurasi pemilik yang dibutuhkan sebelum operasi nyata
+
+- Buat akun Super Admin pertama melalui prosedur aman dan daftarkan sebagai platform admin.
+- Isi rekening resmi platform melalui pengaturan Super Admin.
+- Pastikan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` tersedia di Vercel.
+- Pasang `SUPABASE_SERVICE_ROLE_KEY` sebagai variabel server-only; jangan pernah memakai awalan `NEXT_PUBLIC_`.
+- Tambahkan kredensial Mengantar.id dan implementasikan signature/event sesuai dokumentasi resmi provider.
+- Uji alur transaksi lengkap dengan akun uji sebelum membuka pendaftaran dan transaksi publik.
 
 ## Batasan status
 
-Dokumen ini bukan bukti bahwa aplikasi sudah production-ready. Build penuh, pengujian end-to-end, konfigurasi Vercel, dan deployment harus dicatat hanya setelah benar-benar dijalankan dan diverifikasi.
+CI lulus bukan bukti bahwa semua fitur bisnis sudah selesai. Status production-ready hanya boleh dinyatakan setelah autentikasi per peran, alur transaksi, keamanan, konfigurasi produksi, dan pengujian end-to-end berhasil diverifikasi.
