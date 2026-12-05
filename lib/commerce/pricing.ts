@@ -31,8 +31,10 @@ export type PricingErrorCode =
   | 'COUPON_MINIMUM_NOT_MET';
 
 export class CheckoutPricingError extends Error {
-  constructor(public readonly code: PricingErrorCode) {
+  public readonly code: PricingErrorCode;
+  constructor(code: PricingErrorCode) {
     super(code);
+    this.code = code;
     this.name = 'CheckoutPricingError';
   }
 }
