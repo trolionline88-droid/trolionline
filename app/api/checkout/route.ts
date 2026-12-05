@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 
@@ -30,9 +30,15 @@ export async function POST(request:Request){
    subtotal+=lineTotal;items.push({product_id:product.id,name:product.name,quantity:requestedItem.quantity,unit_price:unitPrice,line_total:lineTotal,image_urls:product.image_urls||[]});
   }
   const insurance=body.insurance===true?Math.round(subtotal*0.005):0;const total=subtotal+insurance;
-  const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
+  const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+randomUUID().slice(0,8).toUpperCase();
   const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user?.id??null,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,shipping_address:{recipient_name:buyerName,recipient_phone:buyerPhone,address:buyerAddress},items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
   if(error){console.error('checkout insert failed',error.message);return NextResponse.json({error:'Pesanan belum berhasil disimpan. Silakan coba kembali.'},{status:500});}
+  const {error:reservationError}=await admin.rpc('reserve_order_stock',{p_order_id:order.id});
+  if(reservationError){
+   await admin.from('orders').delete().eq('id',order.id);
+   console.warn('checkout stock reservation rejected',reservationError.message);
+   return NextResponse.json({error:'Stok baru saja berubah atau tidak lagi tersedia. Silakan perbarui keranjang.'},{status:409});
+  }
   const accessToken=randomBytes(32).toString('base64url');
   const tokenHash=createHash('sha256').update(accessToken).digest('hex');
   const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
