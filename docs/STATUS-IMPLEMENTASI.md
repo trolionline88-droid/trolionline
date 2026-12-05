@@ -32,9 +32,12 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Halaman Detail Produk publik dibuat dan terhubung ke halaman toko serta checkout.
 - Halaman status Affiliate, Harga Grosir/Reseller, Promo Seller, Pengiriman Admin, dan Promosi Marketplace disediakan. Halaman tersebut secara jelas menyatakan bahwa pengaturan/transaksi belum diaktifkan.
 - Halaman global loading, error, dan 404 berbahasa Indonesia ditambahkan.
+- SEO teknis awal: metadataBase mengikuti NEXT_PUBLIC_SITE_URL/VERCEL_PROJECT_PRODUCTION_URL, robots.txt melindungi dashboard privat dari indexing, sitemap publik untuk beranda dan marketplace, manifest PWA, dan ikon aplikasi ditambahkan.
+- Form pendaftaran seller sekarang tidak mewajibkan nomor WhatsApp untuk jalur email/password. Login melalui nomor WhatsApp belum diaktifkan karena metode autentikasi/provider WhatsApp belum dikonfigurasi.
+- Checkout menyimpan alamat penerima dalam struktur shipping_address dan menggunakan kode pesanan acak untuk mengurangi risiko benturan kode.
 - Navigasi dashboard seller dan Super Admin diperluas menuju halaman-halaman yang sudah tersedia.
 - CI GitHub pada commit `a6c5cb091f7b951547f729df3d03f1062acc39fa` berhasil: instalasi dependensi, audit dependensi (0 kerentanan terdeteksi), TypeScript, dan build Next.js.
-- Status deployment Vercel untuk commit tersebut masih pending saat pembaruan dokumen ini; deployment produksi belum dinyatakan berhasil.
+- Deployment Vercel untuk commit `8e028b51f3ff15f1396f9906ea1616679540cb05` telah berstatus success. Perubahan setelah commit tersebut tetap memerlukan build dan deployment baru sebelum dinyatakan tayang.
 - Database aktif sebelumnya memiliki migrasi keamanan seller, membership, order, pembayaran, setoran, dan audit.
 - Trigger `membership_payment_submission_guard` telah diverifikasi aktif. Untuk pengajuan seller, database mengambil harga resmi dari pengaturan platform, memaksa masa 30 hari, dan mengabaikan nominal/durasi yang dikirim browser.
 - Checkout server-side menghitung ulang harga dari database dan tidak menerima total belanja dari browser.
@@ -50,7 +53,7 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Integrasi API Mengantar.id belum aktif.
 - Perlu pengujian konkurensi stok dan pencegahan pesanan ganda sebelum transaksi nyata.
 - Perlu pengujian autentikasi dan alur transaksi end-to-end dengan akun uji.
-- Poin domain: tambahkan `TROLIONLINE.COM` ke project Vercel yang sudah ada, periksa DNS, dan verifikasi HTTPS. Akses langsung ke pengaturan domain Vercel tidak tersedia melalui koneksi alat pada pemeriksaan ini.
+- Domain milik pengguna sudah tersedia menurut konfirmasi pengguna. Integrasi domain/DNS ke project Vercel yang sudah ada dan verifikasi HTTPS masih belum dilakukan. Akses pengaturan domain Vercel belum tersedia melalui koneksi alat pada pemeriksaan ini.
 - Environment variables Vercel belum dapat diperiksa dari koneksi yang tersedia. Pastikan `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` terpasang dengan benar; service role wajib server-only dan tidak boleh memakai awalan `NEXT_PUBLIC_`.
 
 ## Snapshot Supabase
