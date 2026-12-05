@@ -24,8 +24,8 @@ export async function GET() {
   let publicSettingsReadable = false;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin.from('public_platform_settings').select('id').eq('id', 1).maybeSingle();
-    serviceRoleConnection = !error && Boolean(data);
+    const { error } = await admin.from('platform_admins').select('user_id').limit(1);
+    serviceRoleConnection = !error;
   } catch {}
   try {
     const { data, error } = await session.from('public_platform_settings').select('id').eq('id', 1).maybeSingle();
