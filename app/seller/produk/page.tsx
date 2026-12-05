@@ -1,15 +1,240 @@
 'use client';
-import {FormEvent,useEffect,useState} from 'react';
+
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {createClient} from '../../../lib/supabase/browser';
-type Product={id:string;name:string;price:number;stock:number;is_active:boolean;sku:string|null;image_urls:string[]|null};
-const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
-export default function ProductsPage(){
- const [rows,setRows]=useState<Product[]>([]);const [name,setName]=useState('');const [description,setDescription]=useState('');const [price,setPrice]=useState('');const [stock,setStock]=useState('');const [category,setCategory]=useState('');const [photo,setPhoto]=useState<File|null>(null);const [busy,setBusy]=useState(false);const [notice,setNotice]=useState('');const [error,setError]=useState('');
- async function load(){const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)return;const {data,error}=await db.from('products').select('id,name,price,stock,is_active,sku,image_urls').eq('owner_id',user.id).order('created_at',{ascending:false});if(error)setError('Produk belum dapat dimuat.');else setRows((data||[]) as Product[]);}
- useEffect(()=>{load();},[]);
- async function add(e:FormEvent){e.preventDefault();const db=createClient();setBusy(true);setError('');setNotice('');const {data:{user}}=await db.auth.getUser();if(!user){setError('Silakan masuk kembali.');setBusy(false);return;}if(photo&&(photo.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(photo.type))){setError('Gunakan gambar JPG, PNG, atau WEBP maksimal 5 MB.');setBusy(false);return;}let imageUrls:string[]=[];let uploadedPath='';if(photo){uploadedPath=user.id+'/'+crypto.randomUUID()+'-'+photo.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:uploadError}=await db.storage.from('products').upload(uploadedPath,photo,{contentType:photo.type,upsert:false});if(uploadError){setError('Foto produk belum berhasil diunggah.');setBusy(false);return;}const {data:publicData}=db.storage.from('products').getPublicUrl(uploadedPath);imageUrls=[publicData.publicUrl];}
- const {error}=await db.from('products').insert({owner_id:user.id,name:name.trim(),description:description.trim()||null,price:Number(price),stock:Number(stock),category:category.trim()||null,sku:'TL-'+crypto.randomUUID().slice(0,8).toUpperCase(),image_urls:imageUrls,is_active:false});setBusy(false);if(error){if(uploadedPath)await db.storage.from('products').remove([uploadedPath]);setError('Produk belum tersimpan. Periksa harga dan stok.');return;}setName('');setDescription('');setPrice('');setStock('');setCategory('');setPhoto(null);setNotice('Produk disimpan sebagai draf.');await load();}
- async function toggle(p:Product){const db=createClient();setError('');const {error}=await db.from('products').update({is_active:!p.is_active}).eq('id',p.id);if(error)setError('Status produk belum berhasil diubah.');else await load();}
- return <main className="min-h-screen bg-slate-50"><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl justify-between px-5 py-4"><Link href="/seller" className="font-black">← Dashboard Mitra</Link><Link href="/" className="text-sm text-slate-500">TroliOnline</Link></div></header><div className="mx-auto max-w-6xl px-5 py-8"><p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p><h1 className="mt-2 text-3xl font-black">Kelola Produk</h1><p className="mt-2 text-slate-600">Tambahkan foto, informasi produk, harga dan stok. Produk baru tersimpan sebagai draf.</p><div className="mt-6 grid gap-5 lg:grid-cols-2"><section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Tambah produk</h2><form onSubmit={add} className="mt-4 space-y-3"><label className="block text-sm font-bold">Nama produk<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Kategori<input value={category} onChange={e=>setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Deskripsi<textarea rows={3} maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Foto produk<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)} className="mt-1 block w-full text-sm font-normal"/></label><label className="block text-sm font-bold">Harga jual (Rp)<input required type="number" min="1" step="1" value={price} onChange={e=>setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Stok awal<input required type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">{busy?'Menyimpan...':'Simpan produk'}</button></form></section><section className="rounded-2xl border bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-xl font-black">Daftar produk</h2><span className="text-sm text-slate-500">{rows.length} produk</span></div>{error&&<p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}{rows.length?rows.map(p=><div key={p.id} className="flex items-center justify-between gap-3 border-b py-4">{p.image_urls?.[0]&&<img src={p.image_urls[0]} alt="" className="h-14 w-14 rounded-xl object-cover"/>}<div className="min-w-0 flex-1"><p className="font-bold">{p.name}</p><p className="text-sm text-slate-500">{money(p.price)} · Stok {p.stock} · {p.is_active?'Ditampilkan':'Draf'}</p></div><button onClick={()=>toggle(p)} className="rounded-lg border px-3 py-2 text-sm font-bold">{p.is_active?'Sembunyikan':'Tampilkan'}</button></div>):<p className="py-8 text-center text-slate-500">Belum ada produk.</p>}</section></div></div></main>;
+import { createClient } from '../../../lib/supabase/browser';
+
+type Product = {
+  id: string;
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  price: number;
+  stock: number;
+  is_active: boolean;
+  sku: string | null;
+  image_urls: string[] | null;
+};
+
+const money = (n: number) => new Intl.NumberFormat('id-ID', {
+  style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
+}).format(n || 0);
+
+const validPhoto = (file: File) =>
+  file.size <= 5 * 1024 * 1024 &&
+  ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+
+export default function ProductsPage() {
+  const [rows, setRows] = useState<Product[]>([]);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [stock, setStock] = useState('');
+  const [category, setCategory] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  async function load() {
+    const db = createClient();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+    const { data, error } = await db.from('products')
+      .select('id,name,description,category,price,stock,is_active,sku,image_urls')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false });
+    if (error) setError('Produk belum dapat dimuat.');
+    else setRows((data || []) as Product[]);
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  function startEdit(product: Product) {
+    setEditing(product);
+    setName(product.name);
+    setDescription(product.description || '');
+    setCategory(product.category || '');
+    setPrice(String(product.price));
+    setStock(String(product.stock ?? 0));
+    setPhoto(null);
+    setError('');
+    setNotice('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    setEditing(null);
+    setName('');
+    setDescription('');
+    setCategory('');
+    setPrice('');
+    setStock('');
+    setPhoto(null);
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const parsedPrice = Number(price);
+    const parsedStock = Number(stock);
+    if (!name.trim() || name.trim().length > 120 ||
+        !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
+        !Number.isSafeInteger(parsedStock) || parsedStock < 0) {
+      setError('Nama, harga, atau stok belum valid.');
+      return;
+    }
+    if (photo && !validPhoto(photo)) {
+      setError('Gunakan gambar JPG, PNG, atau WEBP maksimal 5 MB.');
+      return;
+    }
+
+    const db = createClient();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) {
+      setError('Silakan masuk kembali.');
+      setBusy(false);
+      return;
+    }
+
+    let imageUrls = editing?.image_urls || [];
+    let uploadedPath = '';
+    if (photo) {
+      uploadedPath = user.id + '/' + crypto.randomUUID() + '-' +
+        photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const { error: uploadError } = await db.storage.from('products')
+        .upload(uploadedPath, photo, { contentType: photo.type, upsert: false });
+      if (uploadError) {
+        setError('Foto produk belum berhasil diunggah.');
+        setBusy(false);
+        return;
+      }
+      const { data: publicData } = db.storage.from('products').getPublicUrl(uploadedPath);
+      imageUrls = [publicData.publicUrl];
+    }
+
+    const values = {
+      name: name.trim(),
+      description: description.trim() || null,
+      category: category.trim() || null,
+      price: parsedPrice,
+      stock: parsedStock,
+      image_urls: imageUrls,
+    };
+
+    const result = editing
+      ? await db.from('products').update(values).eq('id', editing.id).eq('owner_id', user.id)
+      : await db.from('products').insert({
+          ...values,
+          owner_id: user.id,
+          sku: 'TL-' + crypto.randomUUID().slice(0, 8).toUpperCase(),
+          is_active: false,
+        });
+
+    if (result.error) {
+      if (uploadedPath) await db.storage.from('products').remove([uploadedPath]);
+      setError('Produk belum tersimpan. Periksa kembali data dan izin toko.');
+      setBusy(false);
+      return;
+    }
+
+    setNotice(editing ? 'Perubahan produk berhasil disimpan.' : 'Produk disimpan sebagai draf.');
+    resetForm();
+    await load();
+    setBusy(false);
+  }
+
+  async function toggle(product: Product) {
+    const db = createClient();
+    setError('');
+    setNotice('');
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) {
+      setError('Silakan masuk kembali.');
+      return;
+    }
+    const nextActive = !product.is_active;
+    const { error } = await db.from('products')
+      .update({ is_active: nextActive, published_at: nextActive ? new Date().toISOString() : null })
+      .eq('id', product.id)
+      .eq('owner_id', user.id);
+    if (error) setError('Status produk belum berhasil diubah.');
+    else {
+      setNotice(nextActive ? 'Produk berhasil ditampilkan.' : 'Produk disembunyikan dari toko.');
+      await load();
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50">
+      <header className="border-b bg-white">
+        <div className="mx-auto flex max-w-6xl justify-between px-5 py-4">
+          <Link href="/seller" className="font-black">← Dashboard Mitra</Link>
+          <Link href="/" className="text-sm text-slate-500">TroliOnline</Link>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl px-5 py-8">
+        <p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p>
+        <h1 className="mt-2 text-3xl font-black">Kelola Produk</h1>
+        <p className="mt-2 text-slate-600">Atur informasi, foto, harga, stok, dan tampilan produk di tokomu.</p>
+        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <section className="rounded-2xl border bg-white p-5">
+            <h2 className="text-xl font-black">{editing ? 'Ubah produk' : 'Tambah produk'}</h2>
+            <form onSubmit={save} className="mt-4 space-y-3">
+              <label className="block text-sm font-bold">Nama produk
+                <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Kategori
+                <input value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Deskripsi
+                <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              {editing?.image_urls?.[0] && !photo && <img src={editing.image_urls[0]} alt="Foto produk saat ini" className="h-24 w-24 rounded-xl object-cover" />}
+              <label className="block text-sm font-bold">Foto produk
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-sm font-normal" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</span>
+              </label>
+              <label className="block text-sm font-bold">Harga jual (Rp)
+                <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Stok
+                <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">
+                {busy ? 'Menyimpan...' : editing ? 'Simpan perubahan' : 'Simpan produk'}
+              </button>
+              {editing && <button type="button" onClick={resetForm} className="w-full rounded-xl border px-4 py-3 font-bold">Batal mengubah</button>}
+            </form>
+          </section>
+          <section className="rounded-2xl border bg-white p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">Daftar produk</h2>
+              <span className="text-sm text-slate-500">{rows.length} produk</span>
+            </div>
+            {rows.length ? rows.map(product => (
+              <div key={product.id} className="flex items-center gap-3 border-b py-4">
+                {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-14 w-14 rounded-xl object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">{product.name}</p>
+                  <p className="text-sm text-slate-500">{money(product.price)} · Stok {product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'}</p>
+                </div>
+                <div className="flex shrink-0 flex-col gap-2">
+                  <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
+                  <button onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">
+                    {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
+                  </button>
+                </div>
+              </div>
+            )) : <p className="py-8 text-center text-slate-500">Belum ada produk.</p>}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
 }
