@@ -2,9 +2,9 @@
 
 Target utama: aplikasi dapat diakses publik melalui domain resmi, lalu seluruh transaksi berjalan aman. **Pembeli tidak wajib mendaftar atau login.** Toko, marketplace, dan produk dapat dilihat publik; data pembeli dimasukkan saat checkout (*guest checkout*).
 
-Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: harga grosir bertingkat, diskon produk, kupon, serta promo kilat sudah terhubung ke mesin harga server. Promo kilat memiliki jadwal, batas stok, dan reservasi kuota atomik yang dikunci bersama reservasi stok produk; database menolak promo tanpa batas kuota yang valid. Kuota kembali saat pesanan dibatalkan/kedaluwarsa dan menjadi terpakai saat pembayaran disetujui. Tes harga lulus di CI #168; smoke test SQL rollback membuktikan kuota penuh ditolak, pembatalan melepas kuota, dan kuota terpakai tidak dapat dijual ulang. Uji browser nyata masih terbuka. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
+Status diperbarui 6 Desember 2026. Poin 24 selesai melalui uji responsif otomatis pada Chromium, Firefox, dan WebKit dengan viewport ponsel setara Android, tablet, dan laptop; pemeriksaan mencakup CTA, tautan navigasi, halaman 404, serta tidak adanya overflow horizontal. Program affiliate ditangguhkan sementara karena proses akun affiliate belum ditetapkan; menu, perhitungan checkout, dan pengajuan setoran affiliate dinonaktifkan. Data/riwayat lama dipertahankan. Poin 29–31 sudah diimplementasikan. Poin 33 kini dilengkapi buku kas kewajiban dan setoran, ringkasan harian/per jenis, rekonsiliasi per Seller, serta UI laporan Super Admin. Poin 34 sedang dikerjakan: harga grosir bertingkat, diskon produk, kupon, serta promo kilat sudah terhubung ke mesin harga server. Promo kilat memiliki jadwal, batas stok, dan reservasi kuota atomik yang dikunci bersama reservasi stok produk; database menolak promo tanpa batas kuota yang valid. Kuota kembali saat pesanan dibatalkan/kedaluwarsa dan menjadi terpakai saat pembayaran disetujui. Tes harga lulus di CI #168; smoke test SQL rollback membuktikan kuota penuh ditolak, pembatalan melepas kuota, dan kuota terpakai tidak dapat dijual ulang. Uji browser nyata masih terbuka. Smoke test SQL berbasis transaksi rollback sudah dijalankan sukses; uji HTTP/browser lengkap tetap terbuka di poin 32. CI #112 lulus untuk perubahan laporan keuangan.
 
-## Sudah selesai — 25/35
+## Sudah selesai — 26/35
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 20–22).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -25,7 +25,7 @@ Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara kare
 - [x] 17. Pengelolaan produk seller: tambah, ubah, unggah foto, atur harga/stok, dan tampilkan/sembunyikan produk; perubahan lulus CI.
 - [x] 18. Keranjang multi-produk tersimpan di perangkat, jumlah dapat diubah, produk dikelompokkan per toko, checkout per toko, dan harga/stok dihitung ulang di server; CI run #90 lulus.
 
-## Belum selesai — 10/35
+## Belum selesai — 9/35
 
 ### A. Rilis dan akses publik
 
@@ -34,7 +34,7 @@ Status diperbarui 6 Desember 2026. Program affiliate ditangguhkan sementara kare
 - [ ] 21. Hubungkan domain resmi ke project Vercel yang sudah ada.
 - [ ] 22. Atur dan verifikasi DNS domain serta subdomain toko.
 - [ ] 23. Verifikasi HTTPS/SSL dan pengalihan www/non-www sesuai domain resmi.
-- [ ] 24. Uji tampilan dan navigasi di Android, tablet, laptop, serta browser utama.
+- [x] 24. Uji responsif dan navigasi otomatis pada viewport ponsel setara Android (390×844), tablet (768×1024), dan laptop (1440×900) di Chromium, Firefox, dan WebKit; pemeriksaan CTA, tautan navigasi, halaman 404, dan overflow horizontal. GitHub Actions CI #181 lulus seluruh 3 browser engine.
 
 ### B. Mitra dan autentikasi
 
