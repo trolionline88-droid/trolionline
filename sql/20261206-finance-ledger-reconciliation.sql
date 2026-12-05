@@ -121,3 +121,20 @@ select kind,coalesce(sum(amount) filter(where direction='credit'),0)::bigint as 
 from public.platform_ledger group by kind;
 
 grant select on public.admin_finance_daily_summary,public.admin_finance_seller_reconciliation,public.admin_finance_kind_summary to authenticated;
+
+-- Sellers can read only their own ledger entries and an aggregate of their balances.
+create policy ledger_seller_read_own on public.platform_ledger
+for select to authenticated using (seller_id=(select auth.uid()));
+
+create or replace view public.seller_finance_reconciliation
+with (security_invoker=true)
+as
+select seller_id,kind,
+ coalesce(sum(amount) filter(where direction='debit'),0)::bigint as amount_due,
+ coalesce(sum(amount) filter(where direction='credit'),0)::bigint as amount_received,
+ (coalesce(sum(amount) filter(where direction='debit'),0)-
+  coalesce(sum(amount) filter(where direction='credit'),0))::bigint as outstanding_amount
+from public.platform_ledger where seller_id=(select auth.uid())
+group by seller_id,kind;
+
+grant select on public.seller_finance_reconciliation to authenticated;
