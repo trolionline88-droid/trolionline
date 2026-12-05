@@ -27,8 +27,9 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Dashboard seller: produk, pesanan, pengaturan toko, keanggotaan, dan pengajuan setoran.
 - Dashboard admin: pemeriksaan mitra, pembayaran keanggotaan, setoran, dan pengaturan platform.
 - CI GitHub pada commit `287de09` berhasil: audit dependensi, TypeScript, dan build Next.js.
-- Status deployment Vercel yang terhubung ke commit tersebut dilaporkan sukses oleh pemeriksaan GitHub.
-- Database aktif telah menerima 18 migrasi menurut catatan pengerjaan sebelumnya; RLS, workflow membership/payment/deposit, ledger/audit, dan slug toko atomik telah disiapkan.
+- Status Vercel untuk commit `287de09` sukses; deployment untuk perubahan webhook dan dokumentasi terbaru masih menunggu pemeriksaan.
+- Database aktif sebelumnya memiliki 18 migrasi; migrasi tambahan untuk mengamankan nominal dan durasi pengajuan membership kini berhasil diterapkan.
+- Trigger `membership_payment_submission_guard` telah diverifikasi aktif. Untuk pengajuan seller, database mengambil harga resmi dari pengaturan platform, memaksa masa 30 hari, dan mengabaikan nominal/durasi yang dikirim browser.
 - Checkout server-side menghitung ulang harga dari database dan tidak menerima total belanja dari browser.
 - Bukti pembayaran disimpan pada bucket privat.
 - Endpoint webhook Mengantar.id sekarang gagal-tertutup (503) sampai verifikasi tanda tangan dan skema event resmi diimplementasikan. Endpoint tidak lagi mengakui callback yang belum diverifikasi.
@@ -41,7 +42,7 @@ Dokumen ini mencatat kondisi yang sudah diverifikasi. Perbarui setelah perubahan
 - Affiliate, reseller, promosi, kupon, flash sale, laporan keuangan, dan alur refund belum terbukti terintegrasi end-to-end.
 - Konfirmasi ongkir dilakukan seller melalui alur manual; integrasi API Mengantar.id belum aktif.
 - Perlu pengujian konkurensi stok dan pencegahan pesanan ganda sebelum transaksi nyata.
-- Pemeriksaan Supabase sebelumnya mencatat peringatan fungsi SECURITY DEFINER yang memang perlu pemeriksaan otorisasi, serta kebijakan RLS permisif ganda yang perlu dirapikan secara terukur.
+- Pemeriksaan Supabase sebelumnya mencatat fungsi SECURITY DEFINER dengan pemeriksaan otorisasi eksplisit serta kebijakan RLS permisif ganda yang perlu dirapikan secara terukur.
 
 ## Status operasional Supabase pada pemeriksaan 5 Desember 2026
 
