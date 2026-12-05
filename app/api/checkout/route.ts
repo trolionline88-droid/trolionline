@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 
@@ -32,7 +33,16 @@ export async function POST(request:Request){
   const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
   const {data:order,error}=await admin.from('orders').insert({store_id:store.id,buyer_id:user?.id??null,code,buyer_name:buyerName,buyer_phone:buyerPhone,buyer_address:buyerAddress,shipping_address:{recipient_name:buyerName,recipient_phone:buyerPhone,address:buyerAddress},items,subtotal,shipping_cost:0,discount:0,total,shipping_fee_platform:0,insurance_fee:insurance,affiliate_total:0,seller_remittance_total:0,status:'awaiting_shipping_quote',payment_status:'awaiting_transfer',note:'Ongkir belum dihitung. Penjual akan mengonfirmasi ongkir dan total akhir sebelum pembayaran.'}).select('id,code,total').single();
   if(error){console.error('checkout insert failed',error.message);return NextResponse.json({error:'Pesanan belum berhasil disimpan. Silakan coba kembali.'},{status:500});}
+  const accessToken=randomBytes(32).toString('base64url');
+  const tokenHash=createHash('sha256').update(accessToken).digest('hex');
+  const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+  const {error:tokenError}=await admin.from('order_access_tokens').insert({order_id:order.id,token_hash:tokenHash,expires_at:expiresAt});
+  if(tokenError){
+   await admin.from('orders').delete().eq('id',order.id);
+   console.error('checkout access token creation failed',tokenError.message);
+   return NextResponse.json({error:'Tautan pesanan belum dapat dibuat. Silakan ulangi pesanan.'},{status:500});
+  }
   await admin.from('audit_logs').insert({actor_id:user?.id??null,action:'order_created',entity_type:'order',entity_id:order.id,details:{store_id:store.id,subtotal,item_count:items.length}});
-  return NextResponse.json({ok:true,id:order.id,code:order.code,total:order.total});
+  return NextResponse.json({ok:true,id:order.id,code:order.code,total:order.total,trackingToken:accessToken});
  }catch(error){console.error('checkout error',error);return NextResponse.json({error:'Terjadi kendala saat membuat pesanan.'},{status:500});}
 }
