@@ -4,7 +4,7 @@ Target dokumen ini adalah **aplikasi tampil online dan dapat dijelajahi publik**
 
 Status terakhir diperbarui 5 Desember 2026.
 
-## Sudah selesai — 15/29
+## Sudah selesai — 16/29
 
 - [x] 1. Domain resmi sudah dimiliki (integrasi teknis masih pada poin 19–21).
 - [x] 2. Repository GitHub TROLIONLINE yang sudah ada dipertahankan.
@@ -21,10 +21,10 @@ Status terakhir diperbarui 5 Desember 2026.
 - [x] 13. Halaman akun pelanggan dan daftar pesanan.
 - [x] 14. Tampilan loading, error, dan halaman 404 berbahasa Indonesia.
 - [x] 15. Metadata dasar, robots, sitemap, manifest PWA, dan ikon aplikasi.
+- [x] 16. CI terbaru lulus: instalasi dependensi, audit kerentanan, pemeriksaan TypeScript, dan build Next.js.
 
-## Belum selesai — 14/29
+## Belum selesai — 13/29
 
-- [ ] 16. Jalankan dan luluskan CI untuk seluruh perubahan kode terbaru (TypeScript, audit dependensi, build).
 - [ ] 17. Deployment produksi versi kode terbaru berhasil di project Vercel yang sudah ada.
 - [ ] 18. Pastikan seluruh environment variables produksi benar; kunci service role hanya di server.
 - [ ] 19. Hubungkan domain resmi ke project Vercel yang sudah ada.
@@ -44,5 +44,6 @@ Status terakhir diperbarui 5 Desember 2026.
 - Satu poin dicentang hanya jika perubahan sudah diterapkan dan buktinya diperiksa.
 - Halaman placeholder tidak dihitung sebagai fungsi transaksi selesai.
 - Poin 1 berarti domain sudah dimiliki, bukan berarti domain sudah terhubung.
-- Target tahap ini adalah menyelesaikan 16–22 agar aplikasi benar-benar tampil dengan domain resmi. Poin fungsi lanjutan tetap tercatat, tetapi tidak boleh dipakai untuk menunda target tampil online.
+- CI lulus tidak berarti deployment produksi sudah berhasil; poin 17 tetap terbuka sampai Vercel mengonfirmasi deployment berhasil.
+- Target tahap ini adalah menyelesaikan 17–22 agar aplikasi benar-benar tampil dengan domain resmi. Poin fungsi lanjutan tetap tercatat, tetapi tidak boleh dipakai untuk menunda target tampil online.
 - Jangan membuat repository, project Vercel, atau project Supabase baru.
