@@ -250,3 +250,27 @@ test('kupon persentase menerapkan batas maksimum dan promo invalid tidak diterim
   });
   assert.equal(noDiscount.total, 100000);
 });
+
+test('variasi produk memakai harga dan stok variasi, bukan stok induk', () => {
+  const base = { ...product, price: 100000, stock: 0, reseller_tiers: [] };
+  const variant = { id: 'variant-1', product_id: 'product-1', name: 'Ukuran L', price: 125000, stock: 4, is_active: true };
+  const result = calculateCheckoutPricing({
+    products: [base],
+    variants: [variant],
+    requested: [{ productId: 'product-1', variantId: 'variant-1', quantity: 2 }],
+    promos: [],
+    promoCode: '',
+    insurance: false,
+  });
+  assert.equal(result.items[0].name, 'Produk Uji - Ukuran L');
+  assert.equal(result.items[0].variant_id, 'variant-1');
+  assert.equal(result.items[0].variant_name, 'Ukuran L');
+  assert.equal(result.items[0].unit_price, 125000);
+  assert.equal(result.total, 250000);
+  assert.throws(() => calculateCheckoutPricing({
+    products: [base],
+    variants: [{ ...variant, stock: 1 }],
+    requested: [{ productId: 'product-1', variantId: 'variant-1', quantity: 2 }],
+    promos: [], promoCode: '', insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'INSUFFICIENT_STOCK');
+});
