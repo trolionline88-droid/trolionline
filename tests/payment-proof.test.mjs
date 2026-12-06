@@ -25,6 +25,7 @@ import { canSubmitOrderPaymentProof } from '../lib/commerce/payment-proof.ts';
 test('pembeli dapat mengirim ulang bukti setelah penjual menolak bukti sebelumnya', () => {
   assert.equal(canSubmitOrderPaymentProof({ status: 'awaiting_payment', payment_status: 'awaiting_transfer' }), true);
   assert.equal(canSubmitOrderPaymentProof({ status: 'payment_rejected', payment_status: 'rejected' }), true);
+  assert.equal(canSubmitOrderPaymentProof({ status: 'awaiting_payment', payment_status: 'proof_submitted' }), false);
   assert.equal(canSubmitOrderPaymentProof({ status: 'processing', payment_status: 'verified' }), false);
   assert.equal(canSubmitOrderPaymentProof({ status: 'cancelled', payment_status: 'rejected' }), false);
 });
