@@ -1,4 +1,5 @@
-export type PricingRequestItem = { productId: string; quantity: number };
+export type PricingRequestItem = { productId: string; variantId?: string | null; quantity: number };
+export type PricingVariant = { id: string; product_id: string; name: string; price: number | null; stock: number | null; is_active: boolean | null };
 export type PricingProduct = {
   id: string;
   name: string;
@@ -53,6 +54,8 @@ export type CheckoutPricingResult = {
     line_total: number;
     image_urls: unknown;
     flash_promo_id: string | null;
+    variant_id: string | null;
+    variant_name: string | null;
   }>;
   subtotal: number;
   discount: number;
@@ -78,6 +81,7 @@ function isPromoValid(promo: PricingPromo, now: number): boolean {
 
 export function calculateCheckoutPricing(input: {
   products: PricingProduct[];
+  variants?: PricingVariant[];
   requested: PricingRequestItem[];
   promos: PricingPromo[];
   promoCode: string;
@@ -85,6 +89,7 @@ export function calculateCheckoutPricing(input: {
   now?: number;
 }): CheckoutPricingResult {
   const { products, requested, promos, promoCode, insurance } = input;
+  const variantsById = new Map((input.variants || []).map((variant) => [variant.id, variant]));
   const now = input.now ?? Date.now();
   const byId = new Map(products.map((product) => [product.id, product]));
   const activePromos = promos.filter((promo) => isPromoValid(promo, now));
@@ -103,9 +108,15 @@ export function calculateCheckoutPricing(input: {
   for (const requestedItem of requested) {
     const product = byId.get(requestedItem.productId);
     if (!product || !product.is_active) throw new CheckoutPricingError('PRODUCT_UNAVAILABLE');
-    if (requestedItem.quantity > Number(product.stock || 0)) throw new CheckoutPricingError('INSUFFICIENT_STOCK');
+    const variant = requestedItem.variantId ? variantsById.get(requestedItem.variantId) : undefined;
+    if (requestedItem.variantId && (!variant || variant.product_id !== product.id || !variant.is_active)) {
+      throw new CheckoutPricingError('PRODUCT_UNAVAILABLE');
+    }
+    const availableStock = variant ? Number(variant.stock || 0) : Number(product.stock || 0);
+    if (requestedItem.quantity > availableStock) throw new CheckoutPricingError('INSUFFICIENT_STOCK');
 
-    const basePrice = Number(product.price);
+    const basePrice = variant && Number(variant.price) > 0 ? Number(variant.price) : Number(product.price);
+    const displayName = variant ? product.name + ' - ' + variant.name : product.name;
     const tiers = Array.isArray(product.reseller_tiers)
       ? product.reseller_tiers.map((item: unknown) => {
           if (typeof item !== 'object' || item === null) return null;
@@ -167,7 +178,7 @@ export function calculateCheckoutPricing(input: {
     discountedSubtotal += lineTotal;
     items.push({
       product_id: product.id,
-      name: product.name,
+      name: displayName,
       quantity: requestedItem.quantity,
       unit_price: unitPrice,
       price_type: priceType,
@@ -175,6 +186,8 @@ export function calculateCheckoutPricing(input: {
       line_total: lineTotal,
       image_urls: product.image_urls || [],
       flash_promo_id: useFlashSale ? bestFlashSale!.promo.id : null,
+      variant_id: variant?.id || null,
+      variant_name: variant?.name || null,
     });
   }
 
