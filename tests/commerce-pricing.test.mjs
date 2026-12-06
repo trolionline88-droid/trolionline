@@ -262,7 +262,7 @@ test('variasi produk memakai harga dan stok variasi, bukan stok induk', () => {
     promoCode: '',
     insurance: false,
   });
-  assert.equal(result.items[0].name, 'Produk Uji - Ukuran L');
+  assert.equal(result.items[0].name, 'Produk Uji');
   assert.equal(result.items[0].variant_id, 'variant-1');
   assert.equal(result.items[0].variant_name, 'Ukuran L');
   assert.equal(result.items[0].unit_price, 125000);
