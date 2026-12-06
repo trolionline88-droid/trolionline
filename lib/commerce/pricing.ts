@@ -116,7 +116,6 @@ export function calculateCheckoutPricing(input: {
     if (requestedItem.quantity > availableStock) throw new CheckoutPricingError('INSUFFICIENT_STOCK');
 
     const basePrice = variant && Number(variant.price) > 0 ? Number(variant.price) : Number(product.price);
-    const displayName = variant ? product.name + ' - ' + variant.name : product.name;
     const tiers = Array.isArray(product.reseller_tiers)
       ? product.reseller_tiers.map((item: unknown) => {
           if (typeof item !== 'object' || item === null) return null;
@@ -178,7 +177,7 @@ export function calculateCheckoutPricing(input: {
     discountedSubtotal += lineTotal;
     items.push({
       product_id: product.id,
-      name: displayName,
+      name: product.name,
       quantity: requestedItem.quantity,
       unit_price: unitPrice,
       price_type: priceType,
