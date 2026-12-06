@@ -177,7 +177,7 @@ export function calculateCheckoutPricing(input: {
     discountedSubtotal += lineTotal;
     items.push({
       product_id: product.id,
-      name: product.name,
+      name: variant ? product.name + ' - ' + variant.name : product.name,
       quantity: requestedItem.quantity,
       unit_price: unitPrice,
       price_type: priceType,
