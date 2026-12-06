@@ -24,13 +24,14 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     .eq('token_hash', tokenHash).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
   if (!access) notFound();
   const { data: order } = await admin.from('orders')
-    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code')
+    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code,courier,service,resi')
     .eq('id', access.order_id).eq('code', code).maybeSingle();
   if (!order) notFound();
   const { data: store } = await admin.from('profiles')
     .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
   const canPay = order.status === 'awaiting_payment' && order.payment_status === 'awaiting_transfer';
+  const hasTracking = Boolean(order.courier || order.service || order.resi);
 
   return <main className="min-h-screen bg-slate-50 px-4 py-10"><section className="mx-auto max-w-2xl space-y-5">
     <header className="rounded-3xl border bg-white p-6">
@@ -42,6 +43,15 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
         <p className="mt-1 text-sm text-blue-800">Pembayaran: {labels[order.payment_status] || order.payment_status}</p>
       </div>
     </header>
+    {hasTracking && <section className="rounded-3xl border bg-white p-6">
+      <h2 className="font-extrabold">Informasi pengiriman</h2>
+      <p className="mt-2 text-sm text-slate-600">Pesananmu telah disiapkan untuk dikirim atau sedang dalam perjalanan.</p>
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+        {order.courier && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-500">Kurir</dt><dd className="mt-1 font-bold">{order.courier}</dd></div>}
+        {order.service && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-500">Layanan</dt><dd className="mt-1 font-bold">{order.service}</dd></div>}
+        {order.resi && <div className="rounded-xl bg-blue-50 p-3 sm:col-span-2"><dt className="text-xs text-blue-700">Nomor resi</dt><dd className="mt-1 break-all font-extrabold tracking-wide text-blue-950">{order.resi}</dd></div>}
+      </dl>
+    </section>}
     <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2>
       <div className="mt-4 space-y-3">{items.map((item, i) => <div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm">
         <div><p className="font-bold">{item.name || 'Produk'}</p><p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}{item.price_type==='harga_grosir'?' · Harga grosir':''}</p>{Number(item.line_discount)>0&&<p className="text-xs text-emerald-700">Potongan produk {money(Number(item.line_discount))}</p>}</div>
