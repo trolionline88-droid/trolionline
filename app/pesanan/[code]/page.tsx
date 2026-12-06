@@ -11,7 +11,7 @@ const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
   processing: 'Diproses penjual', shipped: 'Dalam pengiriman', completed: 'Selesai',
   cancelled: 'Dibatalkan', pending: 'Menunggu pemeriksaan', verified: 'Pembayaran terverifikasi',
-  rejected: 'Pembayaran perlu diperbaiki', payment_rejected: 'Pembayaran perlu diperbaiki'
+  rejected: 'Pembayaran perlu diperbaiki', payment_rejected: 'Pembayaran perlu diperbaiki', proof_submitted: 'Bukti transfer sedang diperiksa'
 };
 
 export default async function GuestOrderTrackingPage({ params, searchParams }: {
