@@ -27,6 +27,7 @@ const validPhoto = (file: File) =>
 export default function ProductsPage() {
   const [rows, setRows] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -50,6 +51,13 @@ export default function ProductsPage() {
     else setRows((data || []) as Product[]);
     const { data: categoryRows } = await db.from('seller_categories').select('name').eq('owner_id', user.id).order('name');
     setCategories((categoryRows || []).map(row => row.name));
+    const productIds = (data || []).map(row => row.id);
+    if (productIds.length) {
+      const { data: variantRows } = await db.from('product_variants').select('product_id,stock,is_active').in('product_id', productIds);
+      const totals: Record<string, number> = {};
+      for (const variant of variantRows || []) if (variant.is_active) totals[variant.product_id] = (totals[variant.product_id] || 0) + Number(variant.stock || 0);
+      setVariantStocks(totals);
+    } else setVariantStocks({});
   }
 
   useEffect(() => { void load(); }, []);
@@ -226,7 +234,7 @@ export default function ProductsPage() {
                 {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-14 w-14 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{product.name}</p>
-                  <p className="text-sm text-slate-500">{money(product.price)} · Stok {product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'}</p>
+                  <p className="text-sm text-slate-500">{money(product.price)} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'}</p>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
