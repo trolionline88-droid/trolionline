@@ -21,14 +21,14 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  const {data:products,error}=await db.from('storefront_products').select('id,name,price,stock,image_urls').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
  if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size)notFound();
  const byId=new Map(products.map(p=>[p.id,p]));
- const {data:variantRows,error:variantError}=await db.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',requested.map(x=>x.id)).eq('is_active',true);
+ const {data:variantRows,error:variantError}=await db.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',requested.map(x=>x.id));
  if(variantError||!variantRows)notFound();
  const variantById=new Map((variantRows||[]).map(v=>[v.id,v]));
  if(requested.some(x=>!x.variantId&&variantRows.some(v=>v.product_id===x.id)))notFound();
- if(requested.some(x=>x.variantId&&(!variantById.get(x.variantId)||variantById.get(x.variantId)?.product_id!==x.id)))notFound();
+ if(requested.some(x=>x.variantId&&(!variantById.get(x.variantId)||variantById.get(x.variantId)?.product_id!==x.id||!variantById.get(x.variantId)?.is_active)))notFound();
  const {data:pricing}=await db.from('products').select('id,reseller_tiers,reseller_price,reseller_min_qty').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
  const pricingById=new Map((pricing||[]).map(x=>[x.id,x]));
- const cartItems=requested.map(x=>{const p=byId.get(x.id)!;const variant=x.variantId?variantById.get(x.variantId):null;const basePrice=variant&&Number(variant.price)>0?Number(variant.price):Number(p.price);const rules=pricingById.get(p.id);const tiers=parseWholesaleTiers(rules?.reseller_tiers,basePrice);const legacyMin=Number(rules?.reseller_min_qty||5);const legacyPrice=Number(rules?.reseller_price||0);if(!tiers.length&&Number.isInteger(legacyMin)&&legacyMin>=2&&legacyPrice>0&&legacyPrice<basePrice)tiers.push({min_qty:legacyMin,price:legacyPrice});return {id:p.id,variantId:variant?.id||null,variantName:variant?.name||null,name:p.name,price:basePrice,stock:Number(variant?variant.stock:p.stock),image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null,quantity:x.quantity,wholesaleTiers:tiers}});
+ const cartItems=requested.map(x=>{const p=byId.get(x.id)!;const variant=x.variantId?variantById.get(x.variantId):null;const basePrice=variant&&Number(variant.price)>0?Number(variant.price):Number(p.price);const rules=pricingById.get(p.id);const tiers=parseWholesaleTiers(rules?.reseller_tiers,basePrice);const legacyMin=Number(rules?.reseller_min_qty||5);const legacyPrice=Number(rules?.reseller_price||0);if(!tiers.length&&Number.isInteger(legacyMin)&&legacyMin>=2&&legacyPrice>0&&legacyPrice<basePrice)tiers.push({min_qty:legacyMin,price:legacyPrice});return {id:p.id,variantId:variant?.id||null,variantName:variant?.name||null,name:p.name+(variant?' - '+variant.name:''),price:basePrice,stock:Number(variant?variant.stock:p.stock),image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null,quantity:x.quantity,wholesaleTiers:tiers}});
  if(cartItems.some(x=>x.quantity>x.stock))notFound();
  return <main className="min-h-screen bg-slate-50 px-4 py-10"><div className="mx-auto max-w-2xl"><Link href="/keranjang" className="text-sm font-bold text-blue-700">← Kembali ke keranjang</Link><h1 className="mt-5 text-3xl font-black">Buat pesanan</h1><p className="mt-1 text-slate-600">{store.store_name}</p><CheckoutForm slug={slug} products={cartItems}/></div></main>;
 }
