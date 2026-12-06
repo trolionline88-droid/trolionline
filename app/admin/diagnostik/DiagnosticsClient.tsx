@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 type Report={checkedAt:string;environment:Record<string,boolean>;connectivity:Record<string,boolean>;coreReady:boolean;shippingReady:boolean;readyForProduction:boolean};
-const labels:Record<string,string>={supabaseUrl:'Alamat Supabase',supabaseAnonKey:'Kunci publik Supabase',serviceRoleKeyServerOnly:'Kunci server privat',siteUrl:'Alamat utama website',mengantarApiKey:'API Key Mengantar',mengantarMerchantId:'ID merchant Mengantar',mengantarWebhookSecret:'Secret webhook Mengantar',serviceRoleConnection:'Koneksi server ke database',publicSettingsReadable:'Koneksi ke pengaturan platform'};
+const labels:Record<string,string>={supabaseUrl:'Alamat Supabase',supabaseAnonKey:'Kunci publik Supabase',serviceRoleKeyServerOnly:'Kunci server privat',siteUrl:'Alamat utama website',mengantarApiKey:'API Key Mengantar',mengantarMerchantId:'ID merchant Mengantar',mengantarWebhookSecret:'Secret webhook Mengantar',serviceRoleConnection:'Koneksi server ke database',publicSettingsReadable:'Koneksi ke pengaturan platform',platformBankAccountConfigured:'Rekening penerimaan platform'};
 export default function DiagnosticsClient(){
  const [report,setReport]=useState<Report|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(true);
  async function load(){setBusy(true);setError('');try{const response=await fetch('/api/admin/diagnostics',{cache:'no-store'});if(!response.ok)throw new Error('Pemeriksaan tidak dapat dilakukan. Pastikan akun Super Admin aktif.');setReport(await response.json());}catch(e){setError(e instanceof Error?e.message:'Pemeriksaan belum berhasil.');}finally{setBusy(false);}}
