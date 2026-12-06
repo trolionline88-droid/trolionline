@@ -19,3 +19,12 @@ test('menolak signature palsu, file kosong, dan signature terpotong', () => {
 test('batas unggah bukti transfer adalah 5 MB', () => {
   assert.equal(MAX_PAYMENT_PROOF_SIZE, 5 * 1024 * 1024);
 });
+
+import { canSubmitOrderPaymentProof } from '../lib/commerce/payment-proof.ts';
+
+test('pembeli dapat mengirim ulang bukti setelah penjual menolak bukti sebelumnya', () => {
+  assert.equal(canSubmitOrderPaymentProof({ status: 'awaiting_payment', payment_status: 'awaiting_transfer' }), true);
+  assert.equal(canSubmitOrderPaymentProof({ status: 'payment_rejected', payment_status: 'rejected' }), true);
+  assert.equal(canSubmitOrderPaymentProof({ status: 'processing', payment_status: 'verified' }), false);
+  assert.equal(canSubmitOrderPaymentProof({ status: 'cancelled', payment_status: 'rejected' }), false);
+});
