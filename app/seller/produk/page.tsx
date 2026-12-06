@@ -190,7 +190,7 @@ export default function ProductsPage() {
                 <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Kategori
-                <input value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+                <input list="seller-product-categories" value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" /><datalist id="seller-product-categories">{Array.from(new Set(rows.map(row=>row.category).filter((value):value is string=>Boolean(value?.trim())))).map(value=><option key={value} value={value}/>)}</datalist>
               </label>
               <label className="block text-sm font-bold">Deskripsi
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />

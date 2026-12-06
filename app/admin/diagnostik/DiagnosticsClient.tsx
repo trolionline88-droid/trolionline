@@ -5,7 +5,7 @@ type Report = {
   checkedAt: string;
   environment: Record<string, boolean>;
   connectivity: Record<string, boolean>;
-  readyForProduction: boolean;
+  coreReady: boolean;\n  shippingReady: boolean;\n  readyForProduction: boolean;
 };
 
 const labels: Record<string, string> = {
@@ -13,7 +13,7 @@ const labels: Record<string, string> = {
   supabaseAnonKey: 'Kunci publik Supabase',
   serviceRoleKeyServerOnly: 'Kunci server privat (server-only)',
   siteUrl: 'Alamat utama website',
-  mengantarApiKey: 'API Key Mengantar',
+  mengantarApiKey: 'API Key Mengantar',\n  mengantarMerchantId: 'ID merchant Mengantar',
   mengantarWebhookSecret: 'Secret webhook Mengantar',
   serviceRoleConnection: 'Koneksi server ke database',
   publicSettingsReadable: 'Koneksi publik ke pengaturan platform'
@@ -49,7 +49,7 @@ export default function DiagnosticsClient() {
       </div>
       <p className="mt-4 text-xs text-slate-500">Diperiksa: {new Date(report.checkedAt).toLocaleString('id-ID')}</p>
       <p className={report.readyForProduction ? 'mt-3 rounded-xl bg-green-50 p-3 text-sm font-bold text-green-800' : 'mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800'}>
-        {report.readyForProduction ? 'Konfigurasi inti siap untuk pemeriksaan produksi.' : 'Masih ada konfigurasi inti yang perlu dilengkapi.'}
+        {report.coreReady ? 'Konfigurasi inti platform tersedia.' : 'Konfigurasi inti platform masih perlu dilengkapi.'}
       </p>
     </>}
   </section>;
