@@ -4,15 +4,15 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { calculateCheckoutPricing, CheckoutPricingError, type PricingProduct, type PricingPromo } from '../../../lib/commerce/pricing';
 
-type RequestedItem={productId:string;quantity:number};
+type RequestedItem={productId:string;variantId:string|null;quantity:number};
 export async function POST(request:Request){
  try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();
   // Pembeli boleh checkout sebagai tamu; sesi yang ada hanya ditautkan bila tersedia.
   const body=await request.json();const slug=String(body.storeSlug||'').toLowerCase();
   const buyerName=String(body.buyerName||'').trim().slice(0,120);const promoCode=String(body.promoCode||'').trim().toUpperCase();const buyerPhone=String(body.buyerPhone||'').trim().slice(0,30);const buyerAddress=String(body.buyerAddress||'').trim().slice(0,500);
-  const requested:RequestedItem[]=Array.isArray(body.items)?body.items.map((x:unknown)=>({productId:String((x as {productId?:unknown})?.productId||''),quantity:Number((x as {quantity?:unknown})?.quantity)})):[{productId:String(body.productId||''),quantity:Number(body.quantity)}];
-  if(!/^[a-z0-9-]{2,60}$/.test(slug)||requested.length<1||requested.length>30||requested.some(x=>!x.productId||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.productId)).size!==requested.length||!buyerName||!buyerPhone||!buyerAddress|| (promoCode!==''&&!/^[A-Z0-9_-]{3,32}$/.test(promoCode)))return NextResponse.json({error:'Periksa kembali data pesanan dan alamat penerima.'},{status:400});
+  const requested:RequestedItem[]=Array.isArray(body.items)?body.items.map((x:unknown)=>({productId:String((x as {productId?:unknown})?.productId||''),variantId:String((x as {variantId?:unknown})?.variantId||'')||null,quantity:Number((x as {quantity?:unknown})?.quantity)})):[{productId:String(body.productId||''),variantId:String(body.variantId||'')||null,quantity:Number(body.quantity)}];
+  if(!/^[a-z0-9-]{2,60}$/.test(slug)||requested.length<1||requested.length>30||requested.some(x=>!x.productId||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.productId+'|'+(x.variantId||''))).size!==requested.length||!buyerName||!buyerPhone||!buyerAddress|| (promoCode!==''&&!/^[A-Z0-9_-]{3,32}$/.test(promoCode)))return NextResponse.json({error:'Periksa kembali data pesanan dan alamat penerima.'},{status:400});
   const admin=createAdminClient();
   const {data:store}=await admin.from('profiles').select('id,store_name,seller_status,membership_status,membership_expires_at').eq('store_slug',slug).maybeSingle();
   if(!store||store.seller_status!=='active'||store.membership_status!=='active'||!store.membership_expires_at||new Date(store.membership_expires_at)<=new Date())return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
@@ -21,12 +21,21 @@ export async function POST(request:Request){
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==requested.length)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
+  const requestedVariantIds=requested.map(x=>x.variantId).filter((x):x is string=>Boolean(x));
+  let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
+  if(requestedVariantIds.length){
+   const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('id',requestedVariantIds);
+   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
+   variants=(variantRows||[]) as typeof variants;
+   if(variants.length!==requestedVariantIds.length||requested.some(x=>x.variantId&&!variants.some(v=>v.id===x.variantId&&v.product_id===x.productId&&v.is_active)))return NextResponse.json({error:'Pilihan produk sudah tidak tersedia.'},{status:409});
+  }
   const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active,flash_start,flash_end,flash_stock').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon','flash_sale']);
   if(promoError){console.error('checkout promo lookup failed',promoError.message);return NextResponse.json({error:'Promo belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   let pricing;
   try {
    pricing=calculateCheckoutPricing({
     products:(products||[]) as PricingProduct[],
+    variants,
     requested,
     promos:(promoRows||[]) as PricingPromo[],
     promoCode,
