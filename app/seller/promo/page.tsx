@@ -23,6 +23,7 @@ export default function SellerPromoPage() {
   const [endsAt,setEndsAt]=useState('');
   const [flashStock,setFlashStock]=useState('10');
   const [busy,setBusy]=useState(false);
+  const [editingId,setEditingId]=useState<string|null>(null);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
 
@@ -51,7 +52,7 @@ export default function SellerPromoPage() {
     if(startsAt&&endsAt&&new Date(endsAt)<=new Date(startsAt)){setError('Waktu berakhir harus setelah waktu mulai.');return;}
     const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){setError('Silakan masuk kembali.');return;}
     setBusy(true);setError('');setNotice('');
-    const {error:saveError}=await db.from('promos').insert({
+    const payload={
       owner_id:user.id,kind,name:name.trim(),code:kind==='kupon'?normalizedCode:null,
       product_ids:kind!=='kupon'?selectedProducts:[],product_source:'toko',
       discount_type:discountType,discount_value:value,minimum_order:kind==='kupon'?min:0,
@@ -60,11 +61,23 @@ export default function SellerPromoPage() {
       flash_start:kind==='flash_sale'?new Date(startsAt).toISOString():null,
       flash_end:kind==='flash_sale'?new Date(endsAt).toISOString():null,
       flash_stock:kind==='flash_sale'?flashQuantity:null,is_active:true
-    });
+    };
+    const result=editingId
+      ? await db.from('promos').update(payload).eq('id',editingId).eq('owner_id',user.id)
+      : await db.from('promos').insert(payload);
+    const saveError=result.error;
     setBusy(false);
     if(saveError){setError(saveError.code==='23505'?'Kode kupon sudah digunakan di tokomu.':'Promo belum berhasil disimpan. Periksa data dan izin toko.');return;}
     setName('');setCode('');setDiscountValue('10');setMinimumOrder('0');setMaxDiscount('');setSelectedProducts([]);setStartsAt('');setEndsAt('');setFlashStock('10');
-    setNotice('Promo berhasil disimpan. Nilai promo akan divalidasi kembali saat checkout.');await load();
+    setNotice(editingId?'Perubahan promo berhasil disimpan.':'Promo berhasil disimpan. Nilai promo akan divalidasi kembali saat checkout.');setEditingId(null);await load();
+  }
+
+  function edit(promo:Promo){
+    setEditingId(promo.id);setKind(promo.kind as 'kupon'|'diskon'|'flash_sale');setName(promo.name);setCode(promo.code||'');
+    setDiscountType(promo.discount_type as 'percent'|'fixed');setDiscountValue(String(promo.discount_value));setMinimumOrder(String(promo.minimum_order||0));setMaxDiscount(promo.max_discount==null?'':String(promo.max_discount));setSelectedProducts(promo.product_ids||[]);
+    const start=promo.flash_start||promo.starts_at;const end=promo.flash_end||promo.ends_at;
+    setStartsAt(start?new Date(start).toISOString().slice(0,16):'');setEndsAt(end?new Date(end).toISOString().slice(0,16):'');setFlashStock(String(promo.flash_stock||10));setError('');setNotice('Mode ubah promo: perbarui isian lalu simpan.');
+    if(typeof window!=='undefined')window.scrollTo({top:0,behavior:'smooth'});
   }
 
   async function toggle(promo:Promo){
@@ -88,10 +101,10 @@ export default function SellerPromoPage() {
             {kind==='flash_sale'&&<label className="block text-sm font-bold">Batas stok promo (unit)<input required type="number" min="1" max="1000000" step="1" value={flashStock} onChange={e=>setFlashStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Stok promo dikunci saat checkout dan kembali tersedia jika pesanan kedaluwarsa atau dibatalkan.</span></label>}
             {kind==='kupon'&&<div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">Minimal belanja (Rp)<input type="number" min="0" value={minimumOrder} onChange={e=>setMinimumOrder(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Maksimal potongan (Rp)<input type="number" min="1" value={maxDiscount} onChange={e=>setMaxDiscount(e.target.value)} placeholder="Opsional" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label></div>}
             <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">{kind==='flash_sale'?'Mulai promo kilat':'Mulai (opsional)'}<input type="datetime-local" required={kind==='flash_sale'} value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">{kind==='flash_sale'?'Berakhir promo kilat':'Berakhir (opsional)'}<input type="datetime-local" required={kind==='flash_sale'} value={endsAt} onChange={e=>setEndsAt(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label></div>
-            <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">{busy?'Menyimpan...':'Simpan promo'}</button>
+            <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">{busy?'Menyimpan...':editingId?'Simpan perubahan':'Simpan promo'}</button>{editingId&&<button type="button" onClick={()=>{setEditingId(null);setName('');setCode('');setSelectedProducts([]);setStartsAt('');setEndsAt('');setNotice('Perubahan dibatalkan.');}} className="w-full rounded-xl border px-4 py-3 font-bold">Batalkan perubahan</button>}
           </form>
         </section>
-        <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Promo tokomu</h2><div className="mt-3 space-y-3">{promos.map(p=><article key={p.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-extrabold">{p.name}</p><p className="mt-1 text-sm text-slate-500">{p.kind==='kupon'?'Kupon':p.kind==='flash_sale'?'Promo kilat':'Diskon produk'} · {p.discount_type==='percent'?p.discount_value+'%':money(p.discount_value)}</p>{p.code&&<p className="mt-1 font-mono text-sm font-bold">{p.code}</p>}{p.kind==='flash_sale'&&<p className="mt-1 text-xs text-slate-500">Batas {p.flash_stock} unit · {p.flash_start?new Date(p.flash_start).toLocaleString('id-ID'):''} – {p.flash_end?new Date(p.flash_end).toLocaleString('id-ID'):''}</p>}</div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(p.is_active?'bg-green-50 text-green-700':'bg-slate-100 text-slate-600')}>{p.is_active?'Aktif':'Nonaktif'}</span></div><button onClick={()=>void toggle(p)} className="mt-3 rounded-lg border px-3 py-2 text-sm font-bold">{p.is_active?'Nonaktifkan':'Aktifkan'}</button></article>)}{!promos.length&&<p className="py-8 text-sm text-slate-500">Belum ada promo yang dibuat.</p>}</div>
+        <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Promo tokomu</h2><div className="mt-3 space-y-3">{promos.map(p=><article key={p.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-extrabold">{p.name}</p><p className="mt-1 text-sm text-slate-500">{p.kind==='kupon'?'Kupon':p.kind==='flash_sale'?'Promo kilat':'Diskon produk'} · {p.discount_type==='percent'?p.discount_value+'%':money(p.discount_value)}</p>{p.code&&<p className="mt-1 font-mono text-sm font-bold">{p.code}</p>}{p.kind==='flash_sale'&&<p className="mt-1 text-xs text-slate-500">Batas {p.flash_stock} unit · {p.flash_start?new Date(p.flash_start).toLocaleString('id-ID'):''} – {p.flash_end?new Date(p.flash_end).toLocaleString('id-ID'):''}</p>}</div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(p.is_active?'bg-green-50 text-green-700':'bg-slate-100 text-slate-600')}>{p.is_active?'Aktif':'Nonaktif'}</span></div><div className="mt-3 flex flex-wrap gap-2"><button onClick={()=>edit(p)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button><button onClick={()=>void toggle(p)} className="rounded-lg border px-3 py-2 text-sm font-bold">{p.is_active?'Nonaktifkan':'Aktifkan'}</button></div></article>)}{!promos.length&&<p className="py-8 text-sm text-slate-500">Belum ada promo yang dibuat.</p>}</div>
         </section>
       </div>
     </div>
