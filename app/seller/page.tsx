@@ -16,9 +16,11 @@ export default async function SellerDashboard(){
  const {data:profile}=await db.from('profiles').select('store_name,store_slug,seller_status,membership_status,membership_expires_at,trial_ends_at').eq('id',user.id).maybeSingle();
  if(!profile)redirect('/akun');
  const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
- const [{data:productRows,error:productError},{data:orderRows,error:orderError}]=await Promise.all([
+ const [{data:productRows,error:productError},{data:orderRows,error:orderError},{count:productCount,error:productCountError},{count:activeProductCount,error:activeProductCountError}]=await Promise.all([
   db.from('products').select('id,name,price,stock,is_active').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(8),
-  db.from('orders').select('id,code,total,subtotal,discount,status,payment_status,created_at,items').eq('store_id',user.id).gte('created_at',monthStart.toISOString()).order('created_at',{ascending:false}).limit(1000)
+  db.from('orders').select('id,code,total,subtotal,discount,status,payment_status,created_at,items').eq('store_id',user.id).gte('created_at',monthStart.toISOString()).order('created_at',{ascending:false}).limit(1000),
+  db.from('products').select('id',{count:'exact',head:true}).eq('owner_id',user.id),
+  db.from('products').select('id',{count:'exact',head:true}).eq('owner_id',user.id).eq('is_active',true)
  ]);
  const products=(productRows||[]) as Product[];
  const orders=(orderRows||[]) as Order[];
@@ -27,7 +29,9 @@ export default async function SellerDashboard(){
  const sold=paidOrders.reduce((sum,o)=>sum+(o.items||[]).reduce((n,item)=>n+Math.max(0,Number(item.quantity||0)),0),0);
  const last7=Array.from({length:7},(_,i)=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(6-i));const key=date.toISOString().slice(0,10);const amount=paidOrders.filter(o=>o.created_at.slice(0,10)===key).reduce((n,o)=>n+Math.max(0,Number(o.subtotal||0)-Number(o.discount||0)),0);return {key,label:dayLabel(date),amount};});
  const maxDaily=Math.max(1,...last7.map(x=>x.amount));
- const activeProducts=products.filter(p=>p.is_active).length;
+ const productSummaryError=productCountError||activeProductCountError;
+ const totalProducts=productCount??0;
+ const totalActiveProducts=activeProductCount??0;
  const membershipValid=profile.membership_status==='active'&&profile.membership_expires_at&&new Date(profile.membership_expires_at)>new Date();
  const trialValid=profile.trial_ends_at&&new Date(profile.trial_ends_at)>new Date();
  const statusText=profile.seller_status==='active'?'Toko aktif':profile.seller_status==='suspended'?'Akun dinonaktifkan sementara':'Perlu pemeriksaan akun';
@@ -41,14 +45,14 @@ export default async function SellerDashboard(){
     <div><p className="font-extrabold text-[#101d38]">{statusText}</p><p className="mt-1 text-sm text-slate-500">{membershipValid?'Keanggotaan aktif sampai '+new Date(profile.membership_expires_at as string).toLocaleDateString('id-ID'):trialValid?'Uji coba gratis aktif sampai '+new Date(profile.trial_ends_at as string).toLocaleDateString('id-ID'):'Masa aktif perlu diperpanjang.'}</p></div>
     {!membershipValid&&!trialValid&&<Link href="/seller/keanggotaan" className="rounded-lg bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800">Perpanjang Rp49.000</Link>}
    </section>
-   {productError&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Ringkasan produk belum dapat dimuat. Coba muat ulang halaman.</p>}
+   {(productError||productSummaryError)&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Ringkasan produk belum dapat dimuat lengkap. Coba muat ulang halaman.</p>}
    {orderError&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Ringkasan pesanan belum dapat dimuat. Coba muat ulang halaman.</p>}
    <div className="mt-5 flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black text-[#101d38]">Ringkasan penjualan</h2><p className="text-xs text-slate-500">Periode bulan berjalan · berdasarkan pesanan yang pembayarannya terverifikasi</p></div><Link href="/seller/pesanan" className="text-sm font-bold text-[#c85b20]">Semua pesanan →</Link></div>
    <section className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Omzet produk</p><p className="mt-2 text-xl font-black text-[#101d38] sm:text-2xl">{money(turnover)}</p><p className="mt-1 text-xs text-slate-400">Setelah diskon, belum termasuk ongkir</p></article>
     <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Pesanan terbayar</p><p className="mt-2 text-2xl font-black text-[#101d38]">{paidOrders.length}</p><p className="mt-1 text-xs text-slate-400">Pembayaran sudah diverifikasi</p></article>
     <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Produk terjual</p><p className="mt-2 text-2xl font-black text-[#101d38]">{sold}</p><p className="mt-1 text-xs text-slate-400">Jumlah barang dari pesanan terbayar</p></article>
-    <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Produk aktif</p><p className="mt-2 text-2xl font-black text-[#101d38]">{activeProducts}</p><p className="mt-1 text-xs text-slate-400">Dari {products.length} produk terbaru yang dimuat</p></article>
+    <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Produk aktif</p><p className="mt-2 text-2xl font-black text-[#101d38]">{productSummaryError?'—':totalActiveProducts}</p><p className="mt-1 text-xs text-slate-400">Dari {productSummaryError?'—':totalProducts} produk seluruhnya</p></article>
    </section>
    <section className="mt-5 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
     <article className="rounded-2xl border border-[#e7e9ee] bg-white p-5 shadow-sm">
