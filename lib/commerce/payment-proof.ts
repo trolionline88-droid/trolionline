@@ -9,3 +9,8 @@ export function detectPaymentProofFile(bytes: Uint8Array): DetectedPaymentProof 
   if (bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-') return { ext: 'pdf', mime: 'application/pdf' };
   return null;
 }
+
+export function canSubmitOrderPaymentProof(order: { status: string | null; payment_status: string | null }): boolean {
+  return (order.status === 'awaiting_payment' && order.payment_status === 'awaiting_transfer') ||
+    (order.status === 'payment_rejected' && order.payment_status === 'rejected');
+}
