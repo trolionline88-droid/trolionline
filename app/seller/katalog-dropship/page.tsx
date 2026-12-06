@@ -1,0 +1,1 @@
+import DropshipWorkspace from '../../../components/dropship-workspace'; export default function Page(){return <DropshipWorkspace mode="seller-catalog"/>;}
