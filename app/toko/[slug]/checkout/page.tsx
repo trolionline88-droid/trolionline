@@ -19,7 +19,7 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  if(!requested.length||requested.length>30||requested.some(x=>!x.id||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.id+'|'+(x.variantId||''))).size!==requested.length)notFound();
  const db=createAdminClient();const {data:store}=await db.from('storefronts').select('id,store_name,store_slug').eq('store_slug',slug).maybeSingle();if(!store)notFound();
  const {data:products,error}=await db.from('storefront_products').select('id,name,price,stock,image_urls').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
- if(error||!products||products.length!==requested.length||products.some(p=>Number(p.stock)<1))notFound();
+ if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size)notFound();
  const byId=new Map(products.map(p=>[p.id,p]));
  const requestedVariantIds=requested.map(x=>x.variantId).filter((x):x is string=>Boolean(x));
  const {data:variantRows,error:variantError}=requestedVariantIds.length
