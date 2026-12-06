@@ -13,7 +13,7 @@ export default async function Home(){
     if(data){regular=Number(data.membership_price_regular)||regular;promo=Number(data.membership_price_promo)||promo;enabled=Boolean(data.membership_promo_enabled);supportWhatsapp=String(data.support_whatsapp||'').replace(/[^0-9]/g,'');}
   } catch {}
   const price=enabled?promo:regular;
-  const whatsappHref=/^\\d{8,15}$/.test(supportWhatsapp)?'https://wa.me/'+supportWhatsapp+'?text='+encodeURIComponent('Halo TROLIONLINE, saya ingin bertanya tentang layanan toko online.'):null;
+  const whatsappHref=/^\d{8,15}$/.test(supportWhatsapp)?'https://wa.me/'+supportWhatsapp+'?text='+encodeURIComponent('Halo TROLIONLINE, saya ingin bertanya tentang layanan toko online.'):null;
   const features=[
     ['🏪','Toko online sendiri','Punya halaman toko dengan identitas, katalog, dan alamat toko yang mudah dibagikan.'],
     ['📦','Kelola produk dan stok','Atur foto, kategori, harga, variasi, serta persediaan produk dari satu tempat.'],
