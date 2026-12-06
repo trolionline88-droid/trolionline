@@ -18,6 +18,8 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  const requested=rawItems?rawItems.split(',').map(part=>{const [id,qty,variantId]=part.split(':');return {id,quantity:Number(qty),variantId:variantId||null}}):singleProduct?[{id:singleProduct,quantity:1,variantId:singleVariant||null}]:[];
  if(!requested.length||requested.length>30||requested.some(x=>!x.id||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.id+'|'+(x.variantId||''))).size!==requested.length)notFound();
  const db=createAdminClient();const {data:store}=await db.from('storefronts').select('id,store_name,store_slug').eq('store_slug',slug).maybeSingle();if(!store)notFound();
+ const {data:membership}=await db.from('profiles').select('seller_status,membership_status,membership_expires_at').eq('id',store.id).maybeSingle();
+ if(!membership||membership.seller_status!=='active'||membership.membership_status!=='active'||!membership.membership_expires_at||new Date(membership.membership_expires_at)<=new Date())notFound();
  const {data:products,error}=await db.from('storefront_products').select('id,name,price,stock,image_urls').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
  if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size)notFound();
  const byId=new Map(products.map(p=>[p.id,p]));
