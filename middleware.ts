@@ -1,7 +1,29 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  getStoreSlugFromHostname,
+  isWwwHostname,
+  storeRewritePath,
+} from './lib/domain-routing.mjs';
+
+const PLATFORM_DOMAIN = 'trolionline.com';
 
 export async function middleware(request: NextRequest) {
+  const hostname = request.nextUrl.hostname.toLowerCase();
+
+  if (isWwwHostname(hostname, PLATFORM_DOMAIN)) {
+    const canonicalUrl = request.nextUrl.clone();
+    canonicalUrl.hostname = PLATFORM_DOMAIN;
+    return NextResponse.redirect(canonicalUrl, 308);
+  }
+
+  const storeSlug = getStoreSlugFromHostname(hostname, PLATFORM_DOMAIN);
+  if (storeSlug) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = storeRewritePath(rewriteUrl.pathname, storeSlug);
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

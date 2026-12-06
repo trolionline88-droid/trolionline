@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test:pricing": "node --test tests/commerce-pricing.test.mjs",
     "test:responsive": "playwright test",
-    "test:proof": "node --test tests/payment-proof.test.mjs"
+    "test:proof": "node --test tests/payment-proof.test.mjs",
+    "test:domain-routing": "node --test tests/domain-routing.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",

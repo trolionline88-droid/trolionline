@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getStoreSlugFromHostname,
+  isWwwHostname,
+  storeRewritePath,
+} from '../lib/domain-routing.mjs';
+
+test('maps a valid one-level store subdomain', () => {
+  assert.equal(getStoreSlugFromHostname('toko-maju.trolionline.com'), 'toko-maju');
+  assert.equal(getStoreSlugFromHostname('TOKO-MAJU.TROLIONLINE.COM'), 'toko-maju');
+});
+
+test('does not map apex, external, nested, or malformed hosts', () => {
+  assert.equal(getStoreSlugFromHostname('trolionline.com'), null);
+  assert.equal(getStoreSlugFromHostname('toko.example.com'), null);
+  assert.equal(getStoreSlugFromHostname('a.b.trolionline.com'), null);
+  assert.equal(getStoreSlugFromHostname('-toko.trolionline.com'), null);
+  assert.equal(getStoreSlugFromHostname('toko-.trolionline.com'), null);
+});
+
+test('does not treat reserved service subdomains as stores', () => {
+  for (const label of ['www', 'mail', 'ftp', 'ns1', 'ns2', 'api', 'admin', 'app']) {
+    assert.equal(getStoreSlugFromHostname(label + '.trolionline.com'), null);
+  }
+});
+
+test('recognizes only the www host for canonical redirect', () => {
+  assert.equal(isWwwHostname('www.trolionline.com'), true);
+  assert.equal(isWwwHostname('trolionline.com'), false);
+  assert.equal(isWwwHostname('www.example.com'), false);
+});
+
+test('rewrites root and nested store paths without losing path segments', () => {
+  assert.equal(storeRewritePath('/', 'toko-maju'), '/toko/toko-maju');
+  assert.equal(storeRewritePath('/checkout', 'toko-maju'), '/toko/toko-maju/checkout');
+  assert.equal(storeRewritePath('/produk/abc', 'toko-maju'), '/toko/toko-maju/produk/abc');
+});
