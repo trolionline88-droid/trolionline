@@ -158,6 +158,39 @@ export default function ProductsPage() {
     setBusy(false);
   }
 
+  async function remove(product: Product) {
+    if (!window.confirm('Hapus produk "' + product.name + '" dari katalog? Produk yang sudah tercatat dalam transaksi atau komisi tidak dapat dihapus.')) return;
+    const db = createClient();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) {
+      setError('Silakan masuk kembali.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const { error: deleteError } = await db.from('products')
+      .delete()
+      .eq('id', product.id)
+      .eq('owner_id', user.id);
+    if (deleteError) {
+      setError(deleteError.code === '23503'
+        ? 'Produk sudah terkait transaksi atau komisi. Sembunyikan produk agar tidak dijual lagi.'
+        : 'Produk belum dapat dihapus. Coba kembali.');
+      setBusy(false);
+      return;
+    }
+    const imagePaths = (product.image_urls || []).flatMap((url) => {
+      const marker = '/storage/v1/object/public/products/';
+      const index = url.indexOf(marker);
+      return index >= 0 ? [decodeURIComponent(url.slice(index + marker.length))] : [];
+    });
+    if (imagePaths.length) await db.storage.from('products').remove(imagePaths);
+    setNotice('Produk berhasil dihapus dari katalog.');
+    await load();
+    setBusy(false);
+  }
+
   async function toggle(product: Product) {
     const db = createClient();
     setError('');
@@ -239,9 +272,10 @@ export default function ProductsPage() {
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
                   <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-2 text-center text-sm font-bold">Variasi</Link>
-                  <button onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">
+                  <button disabled={busy} onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-50">
                     {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
                   </button>
+                  <button disabled={busy} onClick={() => void remove(product)} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 disabled:opacity-50">Hapus</button>
                 </div>
               </div>
             )) : <p className="py-8 text-center text-slate-500">Belum ada produk.</p>}
