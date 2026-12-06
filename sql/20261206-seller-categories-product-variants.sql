@@ -11,6 +11,7 @@ alter table public.seller_categories enable row level security;
 drop policy if exists seller_categories_owner_all on public.seller_categories;
 create policy seller_categories_owner_all on public.seller_categories for all to authenticated
  using(owner_id=(select auth.uid())) with check(owner_id=(select auth.uid()));
+grant select,insert,update,delete on table public.seller_categories to authenticated;
 
 alter table public.product_variants add column if not exists sku text,
  add column if not exists is_active boolean not null default true,
