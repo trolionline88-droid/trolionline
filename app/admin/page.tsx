@@ -10,7 +10,7 @@ export default async function AdminPage(){
  const statuses=['submitted','under_review','revision_required','approved','awaiting_payment','active','suspended'];
  const {data:sellers,error}=await db.from('profiles').select('id,store_name,email,phone,seller_status,created_at,seller_registration_details(full_name,personal_address,business_name,business_type,business_address,bank_name,bank_account_number,bank_account_name)').in('seller_status',statuses).order('created_at',{ascending:false}).limit(200);
  const [activeCount,suspendedCount,trialCount,expiredCount]=await Promise.all([
-  db.from('profiles').select('id',{count:'exact',head:true}).eq('seller_status','active'),
+  db.from('profiles').select('id',{count:'exact',head:true}).eq('seller_status','active').eq('membership_status','active').gt('membership_expires_at',new Date().toISOString()),
   db.from('profiles').select('id',{count:'exact',head:true}).eq('seller_status','suspended'),
   db.from('profiles').select('id',{count:'exact',head:true}).eq('seller_status','active').gt('trial_ends_at',new Date().toISOString()),
   db.from('profiles').select('id',{count:'exact',head:true}).eq('seller_status','active').lte('membership_expires_at',new Date().toISOString())
