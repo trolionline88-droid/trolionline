@@ -262,7 +262,7 @@ test('variasi produk memakai harga dan stok variasi, bukan stok induk', () => {
     promoCode: '',
     insurance: false,
   });
-  assert.equal(result.items[0].name, 'Produk Uji');
+  assert.equal(result.items[0].name, 'Produk Uji - Ukuran L');
   assert.equal(result.items[0].variant_id, 'variant-1');
   assert.equal(result.items[0].variant_name, 'Ukuran L');
   assert.equal(result.items[0].unit_price, 125000);
@@ -273,4 +273,24 @@ test('variasi produk memakai harga dan stok variasi, bukan stok induk', () => {
     requested: [{ productId: 'product-1', variantId: 'variant-1', quantity: 2 }],
     promos: [], promoCode: '', insurance: false,
   }), (error) => error instanceof CheckoutPricingError && error.code === 'INSUFFICIENT_STOCK');
+});
+
+test('dua variasi dari produk yang sama dapat dihitung sebagai dua baris pesanan', () => {
+  const base = { ...product, stock: 0, reseller_tiers: [] };
+  const variants = [
+    { id: 'variant-a', product_id: 'product-1', name: 'Merah', price: 110000, stock: 2, is_active: true },
+    { id: 'variant-b', product_id: 'product-1', name: 'Biru', price: 120000, stock: 3, is_active: true },
+  ];
+  const result = calculateCheckoutPricing({
+    products: [base], variants,
+    requested: [
+      { productId: 'product-1', variantId: 'variant-a', quantity: 1 },
+      { productId: 'product-1', variantId: 'variant-b', quantity: 2 },
+    ],
+    promos: [], promoCode: '', insurance: false,
+  });
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[0].name, 'Produk Uji - Merah');
+  assert.equal(result.items[1].name, 'Produk Uji - Biru');
+  assert.equal(result.total, 350000);
 });
