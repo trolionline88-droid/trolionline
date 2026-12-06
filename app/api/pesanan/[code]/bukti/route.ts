@@ -46,29 +46,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
       console.error('guest payment proof upload failed', uploadError.message);
       return NextResponse.json({ error: 'Bukti transfer belum berhasil diunggah. Coba kembali.' }, { status: 500 });
     }
-    const { error: insertError } = await admin.from('order_payment_submissions').insert({
-      order_id: order.id, buyer_id: order.buyer_id, proof_url: path, note: note || null, status: 'pending'
+    const { error: submitError } = await admin.rpc('guest_submit_order_payment_proof', {
+      p_order_id: order.id, p_proof_url: path, p_note: note || null
     });
-    if (insertError) {
+    if (submitError) {
       await admin.storage.from('proofs').remove([path]);
-      if (insertError.code === '23505') return NextResponse.json({ error: 'Bukti transfer sedang diperiksa. Jangan kirim ulang.' }, { status: 409 });
-      console.error('guest payment proof record failed', insertError.message);
-      return NextResponse.json({ error: 'Bukti tersimpan sementara, tetapi pengiriman belum berhasil. Silakan coba kembali.' }, { status: 500 });
+      if (submitError.code === '23505') return NextResponse.json({ error: 'Bukti transfer sedang diperiksa. Jangan kirim ulang.' }, { status: 409 });
+      console.error('guest payment proof submission failed', submitError.message);
+      return NextResponse.json({ error: 'Bukti transfer belum berhasil dikirim. Silakan coba kembali.' }, { status: 409 });
     }
-    const { data: updatedOrder, error: orderUpdateError } = await admin.from('orders')
-      .update({ status: 'awaiting_payment', payment_status: 'proof_submitted' })
-      .eq('id', order.id).eq('status', order.status).eq('payment_status', order.payment_status)
-      .select('id').maybeSingle();
-    if (orderUpdateError || !updatedOrder) {
-      await admin.from('order_payment_submissions').delete().eq('order_id', order.id).eq('proof_url', path);
-      await admin.storage.from('proofs').remove([path]);
-      console.error('guest payment proof order state update failed', orderUpdateError.message);
-      return NextResponse.json({ error: 'Bukti transfer belum berhasil dikirim. Silakan coba kembali.' }, { status: 500 });
-    }
-    await admin.from('audit_logs').insert({
-      actor_id: null, action: 'guest_order_payment_proof_submitted', entity_type: 'order',
-      entity_id: order.id, details: { submission_status: 'pending', file_type: detected.mime }
-    });
     return NextResponse.json({ ok: true, message: 'Bukti transfer berhasil dikirim dan sedang diperiksa penjual.' });
   } catch (error) {
     console.error('guest payment proof endpoint failed', error);
