@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '../../../../../lib/supabase/admin';
-import { detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../../../../../lib/commerce/payment-proof';
+import { canSubmitOrderPaymentProof, detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../../../../../lib/commerce/payment-proof';
 
 export const runtime = 'nodejs';
 
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     const { data: order } = await admin.from('orders').select('id,code,status,payment_status,buyer_id')
       .eq('id', access.order_id).eq('code', code).maybeSingle();
     if (!order) return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
-    if (order.status !== 'awaiting_payment' || order.payment_status !== 'awaiting_transfer') {
+    if (!canSubmitOrderPaymentProof(order)) {
       return NextResponse.json({ error: 'Pesanan belum dapat menerima bukti transfer.' }, { status: 409 });
     }
     const { data: pending } = await admin.from('order_payment_submissions').select('id')
