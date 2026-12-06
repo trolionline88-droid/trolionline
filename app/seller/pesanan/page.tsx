@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '../../../lib/supabase/browser';
-type Order={id:string;code:string;buyer_name:string|null;buyer_phone:string|null;buyer_address:string|null;shipping_address:Record<string,unknown>|null;items:Array<{name?:string;quantity?:number;unit_price?:number;line_total?:number;price_type?:string}>;subtotal:number;shipping_cost:number;discount:number;total:number;courier:string|null;service:string|null;resi:string|null;status:string;payment_status:string;created_at:string};
+type Order={id:string;code:string;buyer_name:string|null;buyer_phone:string|null;buyer_address:string|null;shipping_address:Record<string,unknown>|null;items:Array<{name?:string;variant_name?:string|null;quantity?:number;unit_price?:number;line_total?:number;price_type?:string}>;subtotal:number;shipping_cost:number;discount:number;total:number;courier:string|null;service:string|null;resi:string|null;status:string;payment_status:string;created_at:string};
 type Proof={url:string;id:string};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const labels:Record<string,string>={awaiting_shipping_quote:'Menunggu konfirmasi ongkir',awaiting_payment:'Menunggu pembayaran',processing:'Diproses',shipped:'Dalam pengiriman',completed:'Selesai',cancelled:'Dibatalkan',payment_rejected:'Pembayaran ditolak'};
