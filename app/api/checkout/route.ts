@@ -20,7 +20,7 @@ export async function POST(request:Request){
   const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers').eq('owner_id',store.id).in('id',ids);
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
-  if(byId.size!==requested.length)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
+  if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
   const requestedVariantIds=requested.map(x=>x.variantId).filter((x):x is string=>Boolean(x));
   let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
   if(requestedVariantIds.length){
