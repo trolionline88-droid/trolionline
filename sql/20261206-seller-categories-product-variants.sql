@@ -17,6 +17,7 @@ alter table public.product_variants add column if not exists sku text,
  add column if not exists is_active boolean not null default true,
  add column if not exists updated_at timestamptz not null default now();
 create unique index if not exists product_variants_product_sku_unique on public.product_variants(product_id,upper(sku)) where sku is not null;
+grant select,insert,update,delete on table public.product_variants to authenticated;
 alter table public.product_variants drop constraint if exists product_variants_stock_nonnegative;
 alter table public.product_variants add constraint product_variants_stock_nonnegative check(stock is null or stock>=0);
 alter table public.product_variants drop constraint if exists product_variants_price_nonnegative;
