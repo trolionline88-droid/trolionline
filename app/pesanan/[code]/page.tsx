@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import PaymentProofForm from './PaymentProofForm';
+import { canSubmitOrderPaymentProof } from '../../../lib/commerce/payment-proof';
 
 export const dynamic = 'force-dynamic';
 type Item = { name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
@@ -10,7 +11,7 @@ const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
   processing: 'Diproses penjual', shipped: 'Dalam pengiriman', completed: 'Selesai',
   cancelled: 'Dibatalkan', pending: 'Menunggu pemeriksaan', verified: 'Pembayaran terverifikasi',
-  rejected: 'Pembayaran perlu diperbaiki'
+  rejected: 'Pembayaran perlu diperbaiki', payment_rejected: 'Pembayaran perlu diperbaiki'
 };
 
 export default async function GuestOrderTrackingPage({ params, searchParams }: {
@@ -30,7 +31,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
   const { data: store } = await admin.from('profiles')
     .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
-  const canPay = order.status === 'awaiting_payment' && order.payment_status === 'awaiting_transfer';
+  const canPay = canSubmitOrderPaymentProof(order);
   const hasTracking = Boolean(order.courier || order.service || order.resi);
 
   return <main className="min-h-screen bg-slate-50 px-4 py-10"><section className="mx-auto max-w-2xl space-y-5">
@@ -66,7 +67,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>
     </section>
     {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
-      <p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir.</p>
+      <p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.</p>
       {store?.bank_name && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p>
         <p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}
       {store?.qris_url && <a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}
