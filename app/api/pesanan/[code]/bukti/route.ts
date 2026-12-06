@@ -52,6 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     if (submitError) {
       await admin.storage.from('proofs').remove([path]);
       if (submitError.code === '23505') return NextResponse.json({ error: 'Bukti transfer sedang diperiksa. Jangan kirim ulang.' }, { status: 409 });
+      if (submitError.code === '55000' && submitError.message.includes('stock reservation expired')) return NextResponse.json({ error: 'Masa pembayaran pesanan sudah berakhir. Hubungi toko untuk membuat pesanan baru.' }, { status: 409 });
       console.error('guest payment proof submission failed', submitError.message);
       return NextResponse.json({ error: 'Bukti transfer belum berhasil dikirim. Silakan coba kembali.' }, { status: 409 });
     }
