@@ -1,86 +1,175 @@
 import Link from 'next/link';
 import { createClient } from '../lib/supabase/server';
 
+type Testimonial = { id: string; author_name: string; business_name: string | null; quote: string };
 const money = (value: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
 export default async function Home() {
   let whatsapp = '';
   let membershipPrice = 49000;
-  let membershipPrice = 49000;
+  let testimonials: Testimonial[] = [];
   try {
     const db = await createClient();
-    const { data } = await db.from('public_platform_settings').select('support_whatsapp,membership_price_regular,membership_price_promo,membership_promo_enabled').eq('id', 1).abortSignal(AbortSignal.timeout(3000)).maybeSingle();
-    whatsapp = String(data?.support_whatsapp || '').replace(/[^0-9]/g, '');
-    const configuredPrice = data?.membership_promo_enabled ? data?.membership_price_promo : data?.membership_price_regular;
+    const [{ data: settings }, { data: reviews }] = await Promise.all([
+      db.from('public_platform_settings')
+        .select('support_whatsapp,membership_price_regular,membership_price_promo,membership_promo_enabled')
+        .eq('id', 1).maybeSingle(),
+      db.from('platform_testimonials')
+        .select('id,author_name,business_name,quote')
+        .eq('is_published', true).order('display_order', { ascending: true })
+        .order('created_at', { ascending: false }).limit(6),
+    ]);
+    whatsapp = String(settings?.support_whatsapp || '').replace(/[^0-9]/g, '');
+    const configuredPrice = settings?.membership_promo_enabled ? settings?.membership_price_promo : settings?.membership_price_regular;
     if (Number.isSafeInteger(Number(configuredPrice)) && Number(configuredPrice) > 0) membershipPrice = Number(configuredPrice);
-    const configuredPrice = data?.membership_promo_enabled ? data?.membership_price_promo : data?.membership_price_regular;
-    if (Number.isSafeInteger(Number(configuredPrice)) && Number(configuredPrice) > 0) membershipPrice = Number(configuredPrice);
+    testimonials = (reviews || []) as Testimonial[];
   } catch {}
-  const wa = /^\d{8,15}$/.test(whatsapp) ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Halo TROLIONLINE, saya ingin bertanya tentang toko online.')}` : null;
+  const wa = /^\d{8,15}$/.test(whatsapp) ? 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent('Halo TROLIONLINE, saya ingin bertanya tentang toko online.') : null;
   const benefits = [
-    ['01', 'Toko dengan identitas sendiri', 'Bangun etalase online dengan nama, logo, banner, dan alamat toko yang bisa dibagikan.'],
-    ['02', 'Produk dan stok lebih tertata', 'Kelola katalog, kategori, variasi, harga, dan persediaan dari dashboard seller.'],
-    ['03', 'Pesanan dalam satu tempat', 'Lihat detail pesanan, informasi pembeli, bukti transfer, dan status pengiriman.'],
-    ['04', 'Atur strategi harga', 'Sediakan diskon, kupon, promo kilat, dan harga grosir bertingkat.'],
-    ['05', 'Pembayaran langsung ke toko', 'Pelanggan melakukan transfer ke rekening toko. Seller memeriksa dan mengonfirmasi pembayaran.'],
-    ['06', 'Kelola dari berbagai perangkat', 'Dashboard dirancang agar nyaman digunakan melalui ponsel, tablet, maupun komputer.'],
+    ['01', 'Toko dengan brand sendiri', 'Nama toko, logo, banner, warna, dan alamat toko yang mudah dibagikan.'],
+    ['02', 'Produk dan pesanan tertata', 'Kelola katalog, stok, variasi, pesanan, dan pembayaran dari satu dashboard.'],
+    ['03', 'Integrasi pengiriman', 'Dukungan pengiriman melalui Mengantar.id. Aktivasi otomatis mengikuti kesiapan akun dan konfigurasi layanan.'],
+    ['04', 'Custom domain', 'Gunakan alamat domain milik brand sendiri setelah pengaturan DNS dan verifikasi domain selesai.'],
+    ['05', 'Multi gudang hingga 5 lokasi', 'Tambahkan dan kelola maksimal lima gudang atau lokasi penyimpanan dari dashboard mitra.'],
+    ['06', 'Promosi dan harga grosir', 'Atur diskon, kupon, promo kilat, serta harga grosir bertingkat sesuai strategi tokomu.'],
   ];
-  const problems = [
-    ['Potongan marketplace terasa besar', 'Di sejumlah marketplace, total biaya penjual dapat mencapai kisaran 15–20% bergantung kategori, program, dan ketentuan yang diikuti.', 'Bangun kanal toko sendiri dan kelola transaksi langsung dengan pelanggan.'],
-    ['Toko sulit punya identitas sendiri', 'Tampilan dan pengalaman berjualan mengikuti aturan serta format platform tempat berjualan.', 'Gunakan halaman toko dengan nama, logo, banner, katalog, dan alamat yang dapat dibagikan.'],
-    ['Pekerjaan tersebar di banyak tempat', 'Produk, stok, pesanan, dan promosi bisa terasa merepotkan saat dikelola terpisah.', 'Kelola kebutuhan utama toko melalui satu dashboard.'],
+  const scenarios = [
+    { turnover: 'Rp1 juta', market: 'Rp150–200 ribu' },
+    { turnover: 'Rp5 juta', market: 'Rp750 ribu–1 juta' },
+    { turnover: 'Rp10 juta', market: 'Rp1,5–2 juta' },
   ];
   const faqs = [
-    ['Bagaimana masa gratis 30 hari berlaku?', 'Masa gratis 30 hari dimulai setelah pendaftaran disetujui dan toko diaktifkan. Setelah masa gratis berakhir, biaya keanggotaan adalah Rp49.000 per bulan.'],
-    ['Apakah saya langsung bisa berjualan setelah mendaftar?', 'Pendaftaran mitra perlu diperiksa terlebih dahulu. Setelah disetujui, ikuti petunjuk aktivasi yang ditampilkan pada akun.'],
-    ['Bagaimana pelanggan membayar?', 'Pelanggan melakukan transfer langsung ke rekening toko yang ditampilkan saat checkout. Seller memeriksa bukti pembayaran sebelum memproses pesanan.'],
-    ['Apakah toko bisa dibuka tanpa akun pelanggan?', 'Ya. Halaman toko dan katalog produk bersifat publik. Pelanggan dapat melihat toko tanpa harus masuk terlebih dahulu.'],
-    ['Apakah saya harus punya produk sendiri?', 'Tidak harus. Jika belum memiliki produk, Anda dapat melihat pilihan produk melalui layanan Multidropship. Ketersediaan dan ketentuannya mengikuti layanan tersebut.'],
+    ['Apakah pendaftaran perlu persetujuan admin?', 'Tidak. Setelah proses pendaftaran dan verifikasi akun selesai, toko langsung aktif dan masa gratis 30 hari mulai berjalan.'],
+    ['Berapa biaya setelah masa gratis?', 'Rp49.000 untuk setiap 30 hari. Perpanjangan dilakukan dengan transfer dan verifikasi pembayaran.'],
+    ['Ke mana pembayaran pelanggan masuk?', 'Pelanggan transfer langsung ke rekening bank milik tokomu. Kamu memeriksa pembayaran dan mengelola pesanan dari dashboard.'],
+    ['Apakah pelanggan harus membuat akun?', 'Tidak. Halaman toko dan katalog bersifat publik. Pelanggan dapat melihat produk tanpa masuk terlebih dahulu.'],
+    ['Bisakah saya memiliki lebih dari satu gudang?', 'Bisa. Setiap mitra dapat menambahkan dan mengelola maksimal lima gudang.'],
+    ['Bisakah memakai domain sendiri?', 'Bisa setelah domain diarahkan melalui DNS dan proses verifikasi serta pengaitan domain ke platform selesai.'],
   ];
+
   return (
-    <main className="min-h-screen overflow-hidden bg-white text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
-        <Link href="/" className="text-[1.65rem] font-black tracking-[-.07em] text-[#101d38]">troli<span className="text-[#f47732]">online</span><span className="text-[#f47732]">.</span></Link>
-        <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-600 lg:flex"><a href="#keuntungan" className="hover:text-[#f47732]">Keuntungan</a><a href="#preview-toko" className="hover:text-[#f47732]">Preview Toko</a><a href="#harga" className="hover:text-[#f47732]">Harga</a><a href="#testimoni" className="hover:text-[#f47732]">Testimoni</a></nav>
-        <div className="flex items-center gap-2"><Link href="/masuk" className="hidden rounded-full px-4 py-2.5 text-sm font-bold text-[#14213d] hover:bg-slate-100 sm:inline-flex">Masuk</Link><Link href="/daftar" className="rounded-full bg-[#f47732] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-200/70 transition hover:-translate-y-0.5 hover:bg-[#e96520]">Mulai Gratis</Link></div>
-      </div></header>
-
-      <section className="relative isolate bg-[#101d38] text-white"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_22%,rgba(244,119,50,.25),transparent_34%),radial-gradient(ellipse_at_10%_85%,rgba(55,91,150,.3),transparent_40%)]"/><div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-16 md:pb-28 md:pt-24 lg:grid-cols-[1.04fr_.96fr]">
-        <div><span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-4 py-2 text-[11px] font-bold uppercase tracking-[.18em] text-orange-200"><span className="h-2 w-2 rounded-full bg-[#f47732]"/> Toko online yang bekerja untuk bisnismu</span>
-          <h1 className="mt-7 max-w-3xl text-[2.7rem] font-black leading-[1.04] tracking-[-.055em] sm:text-6xl lg:text-[4.35rem]">Jualan punya rumah sendiri. <span className="text-[#ff9a5d]">Bukan sekadar numpang lapak.</span></h1>
-          <p className="mt-6 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">Buka toko online dengan nama tokomu sendiri, tampilkan produk, terima pesanan, dan layani pelanggan langsung. Semua lebih tertata dalam satu dashboard.</p>
-          <div className="mt-9 flex flex-wrap gap-3"><Link href="/daftar" className="rounded-full bg-[#f47732] px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-orange-950/30 transition hover:-translate-y-1 hover:bg-[#e96520]">Buka Toko Gratis 30 Hari <span className="ml-2">↗</span></Link>{wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-white/25 px-7 py-4 text-sm font-extrabold text-white hover:bg-white/10">Chat WhatsApp</a> : <a href="#harga" className="rounded-full border border-white/25 px-7 py-4 text-sm font-extrabold text-white hover:bg-white/10">Lihat Cara Bergabung</a>}</div>
-          <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-slate-300"><span>✓ Gratis 30 hari pertama</span><span>✓ Rp49.000/bulan setelahnya</span><span>✓ Toko bisa dilihat publik</span></div>
+    <main className="landing-page min-h-screen overflow-hidden bg-white text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <Link href="/" className="text-2xl font-black tracking-tight text-[#101d38]">troli<span className="text-[#f47732]">online.</span></Link>
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex">
+            <a href="#biaya">Perbandingan biaya</a><a href="#keuntungan">Keuntungan</a><a href="#harga">Harga</a><a href="#testimoni">Ulasan</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <Link href="/masuk" className="rounded-full px-3 py-2 text-sm font-bold text-[#14213d] hover:bg-slate-100">Masuk</Link>
+            <Link href="/daftar" className="rounded-full bg-[#f47732] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#e96520]">Daftar Gratis</Link>
+          </div>
         </div>
-        <div className="relative mx-auto w-full max-w-[570px]"><div className="absolute -right-6 -top-8 h-36 w-36 rounded-full bg-[#f47732]/20 blur-3xl"/><div className="relative rotate-[1deg] rounded-[2rem] border border-white/15 bg-white p-3 text-slate-900 shadow-2xl shadow-black/30 sm:p-5">
-          <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-4"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Contoh tampilan toko</p><p className="mt-1 text-lg font-black tracking-tight">Ruang Pilihan</p></div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-700">● Toko online</span></div>
-          <div className="mt-4 overflow-hidden rounded-2xl bg-[#14213d] p-6 text-white"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-orange-200">Koleksi pilihan minggu ini</p><h2 className="mt-3 max-w-xs text-3xl font-black leading-tight">Temukan yang kamu suka.</h2><p className="mt-2 text-xs text-slate-300">Belanja langsung dari toko pilihan.</p><span className="mt-5 inline-flex rounded-full bg-[#f47732] px-4 py-2 text-[10px] font-bold">Jelajahi produk ↗</span></div>
-          <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-[#f5f3ef] p-3"><div className="grid h-28 place-items-center rounded-lg bg-[#e7e2d8] text-4xl">👜</div><p className="mt-3 text-xs font-extrabold">Daily essentials</p><p className="mt-1 text-[10px] text-slate-500">Pilihan untuk sehari-hari</p></div><div className="rounded-xl bg-[#f5f3ef] p-3"><div className="grid h-28 place-items-center rounded-lg bg-[#e5e9e9] text-4xl">⌚</div><p className="mt-3 text-xs font-extrabold">Everyday style</p><p className="mt-1 text-[10px] text-slate-500">Lengkapi gayamu</p></div></div>
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3"><div><p className="text-[10px] font-bold text-slate-400">ALAMAT TOKO</p><p className="mt-1 text-xs font-extrabold">namatoko.trolionline.com</p></div><span className="rounded-full bg-orange-50 px-3 py-2 text-[10px] font-bold text-[#df6426]">Bagikan ↗</span></div>
-        </div><div className="absolute -bottom-6 -left-5 rounded-2xl border border-white/20 bg-[#f47732] px-5 py-4 text-white shadow-xl"><p className="text-[10px] font-bold uppercase tracking-widest text-orange-100">Mulai dari</p><p className="mt-1 text-2xl font-black">Rp0</p><p className="text-[10px] font-semibold text-orange-100">30 hari pertama</p></div></div>
-      </div></section>
+      </header>
 
-      <section className="border-b border-slate-100 bg-[#f8f7f4]"><div className="mx-auto grid max-w-7xl gap-5 px-5 py-7 sm:grid-cols-3"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-xl">🏬</span><div><p className="text-sm font-extrabold text-[#14213d]">Toko milik sendiri</p><p className="text-xs text-slate-500">Identitas brand tetap milikmu</p></div></div><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-xl">💬</span><div><p className="text-sm font-extrabold text-[#14213d]">Terhubung dengan pelanggan</p><p className="text-xs text-slate-500">Bagikan toko dan layani pembeli</p></div></div><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-xl">📋</span><div><p className="text-sm font-extrabold text-[#14213d]">Operasional lebih rapi</p><p className="text-xs text-slate-500">Produk dan pesanan satu dashboard</p></div></div></div></section>
+      <section className="bg-[#101d38] text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-10 sm:px-5 sm:py-14 lg:grid-cols-[1.1fr_.9fr]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-orange-200">Rumah digital untuk usahamu</p>
+            <h1 className="mt-3 max-w-2xl text-4xl font-black leading-tight tracking-tight sm:text-5xl">Bangun brand sendiri. Jualan lebih leluasa.</h1>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Buat toko online dengan nama tokomu, kelola produk dan pesanan, lalu terima pembayaran langsung ke rekeningmu sendiri.</p>
+            <div className="mt-6 flex max-w-xs flex-col items-stretch gap-2">
+              <a href="#harga" className="rounded-full bg-[#f47732] px-6 py-3 text-center text-sm font-extrabold text-white hover:bg-[#e96520]">Lihat Cara Bergabung ↓</a>
+              {wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-white/30 px-6 py-3 text-center text-sm font-bold text-white hover:bg-white/10">Chat via WhatsApp</a> : <span aria-disabled="true" className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-semibold text-slate-400">Chat via WhatsApp · nomor belum diatur</span>}
+            </div>
+            <p className="mt-4 text-xs font-semibold text-slate-300">30 hari gratis · Setelahnya {money(membershipPrice)} / 30 hari</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white p-3 text-slate-900 shadow-xl sm:p-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Contoh tampilan toko</p><p className="font-black text-[#14213d]">Ruang Pilihan</p></div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">Toko online</span>
+            </div>
+            <div className="mt-3 rounded-xl bg-[#14213d] p-5 text-white">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-orange-200">Koleksi pilihan</p>
+              <h2 className="mt-2 text-2xl font-black">Tampilkan brand terbaikmu.</h2>
+              <p className="mt-2 text-xs text-slate-300">Etalase online yang nyaman dibuka dari ponsel.</p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#f4f1eb] p-3"><div className="grid h-20 place-items-center rounded-lg bg-[#e6dfd3] text-3xl">👜</div><p className="mt-2 text-xs font-bold">Produk pilihan</p></div>
+              <div className="rounded-xl bg-[#f4f1eb] p-3"><div className="grid h-20 place-items-center rounded-lg bg-[#e3e8e8] text-3xl">⌚</div><p className="mt-2 text-xs font-bold">Koleksi terbaru</p></div>
+            </div>
+            <p className="mt-3 text-center text-[10px] text-slate-400">Ilustrasi tampilan toko, katalog mengikuti produk mitra.</p>
+          </div>
+        </div>
+      </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-20 md:py-28"><div className="grid gap-12 lg:grid-cols-[.85fr_1.15fr]"><div><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Masalah yang sering dirasakan seller</p><h2 className="mt-5 text-4xl font-black leading-tight tracking-[-.045em] text-[#14213d] sm:text-5xl">Margin jualan jangan habis di biaya.</h2><p className="mt-5 leading-8 text-slate-600">Di marketplace tertentu, akumulasi biaya admin, layanan, dan program tambahan bisa berada di kisaran 15–20%, bergantung kategori serta program yang diikuti. Kenali biaya yang berlaku di platform masing-masing.</p><div className="mt-8 rounded-2xl bg-[#fff3eb] p-5"><p className="text-sm font-extrabold text-[#a84619]">Punya kanal penjualan sendiri memberi pilihan tambahan.</p><p className="mt-2 text-sm leading-6 text-[#7c513b]">TROLIONLINE membantu kamu membangun toko online sendiri dan mengelola pesanan langsung melalui tokomu.</p></div></div><div className="space-y-4">{problems.map(([title,problem,solution])=><article key={title} className="grid gap-4 rounded-2xl border border-slate-200 p-6 sm:grid-cols-[1fr_1fr]"><div><p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Kendalanya</p><h3 className="mt-2 text-lg font-extrabold text-[#14213d]">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{problem}</p></div><div className="rounded-xl bg-[#f4f6f8] p-4"><p className="text-[10px] font-black uppercase tracking-widest text-[#e96d2d]">Solusi TROLIONLINE</p><p className="mt-2 text-sm font-semibold leading-6 text-[#263750]">{solution}</p></div></article>)}</div></div></section>
+      <section id="biaya" className="mx-auto max-w-7xl px-4 py-9 sm:px-5 sm:py-12">
+        <div className="grid gap-5 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#e96d2d]">Hitung biaya jualanmu</p>
+            <h2 className="mt-2 text-2xl font-black leading-tight text-[#14213d] sm:text-3xl">Jangan biarkan biaya menggerus margin.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Sebagai gambaran, biaya marketplace dapat berada di kisaran 15–20% dari nilai penjualan, bergantung kategori, program, dan ketentuan platform.</p>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-slate-200">
+            <div className="grid grid-cols-3 bg-[#14213d] px-3 py-3 text-[11px] font-bold text-white sm:px-4 sm:text-xs">
+              <span>Omzet / bulan</span><span>Marketplace 15–20%</span><span>TROLIONLINE</span>
+            </div>
+            {scenarios.map(row => <div key={row.turnover} className="grid grid-cols-3 border-t border-slate-100 px-3 py-3 text-xs sm:px-4 sm:text-sm">
+              <b className="text-[#14213d]">{row.turnover}</b><span className="text-slate-600">{row.market}</span><b className="text-emerald-700">{money(membershipPrice)}</b>
+            </div>)}
+            <p className="bg-orange-50 px-3 py-2 text-[10px] leading-5 text-orange-900 sm:px-4 sm:text-xs">Simulasi ilustratif, bukan tarif resmi semua marketplace. Biaya marketplace bervariasi. TROLIONLINE menampilkan biaya langganan tetap per 30 hari; ongkir dan layanan pihak ketiga mengikuti pemakaian.</p>
+          </div>
+        </div>
+      </section>
 
-      <section className="bg-[#f5f4f1] px-5 py-16 md:py-20"><div className="mx-auto grid max-w-7xl gap-8 rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:grid-cols-[.8fr_1.2fr] md:items-center md:p-12"><div><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Untuk perjalanan usahamu</p><h2 className="mt-4 text-3xl font-black leading-tight tracking-[-.04em] text-[#14213d] sm:text-4xl">Brand yang kuat dibangun, bukan ditunggu.</h2></div><div><p className="text-lg font-semibold leading-8 text-[#14213d]">Setiap usaha besar berawal dari keberanian mengambil langkah pertama. Bangun nama dan identitas brand-mu sendiri, terus belajar memahami pelanggan, dan perjuangkan usahamu dengan konsisten.</p><p className="mt-4 text-sm leading-7 text-slate-600">Peluang tidak selalu datang dua kali dalam bentuk yang sama. Manfaatkan teknologi untuk membuka jalan, rawat kepercayaan pelanggan, dan kembangkan bisnismu sedikit demi sedikit. TROLIONLINE membantu menyediakan rumah digitalnya — kamu yang menghidupkan cerita dan masa depan usahamu.</p><div className="mt-6 flex flex-wrap gap-3 text-xs font-extrabold text-[#14213d]"><span className="rounded-full bg-orange-50 px-4 py-2">Berani memulai</span><span className="rounded-full bg-orange-50 px-4 py-2">Konsisten bertumbuh</span><span className="rounded-full bg-orange-50 px-4 py-2">Tangkap peluang</span></div></div></div></section>
+      <section className="bg-[#fff3eb] px-4 py-8 sm:px-5">
+        <div className="mx-auto grid max-w-7xl gap-3 rounded-2xl border border-orange-100 bg-white p-5 sm:grid-cols-[1.1fr_.9fr] sm:items-center sm:p-7">
+          <div><p className="text-xs font-black uppercase tracking-widest text-[#e96d2d]">Keuntungan paling penting</p><h2 className="mt-2 text-2xl font-black leading-tight text-[#14213d] sm:text-3xl">Pembayaran pelanggan langsung ke rekening Anda.</h2><p className="mt-2 text-sm leading-6 text-slate-600">Tampilkan rekening toko sendiri saat checkout. Pelanggan transfer langsung kepadamu, lalu kamu memeriksa pembayaran dan mengelola pesanan.</p></div>
+          <div className="rounded-xl bg-[#14213d] p-5 text-white"><p className="text-xs font-bold uppercase tracking-widest text-orange-200">Uang penjualan</p><p className="mt-2 text-xl font-black">Masuk ke rekening tokomu</p><p className="mt-2 text-xs leading-5 text-slate-300">Pembayaran pesanan tidak ditampung di saldo marketplace TROLIONLINE.</p></div>
+        </div>
+      </section>
 
-      <section className="bg-[#f5f4f1] px-5 py-16 md:py-20"><div className="mx-auto grid max-w-7xl gap-8 rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:grid-cols-[.8fr_1.2fr] md:items-center md:p-12"><div><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Untuk perjalanan usahamu</p><h2 className="mt-4 text-3xl font-black leading-tight tracking-[-.04em] text-[#14213d] sm:text-4xl">Brand yang kuat dibangun, bukan ditunggu.</h2></div><div><p className="text-lg font-semibold leading-8 text-[#14213d]">Setiap usaha besar berawal dari keberanian mengambil langkah pertama. Bangun nama dan identitas brand-mu sendiri, terus belajar memahami pelanggan, dan perjuangkan usahamu dengan konsisten.</p><p className="mt-4 text-sm leading-7 text-slate-600">Peluang tidak selalu datang dua kali dalam bentuk yang sama. Manfaatkan teknologi untuk membuka jalan, rawat kepercayaan pelanggan, dan kembangkan bisnismu sedikit demi sedikit. TROLIONLINE membantu menyediakan rumah digitalnya — kamu yang menghidupkan cerita dan masa depan usahamu.</p><div className="mt-6 flex flex-wrap gap-3 text-xs font-extrabold text-[#14213d]"><span className="rounded-full bg-orange-50 px-4 py-2">Berani memulai</span><span className="rounded-full bg-orange-50 px-4 py-2">Konsisten bertumbuh</span><span className="rounded-full bg-orange-50 px-4 py-2">Tangkap peluang</span></div></div></div></section>
+      <section id="keuntungan" className="mx-auto max-w-7xl px-4 py-9 sm:px-5 sm:py-12">
+        <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-[#e96d2d]">Fitur untuk mengembangkan usaha</p><h2 className="mt-2 text-2xl font-black text-[#14213d] sm:text-3xl">Lebih banyak kendali untuk tokomu.</h2><p className="mt-2 text-sm leading-6 text-slate-600">Bangun identitas, atur operasional, dan layani pelanggan melalui toko online milikmu.</p></div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {benefits.map(([number,title,description]) => <article key={number} className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-black tracking-widest text-[#f47732]">{number} / FITUR</p><h3 className="mt-2 text-base font-extrabold text-[#14213d]">{title}</h3><p className="mt-1 text-xs leading-5 text-slate-600">{description}</p></article>)}
+        </div>
+      </section>
 
-      <section id="keuntungan" className="bg-[#f5f4f1] py-20 md:py-24"><div className="mx-auto max-w-7xl px-5"><div className="max-w-2xl"><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Lebih leluasa mengelola usaha</p><h2 className="mt-4 text-4xl font-black tracking-[-.04em] text-[#14213d] sm:text-5xl">Semua yang penting untuk tokomu, ada di satu tempat.</h2><p className="mt-5 leading-7 text-slate-600">Bukan janji jualan langsung ramai. Kami menyediakan alat untuk membantu kamu mengelola toko dengan lebih teratur.</p></div><div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{benefits.map(([n,title,desc])=><article key={n} className="rounded-2xl border border-slate-200/80 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/70"><p className="text-xs font-black tracking-widest text-[#f47732]">{n} / KEUNTUNGAN</p><h3 className="mt-5 text-xl font-extrabold tracking-tight text-[#14213d]">{title}</h3><p className="mt-3 text-sm leading-7 text-slate-600">{desc}</p></article>)}</div></div></section>
+      <section className="bg-[#f5f4f1] px-4 py-8 sm:px-5 sm:py-10">
+        <div className="mx-auto grid max-w-7xl gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-[.8fr_1.2fr] sm:items-center sm:p-7">
+          <div><p className="text-xs font-bold uppercase tracking-widest text-[#e96d2d]">Untuk perjalanan usahamu</p><h2 className="mt-2 text-2xl font-black leading-tight text-[#14213d]">Brand yang kuat dibangun, bukan ditunggu.</h2></div>
+          <div><p className="text-sm font-semibold leading-6 text-[#14213d]">Setiap usaha besar berawal dari keberanian mengambil langkah pertama. Bangun nama dan identitas brand-mu sendiri, perjuangkan usahamu dengan konsisten, dan terus belajar memahami pelanggan.</p><p className="mt-2 text-xs leading-5 text-slate-600">Manfaatkan peluang dan teknologi untuk membuka jalan. Rawat kepercayaan pelanggan, kembangkan bisnismu sedikit demi sedikit. TROLIONLINE menyediakan rumah digitalnya — kamu yang menghidupkan cerita dan masa depan usahamu.</p></div>
+        </div>
+      </section>
 
-      <section id="preview-toko" className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:py-28 lg:grid-cols-2"><div><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Preview toko online</p><h2 className="mt-4 text-4xl font-black leading-tight tracking-[-.04em] text-[#14213d] sm:text-5xl">Pelanggan melihat toko. Bukan dashboard-mu.</h2><p className="mt-5 leading-8 text-slate-600">Toko online dapat dibuka publik tanpa pelanggan harus masuk terlebih dahulu. Tampilkan produk dan informasi tokomu dalam tampilan yang nyaman di ponsel.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/daftar" className="rounded-full bg-[#14213d] px-6 py-3.5 text-sm font-extrabold text-white hover:bg-[#20365e]">Buat Toko Saya ↗</Link>{wa&&<a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-slate-300 px-6 py-3.5 text-sm font-extrabold text-[#14213d] hover:bg-slate-50">Tanya via WhatsApp</a>}</div></div><div className="rounded-[2rem] border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-200/70 sm:p-5"><div className="flex items-center justify-between border-b border-slate-100 px-2 pb-4"><span className="text-sm font-black tracking-tight text-[#14213d]">TOKO ONLINE</span><span className="text-xs font-semibold text-slate-400">Beranda / Produk / Kontak</span></div><div className="mt-4 rounded-2xl bg-[#14213d] px-6 py-9 text-white sm:px-9"><p className="text-[10px] font-bold tracking-[.2em] text-orange-200">SELAMAT DATANG DI TOKO</p><h3 className="mt-3 text-3xl font-black">Pilihan yang tepat,<br/>setiap hari.</h3><p className="mt-3 max-w-xs text-xs leading-6 text-slate-300">Temukan koleksi produk pilihan dan pesan langsung dari toko.</p></div><div className="mt-5 flex items-center justify-between"><h4 className="font-extrabold text-[#14213d]">Produk pilihan</h4><span className="text-xs font-bold text-[#e96d2d]">Lihat semua →</span></div><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3"><div className="rounded-xl bg-[#f5f3ef] p-2"><div className="grid h-24 place-items-center rounded-lg bg-[#e6dfd3] text-3xl">👜</div><p className="mt-2 text-xs font-bold">Tas harian</p><p className="mt-1 text-[10px] text-slate-500">Detail produk</p></div><div className="rounded-xl bg-[#f5f3ef] p-2"><div className="grid h-24 place-items-center rounded-lg bg-[#e3e8e8] text-3xl">⌚</div><p className="mt-2 text-xs font-bold">Aksesori</p><p className="mt-1 text-[10px] text-slate-500">Detail produk</p></div><div className="hidden rounded-xl bg-[#f5f3ef] p-2 sm:block"><div className="grid h-24 place-items-center rounded-lg bg-[#eee3df] text-3xl">👟</div><p className="mt-2 text-xs font-bold">Gaya santai</p><p className="mt-1 text-[10px] text-slate-500">Detail produk</p></div></div><p className="mt-4 rounded-xl bg-orange-50 px-4 py-3 text-center text-[10px] font-bold text-[#a84619]">Ilustrasi tampilan toko — produk mengikuti katalog seller.</p></div></section>
+      <section id="harga" className="bg-[#101d38] px-4 py-10 text-white sm:px-5 sm:py-14">
+        <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[1fr_.8fr] lg:items-center">
+          <div><p className="text-xs font-bold uppercase tracking-widest text-orange-200">Mulai sekarang</p><h2 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">Bangun toko online-mu hari ini.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Tidak perlu menunggu persetujuan admin. Daftar, verifikasi akun, dan mulai gunakan toko. Masa gratis 30 hari dihitung sejak pendaftaran dibuat.</p><Link href="/daftar" className="mt-5 inline-flex rounded-full bg-[#f47732] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#e96520]">Daftar & Mulai Gratis</Link></div>
+          <div className="rounded-2xl bg-white p-5 text-[#14213d] sm:p-6">
+            <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Satu paket keanggotaan</p><span className="rounded-full bg-orange-100 px-3 py-1 text-[10px] font-black text-[#c65a22]">30 HARI GRATIS</span></div>
+            <p className="mt-4 text-sm font-bold text-slate-500">30 hari pertama</p><p className="text-3xl font-black text-emerald-600">GRATIS</p>
+            <div className="my-4 h-px bg-slate-100"/>
+            <p className="text-sm font-bold text-slate-500">Setelah masa gratis</p><p className="mt-1 text-3xl font-black">{money(membershipPrice)}<span className="text-xs font-bold text-slate-500"> / 30 hari</span></p>
+            <ul className="mt-4 space-y-2 text-xs font-semibold text-slate-700"><li>✓ Toko online publik</li><li>✓ Pembayaran langsung ke rekeningmu</li><li>✓ Kelola produk, stok, dan pesanan</li><li>✓ Maksimal 5 gudang</li></ul>
+          </div>
+        </div>
+      </section>
 
-      <section id="harga" className="bg-[#101d38] py-20 text-white md:py-24"><div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-[1fr_.8fr]"><div><p className="text-xs font-black uppercase tracking-[.2em] text-orange-300">Mulai tanpa biaya di 30 hari pertama</p><h2 className="mt-5 max-w-xl text-4xl font-black leading-tight tracking-[-.04em] sm:text-5xl">Coba bangun tokomu. Rasakan cara kerjanya.</h2><p className="mt-5 max-w-xl leading-8 text-slate-300">Daftar sebagai mitra dan nikmati masa gratis 30 hari setelah toko disetujui serta diaktifkan. Setelah itu, lanjutkan dengan biaya yang tetap terjangkau.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/daftar" className="rounded-full bg-[#f47732] px-7 py-4 text-sm font-extrabold text-white hover:bg-[#e96520]">Daftar & Mulai Gratis ↗</Link>{wa&&<a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-white/25 px-7 py-4 text-sm font-extrabold text-white hover:bg-white/10">Chat WhatsApp</a>}</div></div><div className="rounded-[2rem] bg-white p-8 text-[#14213d] shadow-2xl shadow-black/20 sm:p-10"><div className="flex items-center justify-between"><p className="text-xs font-black uppercase tracking-[.18em] text-slate-400">Keanggotaan mitra</p><span className="rounded-full bg-orange-100 px-3 py-1.5 text-[10px] font-black text-[#c65a22]">30 HARI GRATIS</span></div><p className="mt-8 text-sm font-bold text-slate-500">30 hari pertama</p><p className="mt-1 text-5xl font-black tracking-[-.06em] text-[#f47732]">GRATIS</p><div className="my-7 h-px bg-slate-100"/><p className="text-sm font-bold text-slate-500">Setelah masa gratis</p><p className="mt-1 text-4xl font-black tracking-[-.05em]">{money(membershipPrice)}<span className="text-sm font-bold text-slate-500"> / bulan</span></p><ul className="mt-7 space-y-3 text-sm font-semibold text-slate-700"><li>✓ Halaman toko online sendiri</li><li>✓ Dashboard untuk kelola toko</li><li>✓ Katalog, pesanan, dan stok</li><li>✓ Promo dan harga grosir</li></ul><p className="mt-7 text-[11px] leading-5 text-slate-400">Masa gratis dimulai setelah proses persetujuan dan aktivasi. Ketentuan keanggotaan berlaku.</p></div></div></section>
+      <section id="testimoni" className="mx-auto max-w-7xl px-4 py-9 sm:px-5 sm:py-12">
+        <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-[#e96d2d]">Ulasan mitra</p><h2 className="mt-2 text-2xl font-black text-[#14213d] sm:text-3xl">Cerita dari pengguna TROLIONLINE.</h2></div>
+        {testimonials.length ? <div className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">{testimonials.map(item => <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-sm leading-6 text-slate-700">“{item.quote}”</p><p className="mt-3 text-sm font-extrabold text-[#14213d]">{item.author_name}</p>{item.business_name && <p className="text-xs text-slate-500">{item.business_name}</p>}</article>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5"><p className="text-sm font-bold text-[#14213d]">Ulasan asli akan ditampilkan di sini.</p><p className="mt-1 text-xs leading-5 text-slate-600">Super Admin dapat menambahkan dan mengedit ulasan. Kami tidak menampilkan testimoni rekaan.</p></div>}
+      </section>
 
-      <section id="testimoni" className="mx-auto max-w-7xl px-5 py-20 md:py-24"><div className="mx-auto max-w-3xl text-center"><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Cerita mitra</p><h2 className="mt-4 text-4xl font-black tracking-[-.04em] text-[#14213d] sm:text-5xl">Kepercayaan dibangun dari pengalaman nyata.</h2><p className="mt-5 leading-7 text-slate-600">Kami ingin menampilkan cerita dari pengguna TROLIONLINE yang benar-benar memakai layanan ini.</p></div><div className="mx-auto mt-10 max-w-3xl rounded-3xl border border-dashed border-slate-300 bg-[#f8f7f4] px-7 py-10 text-center"><span className="text-3xl">✳</span><h3 className="mt-4 text-xl font-extrabold text-[#14213d]">Cerita mitra segera hadir</h3><p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-slate-600">Kami tidak ingin menampilkan ulasan rekaan. Bagian ini akan diisi dengan pengalaman dan testimoni asli dari mitra setelah mereka menggunakan TROLIONLINE.</p></div></section>
+      <section className="px-4 pb-8 sm:px-5">
+        <div className="mx-auto grid max-w-7xl gap-3 rounded-2xl bg-[#f47732] p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
+          <div><p className="text-xs font-bold uppercase tracking-widest text-orange-100">Belum punya produk?</p><h2 className="mt-1 text-xl font-black">Tidak ada product? Kami sediakan di Multidropship</h2><p className="mt-1 text-xs leading-5 text-orange-50">Temukan pilihan produk melalui layanan Multidropship. Ketersediaan dan ketentuan mengikuti layanan tersebut.</p></div>
+          <a href="#footer" className="rounded-full bg-[#101d38] px-5 py-3 text-center text-xs font-extrabold text-white">Tanya lebih lanjut</a>
+        </div>
+      </section>
 
-      <section className="mx-auto max-w-7xl px-5 pb-20"><div className="overflow-hidden rounded-[2rem] bg-[#f47732] text-white"><div className="grid gap-8 px-7 py-10 sm:px-12 sm:py-14 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="text-xs font-black uppercase tracking-[.2em] text-orange-100">Belum punya produk untuk dijual?</p><h2 className="mt-3 max-w-2xl text-3xl font-black leading-tight tracking-[-.04em] sm:text-4xl">Tidak ada product? Kami sediakan di Multidropship</h2><p className="mt-4 max-w-xl text-sm leading-7 text-orange-50">Jelajahi pilihan produk dari Multidropship sebagai alternatif untuk mulai membangun katalog tokomu. Ketersediaan produk dan ketentuan mengikuti layanan Multidropship.</p></div><a href="#footer" className="inline-flex items-center justify-center rounded-full bg-[#101d38] px-7 py-4 text-sm font-extrabold text-white hover:bg-[#20365e]">Tanya tentang Multidropship ↗</a></div></div></section>
+      <section id="faq" className="bg-[#f5f4f1] px-4 py-9 sm:px-5 sm:py-12">
+        <div className="mx-auto max-w-4xl"><h2 className="text-2xl font-black text-[#14213d]">Pertanyaan umum</h2><div className="mt-4 space-y-2">{faqs.map(([question,answer]) => <details key={question} className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-extrabold text-[#14213d]">{question}</summary><p className="mt-2 text-xs leading-5 text-slate-600">{answer}</p></details>)}</div></div>
+      </section>
 
-      <section id="faq" className="bg-[#f5f4f1] py-20"><div className="mx-auto max-w-4xl px-5"><div className="text-center"><p className="text-xs font-black uppercase tracking-[.2em] text-[#e96d2d]">Ada yang ingin ditanyakan?</p><h2 className="mt-4 text-4xl font-black tracking-[-.04em] text-[#14213d]">Pertanyaan umum</h2></div><div className="mt-10 space-y-3">{faqs.map(([q,a])=><details key={q} className="group rounded-2xl border border-slate-200 bg-white p-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-extrabold text-[#14213d]"><span>{q}</span><span className="text-xl text-[#f47732] transition group-open:rotate-45">+</span></summary><p className="mt-4 text-sm leading-7 text-slate-600">{a}</p></details>)}</div></div></section>
-
-      <footer id="footer" className="bg-[#0b152a] text-white"><div className="mx-auto max-w-7xl px-5 py-14"><div className="grid gap-10 md:grid-cols-[1.3fr_.7fr_.8fr]"><div><Link href="/" className="text-3xl font-black tracking-[-.07em]">troli<span className="text-[#f47732]">online</span><span className="text-[#f47732]">.</span></Link><p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">Tempat untuk membangun toko online sendiri, mengelola produk, dan melayani pelanggan dengan lebih leluasa.</p>{wa&&<a href={wa} target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white hover:bg-white/10">Chat WhatsApp ↗</a>}</div><div><h3 className="text-sm font-extrabold">Jelajahi</h3><ul className="mt-5 space-y-3 text-sm text-slate-400"><li><a href="#keuntungan" className="hover:text-white">Keuntungan</a></li><li><a href="#preview-toko" className="hover:text-white">Preview Toko</a></li><li><a href="#harga" className="hover:text-white">Harga</a></li><li><a href="#faq" className="hover:text-white">FAQ</a></li></ul></div><div><h3 className="text-sm font-extrabold">Hubungi kami</h3><ul className="mt-5 space-y-3 text-sm leading-6 text-slate-400"><li>Alamat operasional dan kontak resmi akan ditampilkan setelah dikonfigurasi.</li><li>Instagram · Facebook · TikTok</li><li>{wa ? <a href={wa} target="_blank" rel="noreferrer" className="text-orange-300 hover:text-white">WhatsApp layanan pelanggan</a> : 'WhatsApp layanan pelanggan'}</li></ul></div></div><div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} TROLIONLINE. Hak cipta dilindungi.</p><p>Dibuat untuk membantu usaha tumbuh, satu toko dalam satu waktu.</p></div></div></footer>
+      <footer id="footer" className="bg-[#0b152a] px-4 py-8 text-white sm:px-5">
+        <div className="mx-auto grid max-w-7xl gap-5 sm:grid-cols-3">
+          <div><Link href="/" className="text-2xl font-black">troli<span className="text-[#f47732]">online.</span></Link><p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">Rumah digital untuk membangun brand, mengelola toko, dan melayani pelanggan.</p></div>
+          <div><h3 className="text-sm font-bold">Jelajahi</h3><div className="mt-2 flex flex-col gap-2 text-xs text-slate-400"><a href="#biaya">Perbandingan biaya</a><a href="#keuntungan">Keuntungan</a><a href="#harga">Harga</a><a href="#faq">Pertanyaan umum</a></div></div>
+          <div><h3 className="text-sm font-bold">Hubungi kami</h3><p className="mt-2 text-xs leading-5 text-slate-400">Alamat dan tautan media sosial resmi akan ditampilkan setelah dikonfigurasi.</p>{wa ? <a href={wa} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-orange-300">WhatsApp layanan pelanggan ↗</a> : <p className="mt-2 text-xs text-slate-500">Nomor WhatsApp belum diatur.</p>}</div>
+        </div>
+        <div className="mx-auto mt-6 max-w-7xl border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} TROLIONLINE. Hak cipta dilindungi.</div>
+      </footer>
     </main>
   );
 }
