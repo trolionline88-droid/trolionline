@@ -16,13 +16,21 @@ export default function LupaKataSandiPage() {
     setMessage('');
     setError('');
     try {
-      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trolionline.vercel.app').replace(/\/$/, '');
+      const siteUrl = 'https://trolionline.vercel.app';
       const redirectTo = `${siteUrl}/auth/callback?next=/reset-password`;
       const { error: resetError } = await createClient().auth.resetPasswordForEmail(email.trim(), { redirectTo });
       if (resetError) throw resetError;
       setMessage('Jika email terdaftar, tautan untuk membuat kata sandi baru akan dikirim. Periksa kotak masuk dan folder spam.');
-    } catch {
-      setError('Permintaan belum dapat diproses. Periksa alamat email lalu coba kembali.');
+    } catch (caught) {
+      console.error('Password recovery request failed:', caught);
+      const authError = caught as { code?: string; status?: number; message?: string };
+      if (authError.code === 'redirect_to_not_allowed' || authError.message?.toLowerCase().includes('redirect')) {
+        setError('Alamat pemulihan belum diizinkan di pengaturan keamanan. Silakan hubungi pengelola.');
+      } else if (authError.status === 429) {
+        setError('Terlalu banyak permintaan. Tunggu beberapa menit sebelum mencoba kembali.');
+      } else {
+        setError('Permintaan pemulihan gagal dikirim. Silakan coba kembali beberapa saat lagi.');
+      }
     } finally {
       setBusy(false);
     }
