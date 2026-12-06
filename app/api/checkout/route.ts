@@ -21,14 +21,12 @@ export async function POST(request:Request){
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
-  const requestedVariantIds=requested.map(x=>x.variantId).filter((x):x is string=>Boolean(x));
   let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
-  if(requestedVariantIds.length){
-   const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('id',requestedVariantIds);
-   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
-   variants=(variantRows||[]) as typeof variants;
-   if(variants.length!==requestedVariantIds.length||requested.some(x=>x.variantId&&!variants.some(v=>v.id===x.variantId&&v.product_id===x.productId&&v.is_active)))return NextResponse.json({error:'Pilihan produk sudah tidak tersedia.'},{status:409});
-  }
+  const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids).eq('is_active',true);
+  if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
+  variants=(variantRows||[]) as typeof variants;
+  if(requested.some(x=>!x.variantId&&variants.some(v=>v.product_id===x.productId)))return NextResponse.json({error:'Pilih variasi produk terlebih dahulu.'},{status:400});
+  if(requested.some(x=>x.variantId&&!variants.some(v=>v.id===x.variantId&&v.product_id===x.productId)))return NextResponse.json({error:'Pilihan produk sudah tidak tersedia.'},{status:409});
   const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active,flash_start,flash_end,flash_stock').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon','flash_sale']);
   if(promoError){console.error('checkout promo lookup failed',promoError.message);return NextResponse.json({error:'Promo belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   let pricing;
