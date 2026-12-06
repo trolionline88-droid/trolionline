@@ -22,7 +22,7 @@ export async function POST(request:Request){
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
   let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
-  const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids).eq('is_active',true);
+  const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids);
   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
   variants=(variantRows||[]) as typeof variants;
   if(requested.some(x=>!x.variantId&&variants.some(v=>v.product_id===x.productId)))return NextResponse.json({error:'Pilih variasi produk terlebih dahulu.'},{status:400});
