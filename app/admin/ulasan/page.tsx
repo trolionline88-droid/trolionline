@@ -18,9 +18,8 @@ export default function AdminTestimonialsPage(){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
-  const db=createClient();
-
   async function load(){
+    const db=createClient();
     const {data:{user}}=await db.auth.getUser();
     if(!user){router.replace('/masuk');return;}
     const {data:isAdmin,error:adminError}=await db.rpc('current_user_is_admin');
@@ -34,6 +33,7 @@ export default function AdminTestimonialsPage(){
   function reset(){setDraft(blank);setEditing(null);}
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setError('');setMessage('');
+    const db=createClient();
     const payload={author_name:draft.author_name.trim(),business_name:draft.business_name.trim()||null,quote:draft.quote.trim(),is_published:draft.is_published,display_order:Number(draft.display_order)||0,updated_at:new Date().toISOString()};
     const result=editing?await db.from('platform_testimonials').update(payload).eq('id',editing):await db.from('platform_testimonials').insert(payload);
     setBusy(false);
@@ -43,6 +43,7 @@ export default function AdminTestimonialsPage(){
   }
   async function remove(id:string){
     if(!window.confirm('Hapus ulasan ini?'))return;
+    const db=createClient();
     const {error}=await db.from('platform_testimonials').delete().eq('id',id);
     if(error){setError('Ulasan belum dapat dihapus.');return;}
     setRows(old=>old.filter(x=>x.id!==id));setMessage('Ulasan berhasil dihapus.');
