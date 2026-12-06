@@ -18,3 +18,17 @@ button, input, textarea, select { font: inherit; }
   main input, main select, main textarea { font-size: 13px !important; padding: .65rem .75rem !important; }
   main button, main a[class*="rounded-full"], main a[class*="rounded-xl"] { min-height: 36px; }
 }
+
+/* Dashboard shell: selaras dengan identitas landing page TROLIONLINE */
+.dashboard-shell { color:#172033; font-family:"Comic Sans MS","Comic Sans","Chalkboard SE",cursive; }
+.dashboard-shell .dashboard-content > main > header { display:none; }
+.dashboard-shell .dashboard-content > main { min-height:calc(100vh - 3.5rem); background:#f5f6f8; }
+.dashboard-shell .dashboard-content main h1,
+.dashboard-shell .dashboard-content main h2 { color:#101d38; }
+.dashboard-shell .dashboard-content main a[class*="bg-blue-600"],
+.dashboard-shell .dashboard-content main button[class*="bg-blue-600"] { background-color:#f47732; }
+.dashboard-shell .dashboard-content main a[class*="text-blue-"],
+.dashboard-shell .dashboard-content main p[class*="text-blue-"] { color:#c85b20; }
+.dashboard-shell .dashboard-content main article,
+.dashboard-shell .dashboard-content main section.rounded-2xl { border-color:#e7e9ee; border-radius:1rem; box-shadow:0 3px 14px rgba(16,29,56,.035); }
+@media(max-width:1023px){.dashboard-shell .dashboard-content > main { min-height:calc(100vh - 3.5rem); }}
