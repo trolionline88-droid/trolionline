@@ -55,10 +55,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
       console.error('guest payment proof record failed', insertError.message);
       return NextResponse.json({ error: 'Bukti tersimpan sementara, tetapi pengiriman belum berhasil. Silakan coba kembali.' }, { status: 500 });
     }
-    const { error: orderUpdateError } = await admin.from('orders')
+    const { data: updatedOrder, error: orderUpdateError } = await admin.from('orders')
       .update({ status: 'awaiting_payment', payment_status: 'proof_submitted' })
-      .eq('id', order.id);
-    if (orderUpdateError) {
+      .eq('id', order.id).eq('status', order.status).eq('payment_status', order.payment_status)
+      .select('id').maybeSingle();
+    if (orderUpdateError || !updatedOrder) {
       await admin.from('order_payment_submissions').delete().eq('order_id', order.id).eq('proof_url', path);
       await admin.storage.from('proofs').remove([path]);
       console.error('guest payment proof order state update failed', orderUpdateError.message);
