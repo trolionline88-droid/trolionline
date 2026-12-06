@@ -39,7 +39,7 @@ export default function WarehousesPage(){
     if(expiresAt&&new Date(expiresAt)<=new Date()){setError('Masa keanggotaan berakhir. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
-    const payload={name:draft.name.trim(),code:draft.code.trim()||null,address:draft.address.trim()||null,city:draft.city.trim()||null,phone:draft.phone.trim()||null,pic_name:draft.pic_name.trim()||null};
+    const payload={name:draft.name.trim(),code:draft.code.trim()||'GD-'+crypto.randomUUID().slice(0,6).toUpperCase(),address:draft.address.trim(),province:'',city:draft.city.trim(),district:'',village:'',postal_code:'',phone:draft.phone.trim(),pic_name:draft.pic_name.trim()};
     const result=editing
       ? await db.from('warehouses').update(payload).eq('id',editing).eq('owner_id',userId)
       : await db.from('warehouses').insert({...payload,owner_id:userId,kind:'gudang',is_active:true});
@@ -72,7 +72,7 @@ export default function WarehousesPage(){
           <h2 className="font-black text-[#14213d]">{editing?'Ubah data gudang':'Tambah gudang'}</h2>
           <div className="mt-3 space-y-3">
             <label className="block text-xs font-bold">Nama gudang<input required maxLength={100} value={draft.name} onChange={e=>change('name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Contoh: Gudang Utama"/></label>
-            <label className="block text-xs font-bold">Kode gudang (opsional)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
+            <label className="block text-xs font-bold">Kode gudang (otomatis jika dikosongkan)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
             <label className="block text-xs font-bold">Alamat<input value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
             <label className="block text-xs font-bold">Kota<input value={draft.city} onChange={e=>change('city',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
             <div className="grid grid-cols-2 gap-2">
