@@ -14,6 +14,7 @@ export default function WarehousesPage(){
   const [editing,setEditing]=useState<string|null>(null);
   const [userId,setUserId]=useState('');
   const [expiresAt,setExpiresAt]=useState<string|null>(null);
+  const [membershipStatus,setMembershipStatus]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
@@ -29,6 +30,7 @@ export default function WarehousesPage(){
     ]);
     setRows((items||[]) as Warehouse[]);
     setExpiresAt(profile?.membership_expires_at||null);
+    setMembershipStatus(profile?.membership_status||null);
   }
   useEffect(()=>{void load();},[]);
 
@@ -36,7 +38,7 @@ export default function WarehousesPage(){
   function reset(){setDraft(empty);setEditing(null);}
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!userId)return;
-    if(expiresAt&&new Date(expiresAt)<=new Date()){setError('Masa keanggotaan berakhir. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
+    if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
     const payload={name:draft.name.trim(),code:draft.code.trim()||'GD-'+crypto.randomUUID().slice(0,6).toUpperCase(),address:draft.address.trim(),province:'',city:draft.city.trim(),district:'',village:'',postal_code:'',phone:draft.phone.trim(),pic_name:draft.pic_name.trim()};
@@ -49,12 +51,13 @@ export default function WarehousesPage(){
     reset();await load();
   }
   async function remove(id:string){
+    if(rows.length<=1){setError('Setiap toko wajib memiliki minimal satu gudang. Tambahkan gudang lain sebelum menghapus yang ini.');return;}
     if(!window.confirm('Hapus gudang ini?'))return;
     const {error}=await createClient().from('warehouses').delete().eq('id',id).eq('owner_id',userId);
-    if(error){setError('Gudang belum dapat dihapus.');return;}
+    if(error){setError(error.message.includes('at least one warehouse')?'Setiap toko wajib memiliki minimal satu gudang.':'Gudang belum dapat dihapus.');return;}
     setRows(old=>old.filter(x=>x.id!==id));setMessage('Gudang berhasil dihapus.');
   }
-  const active=!!expiresAt&&new Date(expiresAt)>new Date();
+  const active=membershipStatus==='active'&&!!expiresAt&&new Date(expiresAt)>new Date();
   return <main className="min-h-screen bg-slate-50">
     <header className="border-b bg-white"><div className="mx-auto max-w-5xl px-4 py-3"><Link href="/seller" className="font-bold text-[#14213d]">← Dashboard Mitra</Link></div></header>
     <div className="mx-auto max-w-5xl px-4 py-6">
@@ -89,7 +92,7 @@ export default function WarehousesPage(){
             <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {item.city||'Kota belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
             {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
             <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
-            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700">Hapus</button></div>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={rows.length<=1} title={rows.length<=1?'Toko wajib memiliki minimal satu gudang':''} onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">Hapus</button></div>
           </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
         </section>
       </div>
