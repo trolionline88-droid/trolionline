@@ -24,7 +24,8 @@ export default async function Home() {
     if (Number.isSafeInteger(Number(configuredPrice)) && Number(configuredPrice) > 0) membershipPrice = Number(configuredPrice);
     testimonials = (reviews || []) as Testimonial[];
   } catch {}
-  const wa = /^\d{8,15}$/.test(whatsapp) ? 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent('Halo TROLIONLINE, saya ingin bertanya tentang toko online.') : null;
+  const waMessage = 'Halo Admin TROLIONLINE 👋\n\nSaya tertarik untuk mengetahui lebih lanjut tentang TROLIONLINE.\n\nBoleh minta informasi mengenai:\n1. Cara bergabung menjadi member.\n2. Fitur dan fasilitas toko online.\n3. Biaya berlangganan dan masa aktif.\n4. Cara membuat toko online sendiri.\n\nSaya ingin mengenal TROLIONLINE lebih jauh dan mengetahui bagaimana platform ini dapat membantu saya membangun usaha serta mengembangkan branding bisnis.\n\nTerima kasih 😊';
+  const wa = /^\\d{8,15}$/.test(whatsapp) ? 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(waMessage) : null;
   const benefits = [
     ['01', 'Toko dengan brand sendiri', 'Nama toko, logo, banner, warna, dan alamat toko yang mudah dibagikan.'],
     ['02', 'Produk dan pesanan tertata', 'Kelola katalog, stok, variasi, pesanan, dan pembayaran dari satu dashboard.'],
