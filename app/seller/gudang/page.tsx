@@ -1,0 +1,98 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { createClient } from '../../../lib/supabase/browser';
+
+type Warehouse = { id:string; name:string; code:string|null; address:string|null; city:string|null; phone:string|null; pic_name:string|null; is_active:boolean };
+type Draft = { name:string; code:string; address:string; city:string; phone:string; pic_name:string };
+const empty:Draft={name:'',code:'',address:'',city:'',phone:'',pic_name:''};
+
+export default function WarehousesPage(){
+  const [rows,setRows]=useState<Warehouse[]>([]);
+  const [draft,setDraft]=useState<Draft>(empty);
+  const [editing,setEditing]=useState<string|null>(null);
+  const [userId,setUserId]=useState('');
+  const [expiresAt,setExpiresAt]=useState<string|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+
+  async function load(){
+    const db=createClient();
+    const {data:{user}}=await db.auth.getUser();
+    if(!user)return;
+    setUserId(user.id);
+    const [{data:items},{data:profile}]=await Promise.all([
+      db.from('warehouses').select('id,name,code,address,city,phone,pic_name,is_active').eq('owner_id',user.id).order('created_at',{ascending:true}),
+      db.from('profiles').select('membership_status,membership_expires_at').eq('id',user.id).maybeSingle()
+    ]);
+    setRows((items||[]) as Warehouse[]);
+    setExpiresAt(profile?.membership_expires_at||null);
+  }
+  useEffect(()=>{void load();},[]);
+
+  function change(key:keyof Draft,value:string){setDraft(old=>({...old,[key]:value}));}
+  function reset(){setDraft(empty);setEditing(null);}
+  async function save(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!userId)return;
+    if(expiresAt&&new Date(expiresAt)<=new Date()){setError('Masa keanggotaan berakhir. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
+    setBusy(true);setError('');setMessage('');
+    const db=createClient();
+    const payload={name:draft.name.trim(),code:draft.code.trim()||null,address:draft.address.trim()||null,city:draft.city.trim()||null,phone:draft.phone.trim()||null,pic_name:draft.pic_name.trim()||null};
+    const result=editing
+      ? await db.from('warehouses').update(payload).eq('id',editing).eq('owner_id',userId)
+      : await db.from('warehouses').insert({...payload,owner_id:userId,kind:'gudang',is_active:true});
+    setBusy(false);
+    if(result.error){setError(result.error.message.includes('maximum 5')?'Maksimal lima gudang untuk satu akun.':result.error.message.includes('active membership')?'Masa keanggotaan tidak aktif. Perpanjang untuk melanjutkan.':'Data gudang belum berhasil disimpan. Periksa kembali lalu coba lagi.');return;}
+    setMessage(editing?'Perubahan gudang tersimpan.':'Gudang berhasil ditambahkan.');
+    reset();await load();
+  }
+  async function remove(id:string){
+    if(!window.confirm('Hapus gudang ini?'))return;
+    const {error}=await createClient().from('warehouses').delete().eq('id',id).eq('owner_id',userId);
+    if(error){setError('Gudang belum dapat dihapus.');return;}
+    setRows(old=>old.filter(x=>x.id!==id));setMessage('Gudang berhasil dihapus.');
+  }
+  const active=!!expiresAt&&new Date(expiresAt)>new Date();
+  return <main className="min-h-screen bg-slate-50">
+    <header className="border-b bg-white"><div className="mx-auto max-w-5xl px-4 py-3"><Link href="/seller" className="font-bold text-[#14213d]">← Dashboard Mitra</Link></div></header>
+    <div className="mx-auto max-w-5xl px-4 py-6">
+      <p className="text-xs font-bold uppercase tracking-widest text-[#e96d2d]">Pengelolaan stok</p>
+      <h1 className="mt-1 text-2xl font-black text-[#14213d]">Gudang Saya</h1>
+      <p className="mt-1 text-sm text-slate-600">Kelola maksimal lima gudang atau lokasi penyimpanan dalam satu akun.</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
+        <div><p className="text-sm font-bold">{rows.length} dari 5 gudang digunakan</p><p className="text-xs text-slate-500">Bisa menambahkan {Math.max(0,5-rows.length)} gudang lagi</p></div>
+        <div className="flex gap-1">{Array.from({length:5},(_,i)=><span key={i} className={'h-2 w-7 rounded-full '+(i<rows.length?'bg-[#f47732]':'bg-slate-200')}/>)}</div>
+      </div>
+      {error&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {message&&<p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[.9fr_1.1fr]">
+        <form onSubmit={save} className="rounded-xl border bg-white p-4">
+          <h2 className="font-black text-[#14213d]">{editing?'Ubah data gudang':'Tambah gudang'}</h2>
+          <div className="mt-3 space-y-3">
+            <label className="block text-xs font-bold">Nama gudang<input required maxLength={100} value={draft.name} onChange={e=>change('name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Contoh: Gudang Utama"/></label>
+            <label className="block text-xs font-bold">Kode gudang (opsional)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
+            <label className="block text-xs font-bold">Alamat<input value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
+            <label className="block text-xs font-bold">Kota<input value={draft.city} onChange={e=>change('city',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block text-xs font-bold">Nomor telepon<input value={draft.phone} onChange={e=>change('phone',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+              <label className="block text-xs font-bold">Penanggung jawab<input value={draft.pic_name} onChange={e=>change('pic_name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+            </div>
+          </div>
+          <button disabled={busy||(!editing&&rows.length>=5)||!active} className="mt-4 w-full rounded-lg bg-[#14213d] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">{busy?'Menyimpan...':editing?'Simpan perubahan':'Tambah gudang'}</button>
+          {editing&&<button type="button" onClick={reset} className="mt-2 w-full rounded-lg border px-4 py-2 text-sm font-bold">Batal</button>}
+          {!active&&<p className="mt-2 text-xs text-amber-700">Masa keanggotaan perlu aktif untuk menambah atau mengubah gudang.</p>}
+        </form>
+        <section className="space-y-3">
+          {rows.length?rows.map(item=><article key={item.id} className="rounded-xl border bg-white p-4">
+            <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {item.city||'Kota belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
+            {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
+            <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700">Hapus</button></div>
+          </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
+        </section>
+      </div>
+    </div>
+  </main>;
+}
