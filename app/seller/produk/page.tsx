@@ -26,6 +26,7 @@ const validPhoto = (file: File) =>
 
 export default function ProductsPage() {
   const [rows, setRows] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -47,6 +48,8 @@ export default function ProductsPage() {
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
     else setRows((data || []) as Product[]);
+    const { data: categoryRows } = await db.from('seller_categories').select('name').eq('owner_id', user.id).order('name');
+    setCategories((categoryRows || []).map(row => row.name));
   }
 
   useEffect(() => { void load(); }, []);
@@ -179,7 +182,8 @@ export default function ProductsPage() {
       <div className="mx-auto max-w-6xl px-5 py-8">
         <p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p>
         <h1 className="mt-2 text-3xl font-black">Kelola Produk</h1>
-        <p className="mt-2 text-slate-600">Atur informasi, foto, harga, stok, dan tampilan produk di tokomu.</p>
+        <p className="mt-2 text-slate-600">Atur informasi, foto, harga, stok, variasi, dan tampilan produk di tokomu.</p>
+        <div className="mt-4 flex flex-wrap gap-2"><Link href="/seller/kategori" className="rounded-xl border bg-white px-4 py-2 text-sm font-bold">Kelola Kategori</Link></div>
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -190,7 +194,7 @@ export default function ProductsPage() {
                 <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Kategori
-                <input list="seller-product-categories" value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" /><datalist id="seller-product-categories">{Array.from(new Set(rows.map(row=>row.category).filter((value):value is string=>Boolean(value?.trim())))).map(value=><option key={value} value={value}/>)}</datalist>
+                <input list="seller-product-categories" value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" /><datalist id="seller-product-categories">{Array.from(new Set([...categories,...rows.map(row=>row.category).filter((value):value is string=>Boolean(value?.trim()))])).map(value=><option key={value} value={value}/>)}</datalist>
               </label>
               <label className="block text-sm font-bold">Deskripsi
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
@@ -226,6 +230,7 @@ export default function ProductsPage() {
                 </div>
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
+                  <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-2 text-center text-sm font-bold">Variasi</Link>
                   <button onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">
                     {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
                   </button>
