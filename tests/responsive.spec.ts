@@ -11,8 +11,8 @@ for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 20_000 });
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Jualan punya rumah sendiri');
-    await expect(page.getByRole('link', { name: /Mulai Gratis|Buka Toko Gratis/i }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Bangun brand sendiri');
+    await expect(page.getByRole('link', { name: /Lihat Cara Bergabung/i }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Masuk/i }).first()).toBeVisible();
 
     const dimensions = await page.evaluate(() => ({
