@@ -1,0 +1,2 @@
+alter table public.dropship_products add column if not exists product_type text not null default 'fisik';
+do $$ begin if not exists(select 1 from pg_constraint where conrelid='public.dropship_products'::regclass and conname='dropship_products_product_type_check') then alter table public.dropship_products add constraint dropship_products_product_type_check check(product_type in('fisik','digital'));end if;end $$;
