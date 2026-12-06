@@ -51,7 +51,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <body className="bg-slate-50 text-slate-900 antialiased">{children}</body>
+      <body className="bg-slate-50 text-slate-900 antialiased compact-ui">{children}</body>
     </html>
   );
 }
