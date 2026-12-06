@@ -60,11 +60,11 @@ export default function SellerPromoPage() {
       ends_at:kind==='flash_sale'||!endsAt?null:new Date(endsAt).toISOString(),
       flash_start:kind==='flash_sale'?new Date(startsAt).toISOString():null,
       flash_end:kind==='flash_sale'?new Date(endsAt).toISOString():null,
-      flash_stock:kind==='flash_sale'?flashQuantity:null,is_active:true
+      flash_stock:kind==='flash_sale'?flashQuantity:null
     };
     const result=editingId
       ? await db.from('promos').update(payload).eq('id',editingId).eq('owner_id',user.id)
-      : await db.from('promos').insert(payload);
+      : await db.from('promos').insert({...payload,is_active:true});
     const saveError=result.error;
     setBusy(false);
     if(saveError){setError(saveError.code==='23505'?'Kode kupon sudah digunakan di tokomu.':'Promo belum berhasil disimpan. Periksa data dan izin toko.');return;}
