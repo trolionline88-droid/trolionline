@@ -4,7 +4,7 @@ import { createAdminClient } from '../../../lib/supabase/admin';
 import PaymentProofForm from './PaymentProofForm';
 
 export const dynamic = 'force-dynamic';
-type Item = { name?: string; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
+type Item = { name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
@@ -54,7 +54,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     </section>}
     <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2>
       <div className="mt-4 space-y-3">{items.map((item, i) => <div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm">
-        <div><p className="font-bold">{item.name || 'Produk'}</p><p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}{item.price_type==='harga_grosir'?' · Harga grosir':''}</p>{Number(item.line_discount)>0&&<p className="text-xs text-emerald-700">Potongan produk {money(Number(item.line_discount))}</p>}</div>
+        <div><p className="font-bold">{item.name || 'Produk'}</p>{item.variant_name&&<p className="text-xs text-slate-500">Pilihan: {item.variant_name}</p>}<p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}{item.price_type==='harga_grosir'?' · Harga grosir':''}</p>{Number(item.line_discount)>0&&<p className="text-xs text-emerald-700">Potongan produk {money(Number(item.line_discount))}</p>}</div>
         <b className="whitespace-nowrap">{money(item.line_total || 0)}</b>
       </div>)}</div>
       <div className="mt-4 space-y-2 text-sm">
