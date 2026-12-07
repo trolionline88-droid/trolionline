@@ -6,6 +6,9 @@ import { createClient } from '../../../lib/supabase/browser';
 
 type Product = {
   id: string;
+  type: string;
+  modal_price: number | null;
+  sold_count: number;
   name: string;
   description?: string | null;
   category?: string | null;
@@ -35,7 +38,9 @@ export default function ProductsPage() {
   const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
-  const [name, setName] = useState('');\n  const [productType, setProductType] = useState('fisik');\n  const [modalPrice, setModalPrice] = useState('');
+  const [name, setName] = useState('');
+  const [productType, setProductType] = useState('fisik');
+  const [modalPrice, setModalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
@@ -76,7 +81,9 @@ export default function ProductsPage() {
 
   function startEdit(product: Product) {
     setEditing(product);
-    setName(product.name);\n    setProductType(product.type || 'fisik');\n    setModalPrice(String(product.modal_price ?? ''));
+    setName(product.name);
+    setProductType(product.type || 'fisik');
+    setModalPrice(String(product.modal_price ?? ''));
     setDescription(product.description || '');
     setCategory(product.category || '');
     setPrice(String(product.price));
@@ -93,6 +100,8 @@ export default function ProductsPage() {
   function resetForm() {
     setEditing(null);
     setName('');
+    setProductType('fisik');
+    setModalPrice('');
     setDescription('');
     setCategory('');
     setPrice('');
@@ -106,6 +115,7 @@ export default function ProductsPage() {
   async function save(e: FormEvent) {
     e.preventDefault();
     const parsedPrice = Number(price);
+    const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
@@ -147,6 +157,8 @@ export default function ProductsPage() {
     }
 
     const values = {
+      type: productType,
+      modal_price: parsedModalPrice,
       name: name.trim(),
       description: description.trim() || null,
       category: category.trim() || null,
@@ -280,10 +292,20 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Harga jual (Rp)
                 <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Berat per produk (gram)\n                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />\n                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>\n              </label>\n              <label className="block text-sm font-bold">Volume produk (cm³)
+              <label className="block text-sm font-bold">Berat per produk (gram)
+                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>
+              </label>
+              <label className="block text-sm font-bold">Volume produk (cm³)
                 <input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Gudang pengiriman\n                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">\n                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}\n                </select>\n                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>\n              </label>\n              <label className="block text-sm font-bold">Stok
+              <label className="block text-sm font-bold">Gudang pengiriman
+                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">
+                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </select>
+                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>
+              </label>
+              <label className="block text-sm font-bold">Stok
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">
