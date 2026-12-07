@@ -13,25 +13,20 @@ export type AddressRegion = {
   destinationCode: string;
   originCode: string;
   label: string;
+  regionCode?: string;
   closedSi?: boolean;
   unsupportedSi?: boolean;
 };
 
+type RegionOption = { code: string; name: string; regionType: string };
 type Props = { value: AddressRegion | null; onChange: (value: AddressRegion | null) => void; required?: boolean; className?: string };
-const PROVINCES = [
-  'Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulauan Riau','Jambi','Sumatera Selatan','Kepulauan Bangka Belitung','Bengkulu','Lampung',
-  'DKI Jakarta','Jawa Barat','Jawa Tengah','DI Yogyakarta','Jawa Timur','Banten','Bali','Nusa Tenggara Barat','Nusa Tenggara Timur',
-  'Kalimantan Barat','Kalimantan Tengah','Kalimantan Selatan','Kalimantan Timur','Kalimantan Utara',
-  'Sulawesi Utara','Sulawesi Tengah','Sulawesi Selatan','Sulawesi Tenggara','Gorontalo','Sulawesi Barat',
-  'Maluku','Maluku Utara','Papua','Papua Barat','Papua Selatan','Papua Tengah','Papua Pegunungan','Papua Barat Daya'
-];
 const norm=(v:string)=>v.trim().toLocaleLowerCase('id-ID').replace(/\s+/g,' ');
-const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean))).sort((a,b)=>a.localeCompare(b,'id'));
-async function search(keyword:string):Promise<AddressRegion[]>{
-  if(keyword.trim().length<3)return [];
-  const response=await fetch('/api/alamat/search?keyword='+encodeURIComponent(keyword),{cache:'no-store'});
+async function loadRegions(level:number,parentCode?:string):Promise<RegionOption[]>{
+  const params=new URLSearchParams({level:String(level)});
+  if(parentCode)params.set('parentCode',parentCode);
+  const response=await fetch('/api/alamat/regions?'+params.toString(),{cache:'no-store'});
   const payload=await response.json();
-  if(!response.ok)throw new Error(payload.error||'Data wilayah belum dapat dimuat.');
+  if(!response.ok)throw new Error(payload.error||'Daftar wilayah belum dapat dimuat.');
   return Array.isArray(payload.data)?payload.data:[];
 }
 export default function MengantarAddressPicker({value,onChange,required=false,className=''}:Props){
@@ -40,55 +35,115 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
  const [district,setDistrict]=useState(value?.district||'');
  const [village,setVillage]=useState(value?.village||'');
  const [postal,setPostal]=useState(value?.postalCode||'');
- const [rows,setRows]=useState<AddressRegion[]>([]);
- const [cities,setCities]=useState<string[]>([]);
- const [districts,setDistricts]=useState<string[]>([]);
- const [villages,setVillages]=useState<string[]>([]);
- const [postals,setPostals]=useState<string[]>([]);
+ const [provinces,setProvinces]=useState<RegionOption[]>([]);
+ const [cities,setCities]=useState<RegionOption[]>([]);
+ const [districts,setDistricts]=useState<RegionOption[]>([]);
+ const [villages,setVillages]=useState<RegionOption[]>([]);
+ const [resolvedRows,setResolvedRows]=useState<AddressRegion[]>(value?[value]:[]);
+ const [postals,setPostals]=useState<string[]>(value?.postalCode?[value.postalCode]:[]);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const field='mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-normal text-slate-900 disabled:bg-slate-100 disabled:text-slate-500';
- useEffect(()=>{if(!value)return;setProvince(PROVINCES.find(x=>norm(x)===norm(value.province))||value.province);setCity(value.city);setDistrict(value.district);setVillage(value.village);setPostal(value.postalCode);setRows([value]);setCities(value.city?[value.city]:[]);setDistricts(value.district?[value.district]:[]);setVillages(value.village?[value.village]:[]);setPostals(value.postalCode?[value.postalCode]:[]);},[value?.id]);
- async function chooseProvince(next:string){
-  setProvince(next);setCity('');setDistrict('');setVillage('');setPostal('');setRows([]);setCities([]);setDistricts([]);setVillages([]);setPostals([]);onChange(null);setError('');
-  if(!next)return;
-  setLoading(true);try{const found=await search(next);const matches=found.filter(x=>norm(x.province)===norm(next));setRows(matches);setCities(unique(matches.map(x=>x.city)));if(!matches.length)setError('Wilayah provinsi belum ditemukan oleh Mengantar.');}catch(e){setError(e instanceof Error?e.message:'Pencarian wilayah gagal.');}finally{setLoading(false);}
+
+ useEffect(()=>{
+  let cancelled=false;
+  async function init(){
+   try{
+    const p=await loadRegions(1);
+    if(cancelled)return;
+    setProvinces(p);
+    if(!value)return;
+    const selectedProvince=p.find(x=>norm(x.name)===norm(value.province));
+    if(!selectedProvince)return;
+    const c=await loadRegions(2,selectedProvince.code);
+    if(cancelled)return;
+    setCities(c);
+    const selectedCity=c.find(x=>norm(x.name)===norm(value.city));
+    if(!selectedCity)return;
+    const d=await loadRegions(3,selectedCity.code);
+    if(cancelled)return;
+    setDistricts(d);
+    const selectedDistrict=d.find(x=>norm(x.name)===norm(value.district));
+    if(!selectedDistrict)return;
+    const v=await loadRegions(4,selectedDistrict.code);
+    if(cancelled)return;
+    setVillages(v);
+    setProvince(selectedProvince.name);setCity(selectedCity.name);setDistrict(selectedDistrict.name);setVillage(value.village);setPostal(value.postalCode);
+    setResolvedRows([value]);setPostals(value.postalCode?[value.postalCode]:[]);
+   }catch(e){if(!cancelled)setError(e instanceof Error?e.message:'Daftar wilayah gagal dimuat.');}
+  }
+  void init();
+  return()=>{cancelled=true;};
+ },[value?.id]);
+
+ async function chooseProvince(nextCode:string){
+  const selected=provinces.find(x=>x.code===nextCode);
+  setProvince(selected?.name||'');setCity('');setDistrict('');setVillage('');setPostal('');
+  setCities([]);setDistricts([]);setVillages([]);setResolvedRows([]);setPostals([]);onChange(null);setError('');
+  if(!selected)return;
+  setLoading(true);try{setCities(await loadRegions(2,selected.code));}catch(e){setError(e instanceof Error?e.message:'Daftar kabupaten/kota gagal dimuat.');}finally{setLoading(false);}
  }
- async function chooseCity(next:string){
-  setCity(next);setDistrict('');setVillage('');setPostal('');setDistricts([]);setVillages([]);setPostals([]);onChange(null);setError('');
-  if(!next)return;
-  setLoading(true);try{const found=await search(next);const merged=[...rows,...found];const matches=merged.filter(x=>norm(x.province)===norm(province)&&norm(x.city)===norm(next));setRows(merged);setDistricts(unique(matches.map(x=>x.district)));if(!matches.length)setError('Daftar kecamatan belum tersedia. Coba pilih ulang kota.');}catch(e){setError(e instanceof Error?e.message:'Pencarian kecamatan gagal.');}finally{setLoading(false);}
+ async function chooseCity(nextCode:string){
+  const selected=cities.find(x=>x.code===nextCode);
+  setCity(selected?.name||'');setDistrict('');setVillage('');setPostal('');
+  setDistricts([]);setVillages([]);setResolvedRows([]);setPostals([]);onChange(null);setError('');
+  if(!selected)return;
+  setLoading(true);try{setDistricts(await loadRegions(3,selected.code));}catch(e){setError(e instanceof Error?e.message:'Daftar kecamatan gagal dimuat.');}finally{setLoading(false);}
  }
- async function chooseDistrict(next:string){
-  setDistrict(next);setVillage('');setPostal('');setVillages([]);setPostals([]);onChange(null);setError('');
-  if(!next)return;
-  setLoading(true);try{const found=await search(next);const merged=[...rows,...found];const matches=merged.filter(x=>norm(x.province)===norm(province)&&norm(x.city)===norm(city)&&norm(x.district)===norm(next));setRows(merged);setVillages(unique(matches.map(x=>x.village)));if(!matches.length)setError('Daftar kelurahan/desa belum tersedia. Coba pilih ulang kecamatan.');}catch(e){setError(e instanceof Error?e.message:'Pencarian kelurahan gagal.');}finally{setLoading(false);}
+ async function chooseDistrict(nextCode:string){
+  const selected=districts.find(x=>x.code===nextCode);
+  setDistrict(selected?.name||'');setVillage('');setPostal('');
+  setVillages([]);setResolvedRows([]);setPostals([]);onChange(null);setError('');
+  if(!selected)return;
+  setLoading(true);try{setVillages(await loadRegions(4,selected.code));}catch(e){setError(e instanceof Error?e.message:'Daftar kelurahan/desa gagal dimuat.');}finally{setLoading(false);}
  }
- async function chooseVillage(next:string){
-  setVillage(next);setPostal('');setPostals([]);onChange(null);setError('');
-  if(!next)return;
-  setLoading(true);try{const found=await search(next);const merged=[...rows,...found];const matches=merged.filter(x=>norm(x.province)===norm(province)&&norm(x.city)===norm(city)&&norm(x.district)===norm(district)&&norm(x.village)===norm(next));setRows(merged);const codes=unique(matches.map(x=>x.postalCode));setPostals(codes);if(codes.length===1){setPostal(codes[0]);const selected=matches.find(x=>x.postalCode===codes[0]);if(selected)onChange(selected);}else if(!codes.length)setError('Kode pos belum tersedia untuk wilayah ini di Mengantar.');}catch(e){setError(e instanceof Error?e.message:'Pencarian kode pos gagal.');}finally{setLoading(false);}
+ async function chooseVillage(nextCode:string){
+  const selected=villages.find(x=>x.code===nextCode);
+  setVillage(selected?.name||'');setPostal('');setResolvedRows([]);setPostals([]);onChange(null);setError('');
+  if(!selected)return;
+  setLoading(true);
+  try{
+   const response=await fetch('/api/alamat/resolve?code='+encodeURIComponent(selected.code),{cache:'no-store'});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.error||'Kode tujuan pengiriman belum dapat diperiksa.');
+   const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
+   const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
+   setResolvedRows(matches);setPostals(codes);
+   if(codes.length===1){
+    setPostal(codes[0]);
+    const exact=matches.find(x=>x.postalCode===codes[0]);
+    if(exact)onChange(exact);
+   }else if(!codes.length){
+    setError('Kelurahan ini sudah ada di daftar wilayah resmi, tetapi belum ditemukan pasangan kode tujuan di Mengantar. Alamat belum bisa dipakai untuk hitung ongkir otomatis.');
+   }
+  }catch(e){setError(e instanceof Error?e.message:'Pencocokan alamat ke Mengantar gagal.');}
+  finally{setLoading(false);}
  }
- function choosePostal(next:string){setPostal(next);const selected=rows.find(x=>norm(x.province)===norm(province)&&norm(x.city)===norm(city)&&norm(x.district)===norm(district)&&norm(x.village)===norm(village)&&x.postalCode===next);onChange(selected||null);}
+ function choosePostal(next:string){
+  setPostal(next);
+  const selected=resolvedRows.find(x=>x.postalCode===next);
+  onChange(selected||null);
+ }
  return <div className={className+' space-y-3'}>
   <p className="text-sm font-bold text-slate-800">Alamat wilayah</p>
   <label className="block text-sm font-semibold text-slate-700">Provinsi
-   <select required={required} value={province} onChange={e=>void chooseProvince(e.target.value)} className={field}><option value="">Pilih provinsi</option>{PROVINCES.map(x=><option key={x} value={x}>{x}</option>)}</select>
+   <select required={required} value={provinces.find(x=>x.name===province)?.code||''} onChange={e=>void chooseProvince(e.target.value)} className={field}><option value="">Pilih provinsi</option>{provinces.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kota/Kabupaten
-   <select required={required} disabled={!province||loading||!cities.length} value={city} onChange={e=>void chooseCity(e.target.value)} className={field}><option value="">Pilih kota/kabupaten</option>{cities.map(x=><option key={x} value={x}>{x}</option>)}</select>
+   <select required={required} disabled={!province||loading||!cities.length} value={cities.find(x=>x.name===city)?.code||''} onChange={e=>void chooseCity(e.target.value)} className={field}><option value="">Pilih kota/kabupaten</option>{cities.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kecamatan
-   <select required={required} disabled={!city||loading||!districts.length} value={district} onChange={e=>void chooseDistrict(e.target.value)} className={field}><option value="">Pilih kecamatan</option>{districts.map(x=><option key={x} value={x}>{x}</option>)}</select>
+   <select required={required} disabled={!city||loading||!districts.length} value={districts.find(x=>x.name===district)?.code||''} onChange={e=>void chooseDistrict(e.target.value)} className={field}><option value="">Pilih kecamatan</option>{districts.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kelurahan/Desa
-   <select required={required} disabled={!district||loading||!villages.length} value={village} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x} value={x}>{x}</option>)}</select>
+   <select required={required} disabled={!district||loading||!villages.length} value={villages.find(x=>norm(x.name)===norm(village))?.code||''} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kode Pos
    <select required={required} disabled={!village||loading||!postals.length} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select>
   </label>
-  {loading&&<p role="status" className="text-xs text-slate-500">Memuat pilihan wilayah dari Mengantar...</p>}
+  {loading&&<p role="status" className="text-xs text-slate-500">Memuat data wilayah dan mencocokkan tujuan pengiriman...</p>}
   {error&&<p role="alert" className="text-xs text-red-600">{error}</p>}
-  {value&&<p className="rounded-lg bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Wilayah terpilih dan kode tujuan pengiriman tersimpan.</p>}
+  {value&&<p className="rounded-lg bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Wilayah resmi dan kode tujuan pengiriman Mengantar berhasil dicocokkan.</p>}
+  <p className="text-xs text-slate-500">Daftar wilayah mengikuti kode administrasi Kemendagri. Nama kawasan, jalan, atau patokan seperti Aroepala tetap ditulis pada kolom detail alamat.</p>
  </div>;
 }
