@@ -30,7 +30,7 @@ export async function POST(request:Request){
   const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
   const admin=createAdminClient();
-  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
+  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
   if(!['not_requested','failed'].includes(order.mengantar_request_state||'not_requested'))return NextResponse.json({error:'Pengiriman untuk pesanan ini sudah pernah diminta atau sedang diproses. Periksa daftar resi sebelum mencoba lagi.'},{status:409});
@@ -49,6 +49,24 @@ export async function POST(request:Request){
   const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi').eq('order_id',order.id);
   if(existingError)return NextResponse.json({error:'Status pengiriman sebelumnya belum dapat diperiksa.'},{status:500});
   const existingMap=new Map((existingRows||[]).map(x=>[x.warehouse_id,x]));
+  // Keep the courier and price agreed with the buyer during seller checkout.
+  // Re-estimate immediately before booking; do not silently charge a different rate.
+  const savedQuotes=(existingRows||[]).filter(x=>Number(x.shipping_cost||0)>0);
+  if(savedQuotes.length){
+   for(const group of prepared){
+    const saved=existingMap.get(group.warehouseId);
+    if(!saved||!saved.courier||saved.courier.toLowerCase()!==group.selection.courier.toLowerCase()||
+       (saved.service||'')!==(group.selection.serviceCode||'')||
+       Number(saved.shipping_cost)!==group.rate.price){
+     return NextResponse.json({error:'Tarif atau pilihan kurir gudang '+group.warehouse.name+' berbeda dari ongkir yang disetujui pembeli. Jangan buat resi dengan biaya berbeda; periksa pesanan dan lakukan konfirmasi ulang.'},{status:409});
+    }
+   }
+   const quotedTotal=savedQuotes.reduce((sum,x)=>sum+Number(x.shipping_cost||0),0);
+   if(quotedTotal!==Number(order.shipping_cost||0))return NextResponse.json({error:'Total ongkir pesanan tidak sama dengan rincian ongkir per gudang. Periksa kembali sebelum membuat resi.'},{status:409});
+  }else{
+   const currentTotal=prepared.reduce((sum,x)=>sum+x.rate.price,0);
+   if(currentTotal!==Number(order.shipping_cost||0))return NextResponse.json({error:'Tarif Mengantar saat ini berbeda dari ongkir yang dibayar pembeli. Hubungi penjual untuk memeriksa pesanan sebelum membuat resi.'},{status:409});
+  }
   for(const id of warehouseIds){const existing=existingMap.get(id);if(existing&&existing.request_state==='submitting')return NextResponse.json({error:'Pengiriman gudang '+(warehouseMap.get(id)?.name||'')+' sedang diproses. Jangan kirim ulang sebelum hasilnya dipastikan.'},{status:409});}
   const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
   if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
