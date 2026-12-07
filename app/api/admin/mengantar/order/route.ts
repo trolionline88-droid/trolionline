@@ -68,6 +68,18 @@ export async function POST(request:Request){
    if(currentTotal!==Number(order.shipping_cost||0))return NextResponse.json({error:'Tarif Mengantar saat ini berbeda dari ongkir yang dibayar pembeli. Hubungi penjual untuk memeriksa pesanan sebelum membuat resi.'},{status:409});
   }
   for(const id of warehouseIds){const existing=existingMap.get(id);if(existing&&existing.request_state==='submitting')return NextResponse.json({error:'Pengiriman gudang '+(warehouseMap.get(id)?.name||'')+' sedang diproses. Jangan kirim ulang sebelum hasilnya dipastikan.'},{status:409});}
+  const amountToBook=prepared.reduce((sum,group)=>{
+   const previous=existingMap.get(group.warehouseId);
+   return sum+(!previous||['failed','not_requested'].includes(previous.request_state)?group.rate.price:0);
+  },0);
+  if(amountToBook>0){
+   const balanceUrl=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/invoices');
+   balanceUrl.searchParams.set('page','1');balanceUrl.searchParams.set('size','1');
+   const balanceResponse=await fetch(balanceUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const balancePayload=await balanceResponse.json() as {success?:boolean;balance?:number;message?:string};
+   if(!balanceResponse.ok||!balancePayload.success||typeof balancePayload.balance!=='number'||!Number.isFinite(balancePayload.balance))return NextResponse.json({error:'Saldo Mengantar belum dapat diverifikasi. Periksa saldo akun sebelum membuat pengiriman.'},{status:503});
+   if(balancePayload.balance<amountToBook)return NextResponse.json({error:'Saldo Mengantar tidak mencukupi. Saldo saat ini '+Math.round(balancePayload.balance)+' sedangkan kebutuhan pengiriman baru sekitar '+Math.round(amountToBook)+'. Tambah saldo dahulu agar pesanan tidak tercatat tanpa resi.'},{status:409});
+  }
   const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
   if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
   const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
