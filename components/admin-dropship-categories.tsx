@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {createClient} from '../../../lib/supabase/browser';
+import {createClient} from '../lib/supabase/browser';
 type Category={id:string;name:string;slug:string;description:string|null;is_active:boolean};
 const slugify=(s:string)=>s.toLowerCase().trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export default function AdminDropshipCategories(){
