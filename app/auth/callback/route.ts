@@ -6,5 +6,7 @@ export async function GET(request:NextRequest){
  if(!code)return NextResponse.redirect(new URL('/masuk?konfirmasi=gagal',request.url));
  const supabase=await createClient();const {error}=await supabase.auth.exchangeCodeForSession(code);
  if(error)return NextResponse.redirect(new URL('/masuk?konfirmasi=gagal',request.url));
+ const {data:{user}}=await supabase.auth.getUser();
+ if(user){await supabase.from('profiles').update({email:user.email||null,phone:user.phone||user.user_metadata?.phone||null}).eq('id',user.id);}
  return NextResponse.redirect(new URL(next,request.url));
 }
