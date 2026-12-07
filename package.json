@@ -16,7 +16,8 @@
     "test:seller-tracking": "node --test tests/seller-order-tracking.test.mjs",
     "test:mengantar-couriers": "node --test tests/mengantar-courier-allowlist.test.mjs",
     "test:warehouse-safety": "node --test tests/warehouse-safety.test.mjs",
-    "test:security-grants": "node --test tests/security-grants.test.mjs"
+    "test:security-grants": "node --test tests/security-grants.test.mjs",
+    "test:tenant-isolation": "node --test tests/tenant-isolation.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
