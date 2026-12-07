@@ -1,0 +1,67 @@
+import { NextResponse } from 'next/server';
+import { createAdminClient } from '../../../../lib/supabase/admin';
+
+export const dynamic='force-dynamic';
+
+type RegionRow={code:string;name:string;level:number;parent_code:string|null;region_type:string};
+type ProviderRow={
+ _id?:string;PROVINCE_NAME?:string;CITY_NAME?:string;CITY_NAME_SI?:string;DISTRICT_NAME?:string;SUBDISTRICT_NAME?:string;
+ ZIP_CODE?:string;DESTINATION_CODE?:string;DESTINATION_CODE_SI?:string;ORIGIN_CODE?:string;ORIGIN_CODE_SI?:string;
+ closedSi?:boolean;unsupportedSi?:boolean;
+};
+const norm=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
+const stripPrefix=(value:string)=>value.replace(/^(kota|kabupaten|kab\.?|kabupaten administrasi)\s+/i,'').trim();
+const same=(a:string|undefined,b:string)=>!!a&&(norm(a)===norm(b)||norm(stripPrefix(a))===norm(stripPrefix(b)));
+
+export async function GET(request:Request){
+ const code=new URL(request.url).searchParams.get('code')||'';
+ if(!/^\d{2}(?:\.\d{2}){1,3}$/.test(code))return NextResponse.json({error:'Kode kelurahan/desa tidak valid.'},{status:400});
+ const apiKey=process.env.MENGANTAR_API_KEY;
+ if(!apiKey)return NextResponse.json({error:'Pencocokan tujuan Mengantar belum diaktifkan.'},{status:503});
+ try{
+  const admin=createAdminClient();
+  const {data:leaf,error:leafError}=await admin.from('indonesia_regions').select('code,name,level,parent_code,region_type').eq('code',code).eq('level',4).maybeSingle();
+  if(leafError||!leaf)return NextResponse.json({error:'Kelurahan/desa tidak ditemukan dalam master wilayah.'},{status:404});
+  const {data:district}=await admin.from('indonesia_regions').select('code,name,parent_code,level').eq('code',leaf.parent_code).maybeSingle();
+  const {data:city}=await admin.from('indonesia_regions').select('code,name,parent_code,level').eq('code',district?.parent_code||'').maybeSingle();
+  const {data:province}=await admin.from('indonesia_regions').select('code,name,level').eq('code',city?.parent_code||'').maybeSingle();
+  if(!district||!city||!province)return NextResponse.json({error:'Susunan wilayah tidak lengkap.'},{status:500});
+
+  const keywords=Array.from(new Set([leaf.name,district.name+' '+city.name,city.name]));
+  const providerRows:ProviderRow[]=[];
+  for(const keyword of keywords){
+   const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/address/search');
+   endpoint.searchParams.set('keyword',keyword);
+   const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)continue;
+   const payload=await response.json() as {success?:boolean;data?:ProviderRow[]};
+   if(payload.success&&Array.isArray(payload.data))providerRows.push(...payload.data);
+   const matched=providerRows.filter(item=>
+    typeof item._id==='string'&&same(item.PROVINCE_NAME||'',province.name)&&
+    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
+    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)
+   );
+   if(matched.length)break;
+  }
+  const seen=new Set<string>();
+  const data=providerRows.filter(item=>{
+   if(!item._id||seen.has(item._id))return false;
+   const match=same(item.PROVINCE_NAME||'',province.name)&&
+    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
+    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name);
+   if(match)seen.add(item._id);
+   return match;
+  }).map(item=>({
+   id:item._id!,province:item.PROVINCE_NAME||province.name,city:item.CITY_NAME_SI||item.CITY_NAME||city.name,
+   cityRaw:item.CITY_NAME||city.name,district:item.DISTRICT_NAME||district.name,village:item.SUBDISTRICT_NAME||leaf.name,
+   postalCode:item.ZIP_CODE||'',destinationCode:item.DESTINATION_CODE_SI||item.DESTINATION_CODE||'',
+   originCode:item.ORIGIN_CODE_SI||item.ORIGIN_CODE||'',regionCode:leaf.code,
+   closedSi:item.closedSi===true,unsupportedSi:item.unsupportedSi===true,
+   label:[item.PROVINCE_NAME,item.CITY_NAME_SI||item.CITY_NAME,item.DISTRICT_NAME,item.SUBDISTRICT_NAME,item.ZIP_CODE].filter(Boolean).join(', ')
+  }));
+  return NextResponse.json({data,region:{code:leaf.code,name:leaf.name},providerMatched:data.length>0},{headers:{'Cache-Control':'private, max-age=300'}});
+ }catch(error){
+  console.error('Mengantar address resolve failed',error);
+  return NextResponse.json({error:'Gagal mencocokkan kelurahan dengan data tujuan Mengantar.'},{status:502});
+ }
+}
