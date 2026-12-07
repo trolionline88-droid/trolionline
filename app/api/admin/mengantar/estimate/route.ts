@@ -10,7 +10,8 @@ function parseRates(payload:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true})).filter(x=>!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
+ const allowed=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);return {courier:allowed.get(raw.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true};}).filter(x=>!!x.courier&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function GET(request:Request){
  try{
