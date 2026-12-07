@@ -156,7 +156,6 @@ export async function POST(request: Request) {
       console.error('Mengantar order created but local order update failed', { orderId: order.id, providerOrderId });
         return NextResponse.json({ error: 'Pengiriman sudah dibuat di Mengantar, tetapi pencatatan lokal gagal. Jangan buat ulang; hubungi Super Admin untuk rekonsiliasi.' }, { status: 500 });
     }
-    claimedOrderId = '';
     return NextResponse.json({
       ok: true,
       status: paid ? 'shipped' : 'created_unpaid',
