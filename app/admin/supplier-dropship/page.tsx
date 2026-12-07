@@ -1,1 +1,2 @@
-import DropshipWorkspace from '../../../components/dropship-workspace'; export default function Page(){return <DropshipWorkspace mode="admin-suppliers"/>;}
+import AdminDropshipSuppliers from '../../../components/admin-dropship-suppliers';
+export default function Page(){return <AdminDropshipSuppliers/>;}
