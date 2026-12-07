@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {createClient} from '../../../lib/supabase/browser';
+import {createClient} from '../lib/supabase/browser';
 type Category={id:string;name:string;is_active:boolean};type Warehouse={id:string;name:string;code:string|null;is_active:boolean};
 type Product={id:string;sku:string|null;name:string;product_type:string;category_id:string|null;description:string|null;modal_price:number;supplier_price:number;recommended_price:number;stock:number;sold_count:number;weight_gram:number|null;dimension_length_cm:number|null;dimension_width_cm:number|null;dimension_height_cm:number|null;warehouse_id:string|null;image_url:string|null;marketing_kit_url:string|null;landing_design_url:string|null;status:'active'|'draft';is_active:boolean};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
