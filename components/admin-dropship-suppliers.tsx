@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {createClient} from '../../../lib/supabase/browser';
+import {createClient} from '../lib/supabase/browser';
 import MengantarAddressPicker,{type AddressRegion} from './mengantar-address-picker';
 type Supplier={id:string;code:string|null;name:string;address:string|null;province:string|null;city:string|null;district:string|null;village:string|null;postal_code:string|null;address_region_id:string|null;destination_code:string|null;origin_code:string|null;phone:string|null;pic_name:string|null;is_active:boolean;shipping_expedition:string|null;shipping_notes:string|null;cutoff_time:string|null};
 export default function AdminDropshipSuppliers(){
