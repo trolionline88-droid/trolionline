@@ -38,6 +38,8 @@ jobs:
       - run: npm run test:admin-export
       - run: npm run test:admin-member-audit
       - run: npm run test:rls-table-grants
+      - name: Test platform operations, address lookup and tracking guards
+        run: node --test tests/platform-operations.test.mjs
       - run: npm run typecheck
       - run: npm run build
       - name: Install browser engines for responsive checks
