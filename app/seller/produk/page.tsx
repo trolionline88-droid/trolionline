@@ -34,7 +34,6 @@ export default function ProductsPage() {
   const [weightGram, setWeightGram] = useState('');
   const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -64,8 +63,6 @@ export default function ProductsPage() {
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
     else setRows((data || []) as Product[]);
-    const { data: categoryRows } = await db.from('seller_categories').select('name').eq('owner_id', user.id).order('name');
-    setCategories((categoryRows || []).map(row => row.name));
     const productIds = (data || []).map(row => row.id);
     if (productIds.length) {
       const { data: variantRows } = await db.from('product_variants').select('product_id,stock,is_active').in('product_id', productIds);
