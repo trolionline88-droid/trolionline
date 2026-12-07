@@ -11,7 +11,8 @@
     "test:responsive": "playwright test",
     "test:proof": "node --test tests/payment-proof.test.mjs",
     "test:domain-routing": "node --test tests/domain-routing.test.mjs",
-    "test:navigation": "node --test tests/dashboard-navigation.test.mjs"
+    "test:navigation": "node --test tests/dashboard-navigation.test.mjs",
+    "test:mengantar-state": "node --test tests/mengantar-shipment-state.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
