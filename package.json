@@ -12,7 +12,8 @@
     "test:proof": "node --test tests/payment-proof.test.mjs",
     "test:domain-routing": "node --test tests/domain-routing.test.mjs",
     "test:navigation": "node --test tests/dashboard-navigation.test.mjs",
-    "test:mengantar-state": "node --test tests/mengantar-shipment-state.test.mjs"
+    "test:mengantar-state": "node --test tests/mengantar-shipment-state.test.mjs",
+    "test:seller-tracking": "node --test tests/seller-order-tracking.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
