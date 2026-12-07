@@ -15,6 +15,8 @@ export async function POST(request:Request){
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pembayaran pesanan TROLIONLINE harus terverifikasi terlebih dahulu.'},{status:409});
   const {data:rows,error:rowsError}=await admin.from('order_shipments').select('id,warehouse_id,courier,mengantar_batch_id,request_state,resi').eq('order_id',orderId).eq('request_state','created_unpaid');
   if(rowsError||!rows?.length)return NextResponse.json({error:'Tidak ada pengiriman yang menunggu pembayaran saldo Mengantar.'},{status:409});
+  const {data:parentClaim,error:parentClaimError}=await admin.from('orders').update({mengantar_request_state:'submitting'}).eq('id',orderId).eq('mengantar_request_state','created_unpaid').select('id').maybeSingle();
+  if(parentClaimError||!parentClaim)return NextResponse.json({error:'Pembayaran pengiriman sedang diproses. Periksa kembali sebelum mencoba lagi.'},{status:409});
   const results:Array<{shipmentId:string;status:string;trackingNumber:string|null}>=[];
   for(const row of rows){
    if(!row.mengantar_batch_id||!row.courier){results.push({shipmentId:row.id,status:'missing_batch',trackingNumber:null});continue;}
