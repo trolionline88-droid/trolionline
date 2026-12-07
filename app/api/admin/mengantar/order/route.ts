@@ -13,8 +13,7 @@ function parseRates(data:unknown):Rate[]{
  return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true})).filter(x=>!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function POST(request:Request){
- let admin:ReturnType<typeof createAdminClient>|null=null;let claimedOrderId:string|null=null;
- try{
+  try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
   const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
   const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
@@ -25,8 +24,9 @@ export async function POST(request:Request){
   const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string}>:[];
   if(!selections.length)return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang.'},{status:400});
   if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string')||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
+  const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
-  admin=createAdminClient();
+  const admin=createAdminClient();
   const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
@@ -39,7 +39,7 @@ export async function POST(request:Request){
   const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,Array<{item:Item;product:typeof products[number]}>>();
   for(const item of items){const product=productMap.get(item.product_id);const warehouseId=item.warehouse_id||product?.warehouse_id;if(!product||!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const group=grouped.get(warehouseId)||[];group.push({item,product});grouped.set(warehouseId,group);}
   const warehouseIds=[...grouped.keys()];
-  if(selections.length!==warehouseIds.length||warehouseIds.some(id=>!selections.some(s=>s.warehouseId===id)))return NextResponse.json({error:'Pilih satu layanan kurir untuk setiap gudang yang ada dalam pesanan.'},{status:400});
+  if(validatedSelections.length!==warehouseIds.length||warehouseIds.some(id=>!validatedSelections.some(s=>s.warehouseId===id)))return NextResponse.json({error:'Pilih satu layanan kurir untuk setiap gudang yang ada dalam pesanan.'},{status:400});
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang tidak ditemukan.'},{status:409});
   const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
@@ -52,7 +52,7 @@ export async function POST(request:Request){
   const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
   const prepared=[];
   for(const warehouseId of warehouseIds){
-   const warehouse=warehouseMap.get(warehouseId);const group=grouped.get(warehouseId)!;const selection=selections.find(x=>x.warehouseId===warehouseId)!;
+   const warehouse=warehouseMap.get(warehouseId);const group=grouped.get(warehouseId)!;const selection=validatedSelections.find(x=>x.warehouseId===warehouseId)!;
    if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id||!warehouse.address||!warehouse.phone||!warehouse.pic_name)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau alamat pickup belum lengkap dan tersinkron.'},{status:409});
    let weightGrams=0;let quantity=0;let goodsValue=0;
    for(const {item,product} of group){const grams=Number(product.weight_gram||0);if(!Number.isSafeInteger(grams)||grams<=0)return NextResponse.json({error:'Berat produk '+(product.name||'')+' belum diisi dalam gram.'},{status:409});weightGrams+=grams*item.quantity;quantity+=item.quantity;goodsValue+=Number(item.line_total??(Number(item.unit_price||0)*item.quantity));}
@@ -68,14 +68,13 @@ export async function POST(request:Request){
   }
   const {data:claimed,error:claimError}=await admin.from('orders').update({mengantar_request_state:'submitting'}).eq('id',order.id).in('mengantar_request_state',['not_requested','failed']).select('id').maybeSingle();
   if(claimError||!claimed)return NextResponse.json({error:'Pesanan sedang diproses oleh permintaan pengiriman lain.'},{status:409});
-  claimedOrderId=order.id;
   const results:Array<{warehouse:string;status:string;trackingNumber:string|null}>=[];
   for(const group of prepared){
    const existing=existingMap.get(group.warehouseId);
    let shipmentId:string;
    if(existing){
     const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
-    if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);claimedOrderId=null;return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
+    if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
    }else{
     const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
     if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);claimedOrderId=null;return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
