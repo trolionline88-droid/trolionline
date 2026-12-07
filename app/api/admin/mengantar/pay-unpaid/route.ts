@@ -38,7 +38,9 @@ export async function POST(request:Request){
   if(allError||!all)return NextResponse.json({error:'Pembayaran berhasil diproses tetapi status pengiriman belum dapat dibaca. Jangan ulangi pembayaran.'},{status:500});
   const allPaid=all.length>0&&all.every(x=>x.request_state==='created'&&!!x.resi);
   const anySubmitting=all.some(x=>x.request_state==='submitting');
-  const parentState=allPaid?'created':anySubmitting?'submitting':'created_unpaid';
+  const anyFailed=all.some(x=>x.request_state==='failed');
+  // Keep partial failures retryable even after other warehouse batches are paid.
+  const parentState=anyFailed?'failed':allPaid?'created':anySubmitting?'submitting':'created_unpaid';
   const trackingNumbers=all.map(x=>x.resi).filter((x):x is string=>!!x);
   const couriers=[...new Set(all.map(x=>x.courier).filter(Boolean))];
   const services=[...new Set(all.map(x=>x.service).filter(Boolean))];
