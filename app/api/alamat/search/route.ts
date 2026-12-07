@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     if (!payload.success || !Array.isArray(payload.data)) {
       return NextResponse.json({ error: 'Data wilayah belum dapat dibaca dari Mengantar.' }, { status: 502 });
     }
-    const data = payload.data.slice(0, 50).filter((item) => item && typeof item._id === 'string').map((item) => ({
+    const data = payload.data.filter((item) => item && typeof item._id === 'string').map((item) => ({
       id: item._id,
       province: item.PROVINCE_NAME || '',
       city: item.CITY_NAME_SI || item.CITY_NAME || '',
