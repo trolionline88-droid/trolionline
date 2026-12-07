@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   try {
     // Reject oversized multipart requests before parsing the body into memory.
     const contentLength = request.headers.get('content-length');
-    if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
+    if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
       return NextResponse.json({ error: 'Ukuran permintaan bukti transfer terlalu besar.' }, { status: 413 });
     }
     const form = await request.formData();
