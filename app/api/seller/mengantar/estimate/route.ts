@@ -12,7 +12,7 @@ function parseRates(data:unknown):Rate[]{
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
  return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);return {courier:COURIERS.get(raw.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true};})
-  .filter(x=>!!x.courier&&Number.isFinite(x.price)&&x.price>0);
+  .filter(x=>!!x.courier&&!Boolean((rows.find(([key,v])=>String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key).toLowerCase()===x.courier.toLowerCase())?.[1] as Record<string,unknown>|undefined)?.unsupported)&&Number.isFinite(x.price)&&x.price>0);
 }
 async function getContext(orderId:string,userId:string){
  const admin=createAdminClient();
