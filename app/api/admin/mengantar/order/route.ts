@@ -5,7 +5,7 @@ import { createAdminClient } from '../../../../../lib/supabase/admin';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const allowedCouriers = new Set(['JNE', 'SiCepat', 'Sap', 'iDexpress', 'JT', 'Ninja', 'lion', 'anteraja']);
+const validCourierCode = (value: string) => /^[a-zA-Z][a-zA-Z0-9_-]{1,40}$/.test(value);
 
 export async function POST(request: Request) {
   try {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const pickupType = body.pickupType === 'scheduledPickup' ? 'scheduledPickup' : 'dropOff';
     const timeId = typeof body.timeId === 'string' ? body.timeId : '';
     const volume = ['volumeTruck', 'volumeMobil', 'volumeMotor'].includes(body.volume) ? body.volume : 'volumeMotor';
-    if (!/^[0-9a-f-]{36}$/i.test(orderId) || !allowedCouriers.has(courier)) {
+    if (!/^[0-9a-f-]{36}$/i.test(orderId) || !validCourierCode(courier)) {
       return NextResponse.json({ error: 'Pesanan atau kurir tidak valid.' }, { status: 400 });
     }
     if (pickupType === 'scheduledPickup' && !timeId) {
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Semua produk dalam satu pesanan harus berasal dari satu gudang yang sama. Pisahkan pesanan jika berasal dari gudang berbeda.' }, { status: 409 });
     }
     const { data: warehouse, error: warehouseError } = await admin.from('warehouses')
-      .select('id,name,address,phone,pic_name,mengantar_address_id,is_active')
+      .select('id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active')
       .eq('id', warehouseIds[0]).maybeSingle();
     if (warehouseError || !warehouse || !warehouse.is_active || !warehouse.mengantar_address_id) {
       return NextResponse.json({ error: 'Alamat gudang belum didaftarkan ke akun Mengantar. Daftarkan alamat pickup terlebih dahulu.' }, { status: 409 });
@@ -77,6 +77,19 @@ export async function POST(request: Request) {
       totalQuantity += qty;
     }
     const weightKg = Math.max(0.1, Math.ceil(totalWeightGrams / 100) / 10);
+    // Revalidate the selected courier against Mengantar's live route coverage before creating a real shipment.
+    const estimateUrl = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/order/estimate`);
+    estimateUrl.searchParams.set('origin_id', String((warehouse as Record<string, unknown>).address_region_id || ''));
+    estimateUrl.searchParams.set('destination_id', String(order.buyer_address_region_id || ''));
+    estimateUrl.searchParams.set('courier', 'all');
+    estimateUrl.searchParams.set('weight', String(Math.max(0.1, Math.ceil(items.reduce((sum, item) => sum + Number(productMap.get(String(item.product_id))?.weight_gram || 0) * Number(item.quantity), 0) / 100) / 10)));
+    const estimateResponse = await fetch(estimateUrl, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const estimatePayload = await estimateResponse.json() as { success?: boolean; data?: Record<string, { unsupported?: boolean; price?: number }> };
+    const selectedRate = estimatePayload.data?.[courier];
+    if (!estimateResponse.ok || !estimatePayload.success || !selectedRate || selectedRate.unsupported === true || !(Number(selectedRate.price) > 0)) {
+      return NextResponse.json({ error: 'Kurir tersebut tidak tersedia untuk rute gudang ke alamat pembeli. Perbarui estimasi dan pilih kurir lain.' }, { status: 409 });
+    }
+
     const phone = String(order.buyer_phone || '').replace(/[^0-9]/g, '');
     if (phone.length < 10 || phone.length > 15 || !order.buyer_name || !order.buyer_address || !order.buyer_address_region_id) {
       return NextResponse.json({ error: 'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.' }, { status: 409 });
