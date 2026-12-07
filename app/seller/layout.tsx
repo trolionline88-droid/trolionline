@@ -1,11 +1,13 @@
 import type {ReactNode} from 'react';
+import {redirect} from 'next/navigation';
 import DashboardShell from '../../components/dashboard-shell';
 import {createClient} from '../../lib/supabase/server';
 
 export default async function SellerLayout({children}:{children:ReactNode}){
  const db=await createClient();
  const {data:{user}}=await db.auth.getUser();
- let storeHref:string|null=null;
- if(user){const {data}=await db.from('profiles').select('store_slug').eq('id',user.id).maybeSingle();if(data?.store_slug)storeHref='/toko/'+data.store_slug;}
+ if(!user)redirect('/masuk');
+ const {data}=await db.from('profiles').select('store_slug').eq('id',user.id).maybeSingle();
+ const storeHref=data?.store_slug?'/toko/'+data.store_slug:null;
  return <DashboardShell role="seller" storeHref={storeHref}>{children}</DashboardShell>;
 }
