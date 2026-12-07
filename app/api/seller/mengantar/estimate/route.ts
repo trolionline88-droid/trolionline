@@ -76,7 +76,7 @@ export async function POST(request:Request){
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk belum lengkap.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
    const rates=await estimate(warehouse.address_region_id!,ctx.order.buyer_address_region_id!,kg,apiKey);
-   const rate=rates.find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase());
+   const rate=rates.find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&x.serviceCode.toLowerCase()===(selection.serviceCode||'').toLowerCase());
    if(!rate)return NextResponse.json({error:'Pilihan kurir '+selection.courier+' sudah tidak tersedia. Muat ulang tarif.'},{status:409});
    rows.push({order_id:orderId,warehouse_id:warehouseId,courier:rate.courier,service:rate.serviceCode||rate.service,shipping_cost:rate.price,weight_gram:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),request_state:'not_requested',updated_at:new Date().toISOString()});
   }
