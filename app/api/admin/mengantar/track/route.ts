@@ -25,6 +25,7 @@ export async function GET(request:Request){
    const entries=Array.isArray(record.history)?record.history:[];
    for(const entry of entries){const item=entry as Record<string,unknown>;history.push({date:typeof item.date==='string'?item.date:'',description:(warehouseName?warehouseName+': ':'')+(typeof item.desc==='string'?item.desc:'Status diperbarui')});}
   }
-  return NextResponse.json({trackingNumbers:records.map(x=>x.resi).filter(Boolean),courier:order.courier,history},{headers:{'Cache-Control':'no-store'}});
+  history.sort((a,b)=>b.date.localeCompare(a.date));
+  return NextResponse.json({trackingNumbers:records.map(x=>x.resi).filter(Boolean),courier:order.courier,history},{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){console.error('Mengantar tracking lookup error',error);return NextResponse.json({error:'Layanan pelacakan Mengantar sedang bermasalah.'},{status:502});}
 }
