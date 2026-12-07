@@ -45,8 +45,18 @@ export async function GET(request: Request) {
     if (!payload.success || !Array.isArray(payload.data)) {
       return NextResponse.json({ error: 'Data wilayah belum dapat dibaca dari Mengantar.' }, { status: 502 });
     }
-    const data = payload.data.filter((item) => item && typeof item._id === 'string').map((item) => ({
-      id: item._id,
+    const seenRegionIds = new Set<string>();
+    const data = payload.data
+      .filter((item) => item && typeof item._id === 'string' && item._id.trim().length > 0)
+      .filter((item) => {
+        const id = item._id.trim();
+        if (seenRegionIds.has(id)) return false;
+        seenRegionIds.add(id);
+        return true;
+      })
+      .slice(0, 100)
+      .map((item) => ({
+      id: item._id.trim(),
       province: item.PROVINCE_NAME || '',
       city: item.CITY_NAME_SI || item.CITY_NAME || '',
       cityRaw: item.CITY_NAME || '',
