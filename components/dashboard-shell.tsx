@@ -6,12 +6,12 @@ type Item={label:string;href?:string;hint?:string};type Group={title:string;item
 export default function DashboardShell({role,children,storeHref}:{role:'seller'|'admin';children:ReactNode;storeHref?:string|null}){
  const pathname=usePathname();const [open,setOpen]=useState(false);
  const sellerGroups:Group[]=[
- {title:'MENU UMUM',items:[{label:'Dashboard',href:'/seller'},{label:'Info Akun',href:'/seller/info-akun'}]},
+ {title:'MENU UMUM',items:[{label:'Dashboard',href:'/seller'},{label:'Notifikasi',href:'/seller/notifikasi'},{label:'Info Akun',href:'/seller/info-akun'}]},
  {title:'MENU TROLIONLINE',items:[{label:'Lihat Toko Saya',href:storeHref||undefined,hint:storeHref?'':'Lengkapi alamat toko terlebih dahulu'},{label:'Produk Saya',href:'/seller/produk'},{label:'Promo dan Diskon',href:'/seller/promo'},{label:'Pesanan',href:'/seller/pesanan'},{label:'Gudang',href:'/seller/gudang'},{label:'Banner & Info',href:'/seller/banner'}]},
  {title:'MENU MULTIDROPSHIP',items:[{label:'Dashboard',href:'/seller/multidropship'},{label:'Katalog Dropship',href:'/seller/katalog-dropship'},{label:'Produk Dropship Saya',href:'/seller/katalog-dropship'},{label:'Supplier/Gudang',href:'/seller/supplier-dropship'},{label:'Pesanan Saya',href:'/seller/pesanan-dropship'}]},
  {title:'PENGATURAN',items:[{label:'Domain, Pixel & Media Sosial',href:'/seller/pengaturan'}]}];
  const adminGroups:Group[]=[
- {title:'MENU TROLIONLINE',items:[{label:'Dashboard',href:'/admin'},{label:'Kelola Member',href:'/admin/keanggotaan'},{label:'Pengiriman',href:'/admin/pengiriman'},{label:'Penarikan Saldo',href:'/admin/withdrawals'}]},
+ {title:'MENU TROLIONLINE',items:[{label:'Dashboard',href:'/admin'},{label:'Notifikasi',href:'/admin/notifikasi'},{label:'Aktivitas Admin',href:'/admin/aktivitas'},{label:'Kelola Member',href:'/admin/keanggotaan'},{label:'Pengiriman',href:'/admin/pengiriman'},{label:'Penarikan Saldo',href:'/admin/withdrawals'}]},
  {title:'MENU MULTIDROPSHIP',items:[{label:'Dashboard',href:'/admin/multidropship'},{label:'Produk',href:'/admin/produk-dropship'},{label:'Supplier/Gudang',href:'/admin/supplier-dropship'},{label:'Pesanan Dropship',href:'/admin/pesanan-dropship'}]},
  {title:'PENGATURAN',items:[{label:'Platform',href:'/admin/pengaturan'}]}];
  const groups=role==='seller'?sellerGroups:adminGroups;const base=role==='seller'?'/seller':'/admin';
