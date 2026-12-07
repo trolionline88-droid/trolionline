@@ -59,7 +59,7 @@ export default function WarehousesPage(){
     if(rows.length<=1){setError('Setiap toko wajib memiliki minimal satu gudang. Tambahkan gudang lain sebelum menghapus yang ini.');return;}
     if(!window.confirm('Hapus gudang ini?'))return;
     const {error}=await createClient().from('warehouses').delete().eq('id',id).eq('owner_id',userId);
-    if(error){setError(error.message.includes('at least one warehouse')?'Setiap toko wajib memiliki minimal satu gudang.':'Gudang belum dapat dihapus.');return;}
+    if(error){setError(error.message.includes('at least one warehouse')?'Setiap toko wajib memiliki minimal satu gudang.':error.code==='23503'?'Gudang masih digunakan oleh produk atau pengiriman. Pindahkan produk ke gudang lain sebelum menghapusnya.':'Gudang belum dapat dihapus.');return;}
     setRows(old=>old.filter(x=>x.id!==id));setMessage('Gudang berhasil dihapus.');
   }
   const active=membershipStatus==='active'&&!!expiresAt&&new Date(expiresAt)>new Date();
