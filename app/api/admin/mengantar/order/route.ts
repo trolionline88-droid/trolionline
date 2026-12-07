@@ -8,7 +8,6 @@ export const dynamic = 'force-dynamic';
 const allowedCouriers = new Set(['JNE', 'SiCepat', 'Sap', 'iDexpress', 'JT', 'Ninja', 'lion', 'anteraja']);
 
 export async function POST(request: Request) {
-  let claimedOrderId = '';
   try {
     const session = await createClient();
     const { data: { user } } = await session.auth.getUser();
@@ -93,7 +92,6 @@ export async function POST(request: Request) {
       .eq('id', order.id).in('mengantar_request_state', ['not_requested', 'failed'])
       .select('id').maybeSingle();
     if (claimError || !claim) return NextResponse.json({ error: 'Pesanan sedang diproses oleh permintaan pengiriman lain.' }, { status: 409 });
-    claimedOrderId = order.id;
 
     const endpoint = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/order`);
     const providerOrder = {
@@ -123,7 +121,6 @@ export async function POST(request: Request) {
     const first = Array.isArray(result.data) ? result.data[0] : undefined;
     if (!response.ok || !result.success || !first) {
       await admin.from('orders').update({ mengantar_request_state: 'failed' }).eq('id', order.id).eq('mengantar_request_state', 'submitting');
-      claimedOrderId = '';
       return NextResponse.json({ error: result.message || 'Mengantar belum berhasil membuat pengiriman.' }, { status: 502 });
     }
 
@@ -144,8 +141,7 @@ export async function POST(request: Request) {
     }).eq('id', order.id);
     if (saveError) {
       console.error('Mengantar order created but local order update failed', { orderId: order.id, providerOrderId });
-      claimedOrderId = '';
-      return NextResponse.json({ error: 'Pengiriman sudah dibuat di Mengantar, tetapi pencatatan lokal gagal. Jangan buat ulang; hubungi Super Admin untuk rekonsiliasi.' }, { status: 500 });
+        return NextResponse.json({ error: 'Pengiriman sudah dibuat di Mengantar, tetapi pencatatan lokal gagal. Jangan buat ulang; hubungi Super Admin untuk rekonsiliasi.' }, { status: 500 });
     }
     claimedOrderId = '';
     return NextResponse.json({
