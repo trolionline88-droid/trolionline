@@ -5,13 +5,16 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type OrderItem={product_id?:string;quantity?:number;warehouse_id?:string|null;name?:string};
 type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean};
+const ALLOWED_COURIERS=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
 function parseRates(payload:unknown):Rate[]{
  const root=payload as {data?:unknown};const data=root?.data;
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- const allowed=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
- return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);return {courier:allowed.get(raw.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true};}).filter(x=>!!x.courier&&!x.unsupported&&!x.unsupportedCod&&Number.isFinite(x.price)&&x.price>0);
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);return {courier:ALLOWED_COURIERS.get(raw.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true};})
+ // This platform currently creates NON-COD shipments (buyers transfer to the seller).
+ // unsupported_cod only disables COD; it must not hide a courier that accepts NON-COD.
+ .filter(x=>!!x.courier&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function GET(request:Request){
  try{
@@ -28,14 +31,12 @@ export async function GET(request:Request){
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
   const {data:products,error:productError}=await admin.from('products').select('id,owner_id,weight_gram,warehouse_id,name').eq('owner_id',order.store_id).in('id',productIds);
   if(productError||!products||products.length!==productIds.length)return NextResponse.json({error:'Data produk atau berat barang belum lengkap.'},{status:409});
-  const productMap=new Map(products.map(x=>[x.id,x]));
-  const grouped=new Map<string,OrderItem[]>();
+  const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,OrderItem[]>();
   for(const item of items){const product=productMap.get(String(item.product_id));const warehouseId=item.warehouse_id||product?.warehouse_id;if(!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
   const warehouseIds=[...grouped.keys()];
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
-  const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
-  const groups=[];
+  const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));const groups=[];
   for(const [warehouseId,groupItems] of grouped){
    const warehouse=warehouseMap.get(warehouseId);
    if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id)return NextResponse.json({error:'Gudang '+(warehouse?.name||warehouseId)+' belum aktif atau alamat pickup belum disinkronkan ke Mengantar.'},{status:409});
