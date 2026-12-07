@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const orderId = typeof body.orderId === 'string' ? body.orderId : '';
     const courier = typeof body.courier === 'string' ? body.courier : '';
+    const requestedServiceCode = typeof body.serviceCode === 'string' ? body.serviceCode : '';
     const pickupType = body.pickupType === 'scheduledPickup' ? 'scheduledPickup' : 'dropOff';
     const timeId = typeof body.timeId === 'string' ? body.timeId : '';
     const volume = ['volumeTruck', 'volumeMobil', 'volumeMotor'].includes(body.volume) ? body.volume : 'volumeMotor';
@@ -84,10 +85,29 @@ export async function POST(request: Request) {
     estimateUrl.searchParams.set('courier', 'all');
     estimateUrl.searchParams.set('weight', String(Math.max(0.1, Math.ceil(items.reduce((sum, item) => sum + Number(productMap.get(String(item.product_id))?.weight_gram || 0) * Number(item.quantity), 0) / 100) / 10)));
     const estimateResponse = await fetch(estimateUrl, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
-    const estimatePayload = await estimateResponse.json() as { success?: boolean; data?: Record<string, { unsupported?: boolean; price?: number }> };
-    const selectedRate = estimatePayload.data?.[courier];
-    if (!estimateResponse.ok || !estimatePayload.success || !selectedRate || selectedRate.unsupported === true || !(Number(selectedRate.price) > 0)) {
-      return NextResponse.json({ error: 'Kurir tersebut tidak tersedia untuk rute gudang ke alamat pembeli. Perbarui estimasi dan pilih kurir lain.' }, { status: 409 });
+    const estimatePayload = await estimateResponse.json() as {
+      success?: boolean;
+      data?: unknown;
+    };
+    const estimateData = estimatePayload.data;
+    const rateRows: Array<{ key: string; value: Record<string, unknown> }> = Array.isArray(estimateData)
+      ? estimateData.filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+          .map((entry, index) => ({ key: String(index), value: entry }))
+      : estimateData && typeof estimateData === 'object'
+        ? Object.entries(estimateData as Record<string, unknown>)
+            .filter((entry): entry is [string, Record<string, unknown>] => Boolean(entry[1]) && typeof entry[1] === 'object')
+            .map(([key, value]) => ({ key, value }))
+        : [];
+    const selectedRate = rateRows.find(({ key, value }) => {
+      const returnedCourier = String(value.courier || value.courier_code || value.code || value.COURIER_CODE || key);
+      const returnedService = String(value.SERVICE_CODE || value.service_code || '');
+      return returnedCourier.toLowerCase() === courier.toLowerCase() &&
+        (!requestedServiceCode || returnedService.toLowerCase() === requestedServiceCode.toLowerCase());
+    })?.value;
+    const livePrice = Number(selectedRate?.estimatedSpecialPrice ?? selectedRate?.estimatedPrice ?? selectedRate?.price ?? 0);
+    if (!estimateResponse.ok || !estimatePayload.success || !selectedRate ||
+        selectedRate.unsupported === true || !Number.isFinite(livePrice) || livePrice <= 0) {
+      return NextResponse.json({ error: 'Kurir atau layanan tersebut tidak tersedia untuk rute gudang ke alamat pembeli. Perbarui estimasi dan pilih layanan lain.' }, { status: 409 });
     }
 
     const phone = String(order.buyer_phone || '').replace(/[^0-9]/g, '');
