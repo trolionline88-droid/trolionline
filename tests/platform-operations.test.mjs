@@ -89,3 +89,9 @@ test('Mengantar estimates and shipment creation only load warehouses owned by th
   assert.match(estimate, /warehouses\.length!==warehouseIds\.length/);
   assert.match(create, /warehouses\.length!==warehouseIds\.length/);
 });
+
+test('Mengantar estimate excludes COD-incompatible and unsupported rates before Admin selection', () => {
+  const estimate = read('app/api/admin/mengantar/estimate/route.ts');
+  assert.match(estimate, /unsupportedCod:v\.unsupported_cod===true/);
+  assert.match(estimate, /!x\.unsupportedCod/);
+});
