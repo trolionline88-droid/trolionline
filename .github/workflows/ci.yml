@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:mengantar-state
       - run: npm run test:seller-tracking
       - run: npm run test:mengantar-couriers
+      - run: npm run test:warehouse-safety
       - run: npm run typecheck
       - run: npm run build
       - name: Install browser engines for responsive checks
