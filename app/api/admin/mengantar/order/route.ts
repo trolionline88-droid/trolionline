@@ -6,12 +6,12 @@ export const dynamic='force-dynamic';
 const SUPPORTED_COURIERS=new Set(['jne','sicepat','sap','idexpress','jt','ninja','lion','anteraja']);
 const validCourierCode=(value:string)=>SUPPORTED_COURIERS.has(value.toLowerCase());
 type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
-type Rate={courier:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean};
+type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean};
 function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true}))
+ return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true}))
   // unsupported_cod is only a COD restriction. TROLIONLINE submits NON-COD orders.
   .filter(x=>SUPPORTED_COURIERS.has(x.courier.toLowerCase())&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
