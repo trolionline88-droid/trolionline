@@ -17,7 +17,7 @@ export async function POST(request:Request){
   const {data:store}=await admin.from('profiles').select('id,store_name,seller_status,membership_status,membership_expires_at').eq('store_slug',slug).maybeSingle();
   if(!store||store.seller_status!=='active'||store.membership_status!=='active'||!store.membership_expires_at||new Date(store.membership_expires_at)<=new Date())return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
   const ids=requested.map(x=>x.productId);
-  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers').eq('owner_id',store.id).in('id',ids);
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers,weight_gram,warehouse_id').eq('owner_id',store.id).in('id',ids);
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
