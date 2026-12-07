@@ -32,7 +32,7 @@ export default function DashboardShell({role,children,storeHref}:{role:'seller'|
   {title:'PENGATURAN',items:[{label:'Domain, Pixel & Media Sosial',href:'/seller/pengaturan'}]}
  ];
  const adminGroups:Group[]=[
-  {title:'MENU TROLIONLINE',items:[{label:'Dashboard',href:'/admin'},{label:'Notifikasi',href:'/admin/notifikasi'},{label:'Aktivitas Admin',href:'/admin/aktivitas'},{label:'Kelola Member',href:'/admin/keanggotaan'},{label:'Pengiriman',href:'/admin/pengiriman'},{label:'Penarikan Saldo',href:'/admin/withdrawals'}]},
+  {title:'MENU TROLIONLINE',items:[{label:'Dashboard',href:'/admin'},{label:'Notifikasi',href:'/admin/notifikasi'},{label:'Aktivitas Admin',href:'/admin/aktivitas'},{label:'Kelola Member',href:'/admin/keanggotaan'},{label:'Pengiriman',href:'/admin/pengiriman'},{label:'Status Integrasi',href:'/admin/status-integrasi'},{label:'Penarikan Saldo',href:'/admin/withdrawals'}]},
   {title:'MENU MULTIDROPSHIP',items:[{label:'Dashboard',href:'/admin/multidropship'},{label:'Produk',href:'/admin/produk-dropship'},{label:'Supplier/Gudang',href:'/admin/supplier-dropship'},{label:'Pesanan Dropship',href:'/admin/pesanan-dropship'}]},
   {title:'PENGATURAN',items:[{label:'Platform',href:'/admin/pengaturan'}]}
  ];
