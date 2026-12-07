@@ -14,7 +14,10 @@ type Product = {
   is_active: boolean;
   sku: string | null;
   image_urls: string[] | null;
+  weight_gram: number | null;
+  warehouse_id: string | null;
 };
+type Warehouse = { id: string; name: string; is_active: boolean };
 
 const money = (n: number) => new Intl.NumberFormat('id-ID', {
   style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
@@ -26,6 +29,9 @@ const validPhoto = (file: File) =>
 
 export default function ProductsPage() {
   const [rows, setRows] = useState<Product[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [weightGram, setWeightGram] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
   const [name, setName] = useState('');
@@ -44,7 +50,7 @@ export default function ProductsPage() {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
     const { data, error } = await db.from('products')
-      .select('id,name,description,category,price,stock,is_active,sku,image_urls')
+      .select('id,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,warehouse_id')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -69,6 +75,8 @@ export default function ProductsPage() {
     setCategory(product.category || '');
     setPrice(String(product.price));
     setStock(String(product.stock ?? 0));
+    setWeightGram(String(product.weight_gram ?? ''));
+    setWarehouseId(product.warehouse_id || '');
     setPhoto(null);
     setError('');
     setNotice('');
@@ -82,6 +90,8 @@ export default function ProductsPage() {
     setCategory('');
     setPrice('');
     setStock('');
+    setWeightGram('');
+    setWarehouseId('');
     setPhoto(null);
   }
 
@@ -91,7 +101,8 @@ export default function ProductsPage() {
     const parsedStock = Number(stock);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        !Number.isSafeInteger(parsedStock) || parsedStock < 0) {
+        !Number.isSafeInteger(parsedStock) || parsedStock < 0 ||
+        !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId) {
       setError('Nama, harga, atau stok belum valid.');
       return;
     }
@@ -134,6 +145,8 @@ export default function ProductsPage() {
       price: parsedPrice,
       stock: parsedStock,
       image_urls: imageUrls,
+      weight_gram: Number(weightGram),
+      warehouse_id: warehouseId,
     };
 
     const result = editing
@@ -248,7 +261,7 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Harga jual (Rp)
                 <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Stok
+              <label className="block text-sm font-bold">Berat per produk (gram)\n                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />\n                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>\n              </label>\n              <label className="block text-sm font-bold">Gudang pengiriman\n                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">\n                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}\n                </select>\n                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>\n              </label>\n              <label className="block text-sm font-bold">Stok
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">
