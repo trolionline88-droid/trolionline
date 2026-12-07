@@ -21,6 +21,11 @@ export async function POST(request:Request){
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
+  const warehouseIds=Array.from(new Set((products||[]).map(p=>p.warehouse_id).filter((id):id is string=>typeof id==='string'&&id.length>0)));
+  const {data:warehouseRows,error:warehouseError}=await admin.from('warehouses').select('id,is_active').eq('owner_id',store.id).in('id',warehouseIds);
+  if(warehouseError){console.error('checkout warehouse lookup failed',warehouseError.message);return NextResponse.json({error:'Gudang asal produk belum dapat diperiksa.'},{status:500});}
+  const activeWarehouseIds=new Set((warehouseRows||[]).filter(w=>w.is_active===true).map(w=>w.id));
+  if((products||[]).some(p=>!p.warehouse_id||!activeWarehouseIds.has(p.warehouse_id)))return NextResponse.json({error:'Salah satu produk berasal dari gudang yang belum aktif. Penjual perlu mengaktifkan gudang atau memindahkan produk terlebih dahulu.'},{status:409});
   let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
   const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids);
   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
