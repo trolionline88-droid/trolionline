@@ -74,7 +74,7 @@ test('multi-warehouse rate estimates require Admin, verified payment and active 
 
 test('private order payment details are never cached by browsers or shared proxies', () => {
   const route = read('app/api/account/order-payment-info/route.ts');
-  assert.match(route, /Cache-Control: 'private, no-store'/);
+  assert.match(route, /'Cache-Control': 'private, no-store'/);
   assert.match(route, /Vary: 'Cookie'/);
   assert.match(route, /order\.buyer_id !== user\.id/);
   assert.match(route, /canSubmitOrderPaymentProof\(order\)/);
