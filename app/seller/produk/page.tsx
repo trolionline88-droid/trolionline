@@ -49,6 +49,13 @@ export default function ProductsPage() {
     const db = createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
+    const { data: warehouseRows, error: warehouseError } = await db.from('warehouses')
+      .select('id,name,is_active')
+      .eq('owner_id', user.id)
+      .eq('is_active', true)
+      .order('name');
+    if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
+    else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
       .select('id,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,warehouse_id')
       .eq('owner_id', user.id)
