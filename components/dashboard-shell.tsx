@@ -70,7 +70,7 @@ export default function DashboardShell({
       { label: 'Dashboard', href: '/seller/multidropship' },
       { label: 'Katalog Dropship', href: '/seller/katalog-dropship' },
       { label: 'Produk Dropship Saya', href: '/seller/produk-dropship' },
-      { label: 'Supplier/Gudang', href: '/seller/supplier-dropship' },
+      { label: 'Gudang Mitra', href: '/seller/supplier-dropship' },
       { label: 'Pesanan Saya', href: '/seller/pesanan-dropship' },
     ] },
     { title: 'PENGATURAN', items: [
