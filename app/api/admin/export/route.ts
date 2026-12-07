@@ -21,7 +21,7 @@ const datasets:Record<string,{table:string;label:string;date:string}> = {
  products:{table:'products',label:'produk-toko-stok-penjualan',date:'created_at'}
 };
 const forbidden=new Set(['password','password_hash','token_hash','access_token','refresh_token','api_key','secret','service_role_key','raw_user_meta_data','raw_app_meta_data']);
-function csvCell(value:unknown){let text= value===null||value===undefined?'':typeof value==='object'?JSON.stringify(value):String(value);if(/^[\s]*[=+@\-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
+function csvCell(value:unknown){if(typeof value==='number'||typeof value==='boolean')return String(value);let text=value===null||value===undefined?'':typeof value==='object'?JSON.stringify(value):String(value);if(/^[\\s]*[=+@\\-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
 export async function GET(request:Request){
  const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
  const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
