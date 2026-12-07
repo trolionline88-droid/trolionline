@@ -30,6 +30,7 @@ jobs:
       - run: npm run test:mengantar-couriers
       - run: npm run test:warehouse-safety
       - run: npm run test:security-grants
+      - run: npm run test:tenant-isolation
       - run: npm run typecheck
       - run: npm run build
       - name: Install browser engines for responsive checks
