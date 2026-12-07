@@ -20,6 +20,8 @@ type Product = {
   weight_gram: number | null;
   volume_p: string | null;
   warehouse_id: string | null;
+  digital_link?: string | null;
+  digital_file_type?: string | null;
 };
 type Warehouse = { id: string; name: string; is_active: boolean };
 
@@ -46,7 +48,8 @@ export default function ProductsPage() {
   const [stock, setStock] = useState('');
   const [soldCount, setSoldCount] = useState('0');
   const [category, setCategory] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [digitalLink, setDigitalLink] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -64,7 +67,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,type,modal_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id')
+      .select('id,type,modal_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -93,7 +96,8 @@ export default function ProductsPage() {
     setWeightGram(String(product.weight_gram ?? ''));
     setVolume(product.volume_p || '');
     setWarehouseId(product.warehouse_id || '');
-    setPhoto(null);
+    setDigitalLink(product.digital_link || '');
+    setPhotos([]);
     setError('');
     setNotice('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -112,7 +116,8 @@ export default function ProductsPage() {
     setWeightGram('');
     setVolume('');
     setWarehouseId('');
-    setPhoto(null);
+    setDigitalLink('');
+    setPhotos([]);
   }
 
   async function save(e: FormEvent) {
@@ -123,13 +128,18 @@ export default function ProductsPage() {
     const parsedSoldCount = Number(soldCount);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        !Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
-        !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId) {
+        !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
+        (productType === 'fisik' && (!Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId)) ||
+        (productType === 'digital' && !/^https?:\/\//i.test(digitalLink.trim()))) {
       setError('Nama, harga, atau stok belum valid.');
       return;
     }
-    if (photo && !validPhoto(photo)) {
-      setError('Gunakan gambar JPG, PNG, atau WEBP maksimal 5 MB.');
+    if (photos.some(file => !validPhoto(file))) {
+      setError('Setiap foto harus JPG, PNG, atau WEBP maksimal 5 MB.');
+      return;
+    }
+    if ((editing?.image_urls?.length || 0) + photos.length > 5) {
+      setError('Maksimal 5 foto untuk setiap produk. Hapus atau ganti foto lama terlebih dahulu.');
       return;
     }
 
@@ -145,19 +155,19 @@ export default function ProductsPage() {
     }
 
     let imageUrls = editing?.image_urls || [];
-    let uploadedPath = '';
-    if (photo) {
-      uploadedPath = user.id + '/' + crypto.randomUUID() + '-' +
-        photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const { error: uploadError } = await db.storage.from('products')
-        .upload(uploadedPath, photo, { contentType: photo.type, upsert: false });
+    const uploadedPaths: string[] = [];
+    for (const photo of photos) {
+      const path = user.id + '/' + crypto.randomUUID() + '-' + photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const { error: uploadError } = await db.storage.from('products').upload(path, photo, { contentType: photo.type, upsert: false });
       if (uploadError) {
-        setError('Foto produk belum berhasil diunggah.');
+        if (uploadedPaths.length) await db.storage.from('products').remove(uploadedPaths);
+        setError('Salah satu foto produk belum berhasil diunggah.');
         setBusy(false);
         return;
       }
-      const { data: publicData } = db.storage.from('products').getPublicUrl(uploadedPath);
-      imageUrls = [publicData.publicUrl];
+      uploadedPaths.push(path);
+      const { data: publicData } = db.storage.from('products').getPublicUrl(path);
+      imageUrls = [...imageUrls, publicData.publicUrl];
     }
 
     const values = {
@@ -167,14 +177,16 @@ export default function ProductsPage() {
       description: description.trim() || null,
       category: category.trim() || null,
       price: parsedPrice,
-      stock: parsedStock,
+      stock: productType === 'fisik' ? parsedStock : 0,
       sold_count: parsedSoldCount,
       image_urls: imageUrls,
-      weight_gram: Number(weightGram),
-      volume_p: volume.trim() || null,
+      weight_gram: productType === 'fisik' ? Number(weightGram) : null,
+      volume_p: productType === 'fisik' ? (volume.trim() || null) : null,
       volume_l: null,
       volume_t: null,
-      warehouse_id: warehouseId,
+      warehouse_id: productType === 'fisik' ? warehouseId : null,
+      digital_link: productType === 'digital' ? digitalLink.trim() : null,
+      digital_file_type: productType === 'digital' ? 'link' : null,
     };
 
     const result = editing
@@ -187,7 +199,7 @@ export default function ProductsPage() {
         });
 
     if (result.error) {
-      if (uploadedPath) await db.storage.from('products').remove([uploadedPath]);
+      if (uploadedPaths.length) await db.storage.from('products').remove(uploadedPaths);
       setError(result.error.code === '23503'
         ? 'Gudang pengiriman harus merupakan gudang milik toko Anda. Pilih gudang yang sesuai lalu coba lagi.'
         : 'Produk belum tersimpan. Periksa kembali data dan izin toko.');
@@ -267,7 +279,7 @@ export default function ProductsPage() {
         <p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p>
         <h1 className="mt-2 text-3xl font-black">Kelola Produk</h1>
         <p className="mt-2 text-slate-600">Atur informasi, foto, harga, stok, variasi, dan tampilan produk di tokomu.</p>
-        <div className="mt-4 flex flex-wrap gap-2"><Link href="/seller/kategori" className="rounded-xl border bg-white px-4 py-2 text-sm font-bold">Kelola Kategori</Link></div>
+        <div className="mt-4 inline-flex rounded-xl border bg-white p-1"><button type="button" onClick={()=>setProductType('fisik')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='fisik'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Fisik</button><button type="button" onClick={()=>setProductType('digital')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='digital'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Digital</button></div>
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -281,9 +293,6 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Kategori produk
                 <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Tulis kategori secara manual" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Jenis produk
-                <select value={productType} onChange={e=>setProductType(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="fisik">Produk fisik</option><option value="digital">Produk digital</option></select>
-              </label>
               <label className="block text-sm font-bold">Harga modal / biaya produk (Rp)
                 <input type="number" min="0" step="1" value={modalPrice} onChange={e=>setModalPrice(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/>
               </label>
@@ -293,33 +302,25 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Margin keuntungan (otomatis)
                 <input readOnly value={Number(price)>0 ? (((Number(price)-Number(modalPrice||0))/Number(price))*100).toFixed(1)+'%' : '0.0%'} className="mt-1 w-full rounded-xl border bg-slate-50 px-3 py-3 font-normal text-slate-700" />
               </label>
-              <label className="block text-sm font-bold">Stok tersedia
+              {productType === 'fisik' && <label className="block text-sm font-bold">Stok tersedia
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-              </label>
+              </label>}
               <label className="block text-sm font-bold">Jumlah terjual
                 <input type="number" min="0" step="1" value={soldCount} onChange={e=>setSoldCount(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Berat produk (gram)
-                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>
-              </label>
-              <label className="block text-sm font-bold">Volume produk (cm³)
-                <input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-              </label>
-              <label className="block text-sm font-bold sm:col-span-2">Gudang pengiriman
-                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">
-                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
-                </select>
-                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>
-              </label>
+              {productType === 'fisik' ? <>
+                <label className="block text-sm font-bold">Berat produk (gram)<input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Digunakan untuk menghitung ongkos kirim.</span></label>
+                <label className="block text-sm font-bold">Volume produk (cm³)<input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
+                <label className="block text-sm font-bold sm:col-span-2">Gudang pengiriman<select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+              </> : <label className="block text-sm font-bold sm:col-span-2">Link akses produk digital<input required type="url" value={digitalLink} onChange={e=>setDigitalLink(e.target.value)} placeholder="https://tautan-akses-produk.com" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Masukkan tautan untuk mengakses atau mengunduh produk setelah pembelian.</span></label>}
               <label className="block text-sm font-bold sm:col-span-2">Deskripsi produk
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <div className="sm:col-span-2">
-                {editing?.image_urls?.[0] && !photo && <img src={editing.image_urls[0]} alt="Foto produk saat ini" className="mb-2 h-24 w-24 rounded-xl object-cover" />}
-                <label className="block text-sm font-bold">Foto produk
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-sm font-normal" />
-                  <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</span>
+                <div className="mb-2 flex flex-wrap gap-2">{(editing?.image_urls||[]).map((url,i)=><img key={url+i} src={url} alt={'Foto produk '+(i+1)} className="h-16 w-16 rounded-xl object-cover"/> )}</div>
+                <label className="block text-sm font-bold">Foto produk (maksimal 5)
+                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setPhotos(Array.from(e.target.files||[]))} className="mt-1 block w-full text-sm font-normal" />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Pilih hingga 5 foto JPG, PNG, atau WEBP. Maksimal 5 MB per foto. Foto baru ditambahkan ke foto yang sudah ada.</span>
                 </label>
               </div>
               <div className="sm:col-span-2 flex flex-wrap gap-2">
@@ -340,11 +341,11 @@ export default function ProductsPage() {
                 {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-12 w-12 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{product.name}</p>
-                  <p className="text-sm text-slate-500">{money(product.price)} · Modal {money(Number(product.modal_price||0))} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · Volume {product.volume_p||'—'} cm³</p>
+                  <p className="text-sm text-slate-500">{money(product.price)} · Modal {money(Number(product.modal_price||0))} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · {product.type==='digital'?'Produk digital':'Volume '+(product.volume_p||'—')+' cm³'}</p>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
-                  <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-2 text-center text-sm font-bold">Variasi</Link>
+                  {product.type==='fisik' && <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-2 text-center text-sm font-bold">Variasi</Link>}
                   <button disabled={busy} onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-50">
                     {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
                   </button>
