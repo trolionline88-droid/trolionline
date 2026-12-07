@@ -41,6 +41,8 @@ export default function WarehousesPage(){
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!userId)return;
     if(!region){setError('Pilih wilayah gudang dari hasil pencarian agar provinsi, kota, kecamatan, kelurahan, dan kode pos tersimpan dengan benar.');return;}
+    if(!draft.address.trim()||!draft.phone.trim()||!draft.pic_name.trim()){setError('Lengkapi alamat jalan, nomor telepon, dan nama penanggung jawab gudang.');return;}
+    if(draft.phone.replace(/\\D/g,'').length<8){setError('Nomor telepon gudang minimal 8 angka.');return;}
     if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
@@ -79,11 +81,11 @@ export default function WarehousesPage(){
           <div className="mt-3 space-y-3">
             <label className="block text-xs font-bold">Nama gudang<input required maxLength={100} value={draft.name} onChange={e=>change('name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Contoh: Gudang Utama"/></label>
             <label className="block text-xs font-bold">Kode gudang (otomatis jika dikosongkan)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
-            <label className="block text-xs font-bold">Alamat<input value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
+            <label className="block text-xs font-bold">Alamat<input required maxLength={300} value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
             <MengantarAddressPicker value={region} onChange={setRegion} required />
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-xs font-bold">Nomor telepon<input value={draft.phone} onChange={e=>change('phone',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
-              <label className="block text-xs font-bold">Penanggung jawab<input value={draft.pic_name} onChange={e=>change('pic_name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+              <label className="block text-xs font-bold">Nomor telepon<input required type="tel" maxLength={20} value={draft.phone} onChange={e=>change('phone',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+              <label className="block text-xs font-bold">Penanggung jawab<input required maxLength={100} value={draft.pic_name} onChange={e=>change('pic_name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
             </div>
           </div>
           <button disabled={busy||(!editing&&rows.length>=5)||!active} className="mt-4 w-full rounded-lg bg-[#14213d] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">{busy?'Menyimpan...':editing?'Simpan perubahan':'Tambah gudang'}</button>
