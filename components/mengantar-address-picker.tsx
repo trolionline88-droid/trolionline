@@ -53,17 +53,17 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
     if(cancelled)return;
     setProvinces(p);
     if(!value)return;
-    const selectedProvince=p.find(x=>norm(x.name)===norm(value.province));
+    const selectedProvince=p.find(x=>sameRegionName(x.name,value.province));
     if(!selectedProvince)return;
     const c=await loadRegions(2,selectedProvince.code);
     if(cancelled)return;
     setCities(c);
-    const selectedCity=c.find(x=>norm(x.name)===norm(value.city));
+    const selectedCity=c.find(x=>sameRegionName(x.name,value.city));
     if(!selectedCity)return;
     const d=await loadRegions(3,selectedCity.code);
     if(cancelled)return;
     setDistricts(d);
-    const selectedDistrict=d.find(x=>norm(x.name)===norm(value.district));
+    const selectedDistrict=d.find(x=>sameRegionName(x.name,value.district));
     if(!selectedDistrict)return;
     const v=await loadRegions(4,selectedDistrict.code);
     if(cancelled)return;
@@ -136,7 +136,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    <select required={required} disabled={!city||loading||!districts.length} value={districts.find(x=>x.name===district)?.code||''} onChange={e=>void chooseDistrict(e.target.value)} className={field}><option value="">Pilih kecamatan</option>{districts.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kelurahan/Desa
-   <select required={required} disabled={!district||loading||!villages.length} value={villages.find(x=>norm(x.name)===norm(village))?.code||''} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
+   <select required={required} disabled={!district||loading||!villages.length} value={villages.find(x=>sameRegionName(x.name,village))?.code||''} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kode Pos
    <select required={required} disabled={!village||loading||!postals.length} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select>
