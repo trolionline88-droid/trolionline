@@ -20,7 +20,7 @@ export type AddressRegion = {
 
 type RegionOption = { code: string; name: string; regionType: string };
 type Props = { value: AddressRegion | null; onChange: (value: AddressRegion | null) => void; required?: boolean; className?: string };
-const norm=(v:string)=>v.trim().toLocaleLowerCase('id-ID').replace(/\s+/g,' ');
+const norm=(v:string)=>v.trim().toLocaleLowerCase('id-ID').replace(/\s+/g,' ');\nconst sameRegionName=(a:string,b:string)=>{const clean=(v:string)=>norm(v).replace(/^(kota|kabupaten|kab\\.?|kabupaten administrasi)\\s+/,'');return clean(a)===clean(b);};
 async function loadRegions(level:number,parentCode?:string):Promise<RegionOption[]>{
   const params=new URLSearchParams({level:String(level)});
   if(parentCode)params.set('parentCode',parentCode);
