@@ -3,14 +3,16 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
+import MengantarAddressPicker, { type AddressRegion } from '../../../components/mengantar-address-picker';
 
-type Warehouse = { id:string; name:string; code:string|null; address:string|null; city:string|null; phone:string|null; pic_name:string|null; is_active:boolean };
+type Warehouse = { id:string; name:string; code:string|null; address:string|null; province:string|null; city:string|null; district:string|null; village:string|null; postal_code:string|null; address_region_id:string|null; destination_code:string|null; phone:string|null; pic_name:string|null; is_active:boolean };
 type Draft = { name:string; code:string; address:string; city:string; phone:string; pic_name:string };
 const empty:Draft={name:'',code:'',address:'',city:'',phone:'',pic_name:''};
 
 export default function WarehousesPage(){
   const [rows,setRows]=useState<Warehouse[]>([]);
   const [draft,setDraft]=useState<Draft>(empty);
+  const [region,setRegion]=useState<AddressRegion|null>(null);
   const [editing,setEditing]=useState<string|null>(null);
   const [userId,setUserId]=useState('');
   const [expiresAt,setExpiresAt]=useState<string|null>(null);
@@ -25,7 +27,7 @@ export default function WarehousesPage(){
     if(!user)return;
     setUserId(user.id);
     const [{data:items},{data:profile}]=await Promise.all([
-      db.from('warehouses').select('id,name,code,address,city,phone,pic_name,is_active').eq('owner_id',user.id).order('created_at',{ascending:true}),
+      db.from('warehouses').select('id,name,code,address,province,city,district,village,postal_code,address_region_id,destination_code,phone,pic_name,is_active').eq('owner_id',user.id).order('created_at',{ascending:true}),
       db.from('profiles').select('membership_status,membership_expires_at').eq('id',user.id).maybeSingle()
     ]);
     setRows((items||[]) as Warehouse[]);
@@ -35,13 +37,13 @@ export default function WarehousesPage(){
   useEffect(()=>{void load();},[]);
 
   function change(key:keyof Draft,value:string){setDraft(old=>({...old,[key]:value}));}
-  function reset(){setDraft(empty);setEditing(null);}
+  function reset(){setDraft(empty);setRegion(null);setEditing(null);}
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!userId)return;
     if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
-    const payload={name:draft.name.trim(),code:draft.code.trim()||'GD-'+crypto.randomUUID().slice(0,6).toUpperCase(),address:draft.address.trim(),province:'',city:draft.city.trim(),district:'',village:'',postal_code:'',phone:draft.phone.trim(),pic_name:draft.pic_name.trim()};
+    const payload={name:draft.name.trim(),code:draft.code.trim()||'GD-'+crypto.randomUUID().slice(0,6).toUpperCase(),address:draft.address.trim(),province:region?.province||'',city:region?.cityRaw||region?.city||'',district:region?.district||'',village:region?.village||'',postal_code:region?.postalCode||'',address_region_id:region?.id||null,destination_code:region?.destinationCode||null,phone:draft.phone.trim(),pic_name:draft.pic_name.trim()};
     const result=editing
       ? await db.from('warehouses').update(payload).eq('id',editing).eq('owner_id',userId)
       : await db.from('warehouses').insert({...payload,owner_id:userId,kind:'gudang',is_active:true});
@@ -77,7 +79,7 @@ export default function WarehousesPage(){
             <label className="block text-xs font-bold">Nama gudang<input required maxLength={100} value={draft.name} onChange={e=>change('name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Contoh: Gudang Utama"/></label>
             <label className="block text-xs font-bold">Kode gudang (otomatis jika dikosongkan)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
             <label className="block text-xs font-bold">Alamat<input value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
-            <label className="block text-xs font-bold">Kota<input value={draft.city} onChange={e=>change('city',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
+            <MengantarAddressPicker value={region} onChange={setRegion} required />
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-bold">Nomor telepon<input value={draft.phone} onChange={e=>change('phone',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
               <label className="block text-xs font-bold">Penanggung jawab<input value={draft.pic_name} onChange={e=>change('pic_name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
@@ -89,10 +91,10 @@ export default function WarehousesPage(){
         </form>
         <section className="space-y-3">
           {rows.length?rows.map(item=><article key={item.id} className="rounded-xl border bg-white p-4">
-            <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {item.city||'Kota belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
+            <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {[item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')||'Wilayah belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
             {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
             <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
-            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={rows.length<=1} title={rows.length<=1?'Toko wajib memiliki minimal satu gudang':''} onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">Hapus</button></div>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});setRegion(item.address_region_id?{id:item.address_region_id,province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')}:null);}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={rows.length<=1} title={rows.length<=1?'Toko wajib memiliki minimal satu gudang':''} onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">Hapus</button></div>
           </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
         </section>
       </div>
