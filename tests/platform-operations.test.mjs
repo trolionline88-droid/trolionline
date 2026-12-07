@@ -95,3 +95,14 @@ test('Mengantar estimate excludes COD-incompatible and unsupported rates before 
   assert.match(estimate, /unsupportedCod:v\.unsupported_cod===true/);
   assert.match(estimate, /!x\.unsupportedCod/);
 });
+
+
+test('guest payment proof rejects oversized multipart bodies before parsing form data', () => {
+  const route = read('app/api/pesanan/[code]/bukti/route.ts');
+  const guard = route.indexOf("const contentLength = request.headers.get('content-length')");
+  const parse = route.indexOf('await request.formData()');
+  assert.ok(guard >= 0, 'request size guard must be present');
+  assert.ok(parse > guard, 'request size guard must run before multipart parsing');
+  assert.match(route, /MAX_PAYMENT_PROOF_SIZE \+ 128 \* 1024/);
+  assert.match(route, /status: 413/);
+});
