@@ -80,3 +80,12 @@ test('private order payment details are never cached by browsers or shared proxi
   assert.match(route, /canSubmitOrderPaymentProof\(order\)/);
   assert.match(route, /bank_account_number/);
 });
+
+test('Mengantar estimates and shipment creation only load warehouses owned by the order store', () => {
+  const estimate = read('app/api/admin/mengantar/estimate/route.ts');
+  const create = read('app/api/admin/mengantar/order/route.ts');
+  assert.match(estimate, /from\('warehouses'\)[\s\S]*?\.eq\('owner_id',\s*order\.store_id\)/);
+  assert.match(create, /from\('warehouses'\)[\s\S]*?\.eq\('owner_id',\s*order\.store_id\)/);
+  assert.match(estimate, /warehouses\.length!==warehouseIds\.length/);
+  assert.match(create, /warehouses\.length!==warehouseIds\.length/);
+});
