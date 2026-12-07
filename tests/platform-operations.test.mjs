@@ -146,3 +146,16 @@ test('Mengantar shipment booking preserves the buyer-approved courier and shippi
   assert.match(route, /quotedTotal!==Number\(order\.shipping_cost\|\|0\)/);
   assert.match(route, /Tarif atau pilihan kurir .*berbeda dari ongkir yang disetujui pembeli/);
 });
+
+test('Mengantar booking checks the real account balance before creating shipments', () => {
+  const balance = read('app/api/admin/mengantar/balance/route.ts');
+  const create = read('app/api/admin/mengantar/order/route.ts');
+  const page = read('app/admin/pengiriman/page.tsx');
+  assert.match(balance, /current_user_is_admin/);
+  assert.match(balance, /\/invoices/);
+  assert.match(balance, /typeof payload\.balance!=='number'/);
+  assert.match(create, /amountToBook/);
+  assert.match(create, /balancePayload\.balance<amountToBook/);
+  assert.match(create, /Saldo Mengantar tidak mencukupi/);
+  assert.match(page, /AdminMengantarBalance/);
+});
