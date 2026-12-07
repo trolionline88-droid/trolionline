@@ -81,6 +81,9 @@ export default function SellerPromoPage() {
   }
 
   async function toggle(promo:Promo){
+    const nextActive=!promo.is_active;
+    const action=nextActive?'mengaktifkan kembali':'menonaktifkan';
+    if(!window.confirm(`Yakin ingin ${action} promo “${promo.name}”?`))return;
     const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){setError('Silakan masuk kembali.');return;}
     const {error:updateError}=await db.from('promos').update({is_active:!promo.is_active}).eq('id',promo.id).eq('owner_id',user.id);
     if(updateError){setError('Status promo belum berhasil diubah.');return;}
