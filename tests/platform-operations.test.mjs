@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  getStoreSlugFromHostname,
+  storeRewritePath,
+} from '../lib/domain-routing.mjs';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('domain routing accepts only valid store hosts and preserves nested paths', () => {
+  assert.equal(getStoreSlugFromHostname('toko-baru.trolionline.com'), 'toko-baru');
+  assert.equal(getStoreSlugFromHostname('www.trolionline.com'), null);
+  assert.equal(getStoreSlugFromHostname('admin.trolionline.com'), null);
+  assert.equal(getStoreSlugFromHostname('a.b.trolionline.com'), null);
+  assert.equal(storeRewritePath('/produk/sku-1', 'toko-baru'), '/toko/toko-baru/produk/sku-1');
+});
+
+test('dashboard drawer has keyboard, route-change, overlay and hidden-state protections', () => {
+  const shell = read('components/dashboard-shell.tsx');
+  assert.match(shell, /setOpen\(false\);\s*\}, \[pathname\]\)/);
+  assert.match(shell, /event\.key === 'Escape'/);
+  assert.match(shell, /aria-hidden=\{!open && !isDesktop\}/);
+  assert.match(shell, /inert=\{!open && !isDesktop\}/);
+  assert.match(shell, /aria-label="Tutup menu"/);
+  assert.match(shell, /document\.body\.style\.overflow/);
+});
+
+test('address lookup validates keyword, deduplicates region IDs and bounds results', () => {
+  const route = read('app/api/alamat/search/route.ts');
+  assert.match(route, /keyword\.length < 3 \|\| keyword\.length > 80/);
+  assert.match(route, /seenRegionIds\.has\(id\)/);
+  assert.match(route, /\.slice\(0, 100\)/);
+  for (const field of ['province:', 'city:', 'district:', 'village:', 'postalCode:', 'destinationCode:', 'originCode:']) {
+    assert.ok(route.includes(field), 'missing normalized address field: ' + field);
+  }
+  assert.match(route, /AbortSignal\.timeout\(10000\)/);
+  assert.match(route, /Cache-Control/);
+});
+
+test('Mengantar webhook remains fail-closed until official signature contract is implemented', () => {
+  const route = read('app/api/webhook/mengantar/route.ts');
+  assert.match(route, /MENGANTAR_WEBHOOK_SECRET/);
+  assert.match(route, /MENGANTAR_MERCHANT_ID/);
+  assert.match(route, /status: 503/);
+  assert.match(route, /Format webhook belum dikonfigurasi/);
+  assert.doesNotMatch(route, /createAdminClient|\.from\(['"]orders['"]\)|\.from\(['"]order_shipments['"]\)/);
+});
+
+test('Admin tracking is Admin-only, returns newest history first and disables caching', () => {
+  const route = read('app/api/admin/mengantar/track/route.ts');
+  assert.match(route, /auth\.getUser\(\)/);
+  assert.match(route, /current_user_is_admin/);
+  assert.match(route, /history\.sort\(\(a,b\)=>b\.date\.localeCompare\(a\.date\)\)/);
+  assert.match(route, /Cache-Control':'private, no-store/);
+});
+
+test('Seller tracking is scoped to the authenticated seller store', () => {
+  const route = read('app/api/seller/mengantar/track/route.ts');
+  assert.match(route, /auth\.getUser\(\)/);
+  assert.match(route, /\.eq\('store_id',user\.id\)/);
+  assert.match(route, /Cache-Control':'private, no-store/);
+});
+
+test('multi-warehouse rate estimates require Admin, verified payment and active synced warehouses', () => {
+  const route = read('app/api/admin/mengantar/estimate/route.ts');
+  assert.match(route, /current_user_is_admin/);
+  assert.match(route, /order\.payment_status!=='verified'/);
+  assert.match(route, /warehouse\.is_active/);
+  assert.match(route, /warehouse\.mengantar_address_id/);
+  assert.match(route, /weightGrams/);
+  assert.match(route, /SUPPORTED|allowed/);
+});
