@@ -36,7 +36,7 @@ export async function GET(request:Request){
   const warehouseIds=[...grouped.keys()];
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
-  const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));const groups=[];
+  const {data:quotedRows,error:quotedError}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,request_state').eq('order_id',order.id);\n  if(quotedError)return NextResponse.json({error:'Pilihan kurir yang disimpan penjual belum dapat dimuat.'},{status:500});\n  const quoteMap=new Map((quotedRows||[]).map(x=>[x.warehouse_id,x]));\n  const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));const groups=[];
   for(const [warehouseId,groupItems] of grouped){
    const warehouse=warehouseMap.get(warehouseId);
    if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id)return NextResponse.json({error:'Gudang '+(warehouse?.name||warehouseId)+' belum aktif atau alamat pickup belum disinkronkan ke Mengantar.'},{status:409});
@@ -49,7 +49,7 @@ export async function GET(request:Request){
    if(!response.ok||!payload.success||!payload.data)return NextResponse.json({error:'Tarif untuk gudang '+warehouse.name+' belum tersedia: '+(payload.message||'rute tidak dapat dihitung')},{status:502});
    const estimates=parseRates(payload);
    if(!estimates.length)return NextResponse.json({error:'Tidak ada kurir NON-COD yang melayani rute dari gudang '+warehouse.name+' ke alamat pembeli.'},{status:404});
-   groups.push({warehouseId,warehouse:warehouse.name,weightKg,weightGrams,quantity:groupItems.reduce((sum,x)=>sum+Number(x.quantity),0),estimates});
+   const savedQuote=quoteMap.get(warehouseId);\n   groups.push({warehouseId,warehouse:warehouse.name,weightKg,weightGrams,quantity:groupItems.reduce((sum,x)=>sum+Number(x.quantity),0),selectedCourier:savedQuote?.courier||null,selectedServiceCode:savedQuote?.service||null,quotedShippingCost:savedQuote?.shipping_cost??null,estimates});
   }
   return NextResponse.json({data:groups},{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){console.error('Mengantar estimate lookup error',error);return NextResponse.json({error:'Estimasi kurir Mengantar sedang tidak dapat dihubungi.'},{status:502});}
