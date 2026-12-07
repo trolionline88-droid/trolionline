@@ -39,4 +39,23 @@ $$;
 drop trigger if exists sync_dropship_supplier_status_after_update on public.warehouses;
 create trigger sync_dropship_supplier_status_after_update after update of is_active on public.warehouses for each row execute function private.sync_dropship_supplier_status();
 revoke all on function private.sync_dropship_supplier_status() from public,anon,authenticated;
+create or replace function private.enforce_warehouse_limit()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_count integer; v_status text; v_membership text; v_expiry timestamptz;
+begin
+ if new.owner_id is null then
+  if new.kind='supplier' and private.is_platform_admin() then return new; end if;
+  raise exception 'warehouse owner is required';
+ end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.owner_id::text,0));
+ if tg_op='UPDATE' and old.owner_id is not distinct from new.owner_id then return new; end if;
+ select seller_status,membership_status,membership_expires_at into v_status,v_membership,v_expiry from public.profiles where id=new.owner_id for update;
+ if not found or v_status<>'active' or v_membership<>'active' or v_expiry is null or v_expiry<=now() then raise exception 'active membership required'; end if;
+ select count(*) into v_count from public.warehouses where owner_id=new.owner_id;
+ if v_count>=5 then raise exception 'maximum 5 warehouses per seller'; end if;
+ return new;
+end;
+$;
+revoke all on function private.enforce_warehouse_limit() from public,anon,authenticated;
 commit;
