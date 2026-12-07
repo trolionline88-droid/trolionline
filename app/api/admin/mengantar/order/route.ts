@@ -1,194 +1,113 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '../../../../../lib/supabase/server';
-import { createAdminClient } from '../../../../../lib/supabase/admin';
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-
-const validCourierCode = (value: string) => /^[a-zA-Z][a-zA-Z0-9_-]{1,40}$/.test(value);
-
-export async function POST(request: Request) {
-  try {
-    const session = await createClient();
-    const { data: { user } } = await session.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
-    const { data: isAdmin, error: adminError } = await session.rpc('current_user_is_admin');
-    if (adminError || !isAdmin) return NextResponse.json({ error: 'Akses hanya untuk Super Admin.' }, { status: 403 });
-
-    const body = await request.json();
-    const orderId = typeof body.orderId === 'string' ? body.orderId : '';
-    const courier = typeof body.courier === 'string' ? body.courier : '';
-    const requestedServiceCode = typeof body.serviceCode === 'string' ? body.serviceCode : '';
-    const pickupType = body.pickupType === 'scheduledPickup' ? 'scheduledPickup' : 'dropOff';
-    const timeId = typeof body.timeId === 'string' ? body.timeId : '';
-    const volume = ['volumeTruck', 'volumeMobil', 'volumeMotor'].includes(body.volume) ? body.volume : 'volumeMotor';
-    if (!/^[0-9a-f-]{36}$/i.test(orderId) || !validCourierCode(courier)) {
-      return NextResponse.json({ error: 'Pesanan atau kurir tidak valid.' }, { status: 400 });
-    }
-    if (pickupType === 'scheduledPickup' && !timeId) {
-      return NextResponse.json({ error: 'Pilih jadwal pickup yang tersedia terlebih dahulu.' }, { status: 400 });
-    }
-
-    const apiKey = process.env.MENGANTAR_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: 'API Key Mengantar belum dikonfigurasi.' }, { status: 503 });
-    const admin = createAdminClient();
-    const { data: order, error: orderError } = await admin.from('orders')
-      .select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,status,payment_status,mengantar_request_state')
-      .eq('id', orderId).maybeSingle();
-    if (orderError || !order) return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
-    if (order.status !== 'processing' || order.payment_status !== 'verified') {
-      return NextResponse.json({ error: 'Pengiriman hanya dapat dibuat setelah pembayaran diverifikasi dan pesanan siap diproses.' }, { status: 409 });
-    }
-    if (!['not_requested', 'failed'].includes(order.mengantar_request_state)) {
-      return NextResponse.json({ error: 'Pengiriman untuk pesanan ini sudah pernah diminta atau sedang diproses.' }, { status: 409 });
-    }
-
-    const items = Array.isArray(order.items) ? order.items as Array<{product_id?: string;name?: string;quantity?: number;line_total?: number}> : [];
-    if (!items.length || items.some(x => !x.product_id || !Number.isInteger(x.quantity) || Number(x.quantity) < 1)) {
-      return NextResponse.json({ error: 'Detail produk pesanan belum memiliki referensi produk dan jumlah yang valid. Pesanan lama perlu diperiksa manual.' }, { status: 409 });
-    }
-    const productIds = [...new Set(items.map(x => String(x.product_id)))];
-    const { data: products, error: productError } = await admin.from('products')
-      .select('id,owner_id,name,weight_gram,warehouse_id').eq('owner_id', order.store_id).in('id', productIds);
-    if (productError || !products || products.length !== productIds.length) {
-      return NextResponse.json({ error: 'Data produk atau berat barang belum lengkap.' }, { status: 409 });
-    }
-    const productMap = new Map(products.map(p => [p.id, p]));
-    const warehouseIds = [...new Set(products.map(p => p.warehouse_id).filter((x): x is string => typeof x === 'string'))];
-    if (warehouseIds.length !== 1 || products.some(p => !p.warehouse_id)) {
-      return NextResponse.json({ error: 'Semua produk dalam satu pesanan harus berasal dari satu gudang yang sama. Pisahkan pesanan jika berasal dari gudang berbeda.' }, { status: 409 });
-    }
-    const { data: warehouse, error: warehouseError } = await admin.from('warehouses')
-      .select('id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active')
-      .eq('id', warehouseIds[0]).maybeSingle();
-    if (warehouseError || !warehouse || !warehouse.is_active || !warehouse.mengantar_address_id) {
-      return NextResponse.json({ error: 'Alamat gudang belum didaftarkan ke akun Mengantar. Daftarkan alamat pickup terlebih dahulu.' }, { status: 409 });
-    }
-
-    let totalWeightGrams = 0;
-    let totalQuantity = 0;
-    for (const item of items) {
-      const product = productMap.get(String(item.product_id));
-      const grams = Number(product?.weight_gram || 0);
-      const qty = Number(item.quantity);
-      if (!Number.isSafeInteger(grams) || grams <= 0) {
-        return NextResponse.json({ error: `Berat produk "${product?.name || item.name || 'produk'}" belum diisi dalam gram.` }, { status: 409 });
-      }
-      totalWeightGrams += grams * qty;
-      totalQuantity += qty;
-    }
-    const weightKg = Math.max(0.1, Math.ceil(totalWeightGrams / 100) / 10);
-    // Revalidate the selected courier against Mengantar's live route coverage before creating a real shipment.
-    const estimateUrl = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/order/estimate`);
-    estimateUrl.searchParams.set('origin_id', String((warehouse as Record<string, unknown>).address_region_id || ''));
-    estimateUrl.searchParams.set('destination_id', String(order.buyer_address_region_id || ''));
-    estimateUrl.searchParams.set('courier', 'all');
-    estimateUrl.searchParams.set('weight', String(Math.max(0.1, Math.ceil(items.reduce((sum, item) => sum + Number(productMap.get(String(item.product_id))?.weight_gram || 0) * Number(item.quantity), 0) / 100) / 10)));
-    const estimateResponse = await fetch(estimateUrl, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
-    const estimatePayload = await estimateResponse.json() as {
-      success?: boolean;
-      data?: unknown;
-    };
-    const estimateData = estimatePayload.data;
-    const rateRows: Array<{ key: string; value: Record<string, unknown> }> = Array.isArray(estimateData)
-      ? estimateData.filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
-          .map((entry, index) => ({ key: String(index), value: entry }))
-      : estimateData && typeof estimateData === 'object'
-        ? Object.entries(estimateData as Record<string, unknown>)
-            .filter((entry): entry is [string, Record<string, unknown>] => Boolean(entry[1]) && typeof entry[1] === 'object')
-            .map(([key, value]) => ({ key, value }))
-        : [];
-    const selectedRate = rateRows.find(({ key, value }) => {
-      const returnedCourier = String(value.courier || value.courier_code || value.code || value.COURIER_CODE || key);
-      const returnedService = String(value.SERVICE_CODE || value.service_code || '');
-      return returnedCourier.toLowerCase() === courier.toLowerCase() &&
-        (!requestedServiceCode || returnedService.toLowerCase() === requestedServiceCode.toLowerCase());
-    })?.value;
-    const livePrice = Number(selectedRate?.estimatedSpecialPrice ?? selectedRate?.estimatedPrice ?? selectedRate?.price ?? 0);
-    if (!estimateResponse.ok || !estimatePayload.success || !selectedRate ||
-        selectedRate.unsupported === true || !Number.isFinite(livePrice) || livePrice <= 0) {
-      return NextResponse.json({ error: 'Kurir atau layanan tersebut tidak tersedia untuk rute gudang ke alamat pembeli. Perbarui estimasi dan pilih layanan lain.' }, { status: 409 });
-    }
-
-    const phone = String(order.buyer_phone || '').replace(/[^0-9]/g, '');
-    if (phone.length < 10 || phone.length > 15 || !order.buyer_name || !order.buyer_address || !order.buyer_address_region_id) {
-      return NextResponse.json({ error: 'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.' }, { status: 409 });
-    }
-    const addressParts = [order.buyer_address, order.buyer_village, order.buyer_district, order.buyer_city, order.buyer_province, order.buyer_postal_code].filter(Boolean);
-    const goodsValue = Math.max(0, Number(order.subtotal || 0) - Number(order.discount || 0));
-    if (!Number.isSafeInteger(goodsValue) || goodsValue <= 0) {
-      return NextResponse.json({ error: 'Nilai barang pada pesanan tidak valid.' }, { status: 409 });
-    }
-
-    const { data: claim, error: claimError } = await admin.from('orders')
-      .update({ mengantar_request_state: 'submitting' })
-      .eq('id', order.id).in('mengantar_request_state', ['not_requested', 'failed'])
-      .select('id').maybeSingle();
-    if (claimError || !claim) return NextResponse.json({ error: 'Pesanan sedang diproses oleh permintaan pengiriman lain.' }, { status: 409 });
-
-    const endpoint = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/order`);
-    const providerOrder = {
-      courier,
-      pickup: pickupType === 'scheduledPickup'
-        ? { type: pickupType, address_id: warehouse.mengantar_address_id, time_id: timeId, volume }
-        : { type: pickupType, address_id: warehouse.mengantar_address_id },
-      orders: [{
-        goodsValue,
-        customerAddress: addressParts.join(', '),
-        customerName: order.buyer_name,
-        customerAddressDataId: order.buyer_address_region_id,
-        customerPhone: phone,
-        parcelContent: items.map(x => x.name || 'Produk').join(', ').slice(0, 250),
-        weight: weightKg,
-        quantity: totalQuantity,
-      }],
-    };
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(providerOrder),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(25000),
-    });
-    const result = await response.json() as {success?:boolean;message?:string;data?:Array<Record<string,unknown>>;batch_id?:string};
-    const first = Array.isArray(result.data) ? result.data[0] : undefined;
-    if (!response.ok || !result.success || !first) {
-      await admin.from('orders').update({ mengantar_request_state: 'failed' }).eq('id', order.id).eq('mengantar_request_state', 'submitting');
-      return NextResponse.json({ error: result.message || 'Mengantar belum berhasil membuat pengiriman.' }, { status: 502 });
-    }
-
-    const providerOrderId = typeof first._id === 'string' ? first._id : null;
-    const batchId = typeof result.batch_id === 'string' ? result.batch_id : (typeof first.batch_id === 'string' ? first.batch_id : null);
-    const tracking = typeof first.cnote_no === 'string' ? first.cnote_no : null;
-    const paid = first.isPaid === true && Boolean(tracking);
-    const { error: saveError } = await admin.from('orders').update({
-      mengantar_order_id: providerOrderId,
-      mengantar_batch_id: batchId,
-      mengantar_created_at: new Date().toISOString(),
-      mengantar_request_state: paid ? 'created' : 'created_unpaid',
-      courier,
-      service: typeof first.SERVICE_CODE === 'string' ? first.SERVICE_CODE : courier,
-      resi: tracking,
-      status: paid ? 'shipped' : 'processing',
-      note: paid ? 'Pengiriman berhasil dibuat melalui Mengantar.' : 'Pengiriman tercatat di Mengantar tetapi belum dibayar dari saldo akun. Periksa saldo dan selesaikan pembayaran di Mengantar.',
-    }).eq('id', order.id);
-    if (saveError) {
-      console.error('Mengantar order created but local order update failed', { orderId: order.id, providerOrderId });
-        return NextResponse.json({ error: 'Pengiriman sudah dibuat di Mengantar, tetapi pencatatan lokal gagal. Jangan buat ulang; hubungi Super Admin untuk rekonsiliasi.' }, { status: 500 });
-    }
-    return NextResponse.json({
-      ok: true,
-      status: paid ? 'shipped' : 'created_unpaid',
-      trackingNumber: tracking,
-      providerOrderId,
-      batchId,
-      message: paid ? 'Pengiriman berhasil dibuat dan nomor resi tersimpan.' : 'Pengiriman dibuat, tetapi saldo Mengantar belum membayar ongkir. Selesaikan pembayaran di Mengantar.',
-    });
-  } catch (error) {
-    console.error('Mengantar shipment creation error', error);
-    // A network timeout can happen after Mengantar has already accepted the request.
-    // Keep the order in "submitting" so an operator must reconcile it before retrying;
-    // automatically resetting it could create duplicate real-world shipments.
-    return NextResponse.json({ error: 'Hasil permintaan belum dapat dipastikan. Pesanan dikunci sementara untuk mencegah resi ganda; periksa akun Mengantar sebelum mencoba lagi.' }, { status: 502 });
+import {NextResponse} from 'next/server';
+import {createClient} from '../../../../../lib/supabase/server';
+import {createAdminClient} from '../../../../../lib/supabase/admin';
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+const validCourierCode=(value:string)=>/^[a-zA-Z][a-zA-Z0-9_-]{1,40}$/.test(value);
+type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
+type Rate={courier:string;serviceCode:string;price:number;unsupported:boolean};
+function parseRates(data:unknown):Rate[]{
+ const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
+  ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
+  :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
+ return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true})).filter(x=>!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
+}
+export async function POST(request:Request){
+ let admin:ReturnType<typeof createAdminClient>|null=null;let claimedOrderId:string|null=null;
+ try{
+  const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
+  const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
+  const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
+  const pickupType=body.pickupType==='scheduledPickup'?'scheduledPickup':'dropOff';const timeId=typeof body.timeId==='string'?body.timeId:'';
+  const volume=['volumeTruck','volumeMobil','volumeMotor'].includes(body.volume)?body.volume:'volumeMotor';
+  if(!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Pesanan tidak valid.'},{status:400});
+  if(pickupType==='scheduledPickup'&&!timeId)return NextResponse.json({error:'Pilih jadwal pickup yang tersedia terlebih dahulu.'},{status:400});
+  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string}>:[];
+  if(!selections.length)return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang.'},{status:400});
+  if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string')||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
+  const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
+  admin=createAdminClient();
+  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
+  if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
+  if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
+  if(!['not_requested','failed'].includes(order.mengantar_request_state))return NextResponse.json({error:'Pengiriman untuk pesanan ini sudah pernah diminta atau sedang diproses. Periksa daftar resi sebelum mencoba lagi.'},{status:409});
+  const items=Array.isArray(order.items)?order.items as Item[]:[];
+  if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum memiliki referensi produk dan jumlah yang valid.'},{status:409});
+  const productIds=[...new Set(items.map(x=>String(x.product_id)))];
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,weight_gram,warehouse_id').eq('owner_id',order.store_id).in('id',productIds);
+  if(productError||!products||products.length!==productIds.length)return NextResponse.json({error:'Data produk atau berat barang belum lengkap.'},{status:409});
+  const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,Array<{item:Item;product:typeof products[number]}>>();
+  for(const item of items){const product=productMap.get(item.product_id);const warehouseId=item.warehouse_id||product?.warehouse_id;if(!product||!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const group=grouped.get(warehouseId)||[];group.push({item,product});grouped.set(warehouseId,group);}
+  const warehouseIds=[...grouped.keys()];
+  if(selections.length!==warehouseIds.length||warehouseIds.some(id=>!selections.some(s=>s.warehouseId===id)))return NextResponse.json({error:'Pilih satu layanan kurir untuk setiap gudang yang ada dalam pesanan.'},{status:400});
+  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').in('id',warehouseIds);
+  if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang tidak ditemukan.'},{status:409});
+  const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
+  const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi').eq('order_id',order.id);
+  if(existingError)return NextResponse.json({error:'Status pengiriman sebelumnya belum dapat diperiksa.'},{status:500});
+  const existingMap=new Map((existingRows||[]).map(x=>[x.warehouse_id,x]));
+  for(const id of warehouseIds){const existing=existingMap.get(id);if(existing&&['submitting','created','created_unpaid'].includes(existing.request_state))return NextResponse.json({error:'Pengiriman gudang '+(warehouseMap.get(id)?.name||'')+' sudah dibuat atau sedang diproses. Jangan kirim ulang.'},{status:409});}
+  const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
+  if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
+  const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
+  const prepared=[];
+  for(const warehouseId of warehouseIds){
+   const warehouse=warehouseMap.get(warehouseId);const group=grouped.get(warehouseId)!;const selection=selections.find(x=>x.warehouseId===warehouseId)!;
+   if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id||!warehouse.address||!warehouse.phone||!warehouse.pic_name)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau alamat pickup belum lengkap dan tersinkron.'},{status:409});
+   let weightGrams=0;let quantity=0;let goodsValue=0;
+   for(const {item,product} of group){const grams=Number(product.weight_gram||0);if(!Number.isSafeInteger(grams)||grams<=0)return NextResponse.json({error:'Berat produk '+(product.name||'')+' belum diisi dalam gram.'},{status:409});weightGrams+=grams*item.quantity;quantity+=item.quantity;goodsValue+=Number(item.line_total??(Number(item.unit_price||0)*item.quantity));}
+   if(!Number.isSafeInteger(goodsValue)||goodsValue<=0)return NextResponse.json({error:'Nilai barang dari gudang '+warehouse.name+' tidak valid.'},{status:409});
+   const weightKg=Math.max(0.1,Math.ceil(weightGrams/100)/10);
+   const estimateUrl=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
+   estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
+   const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
+   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
+   if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
+   prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
   }
+  const {data:claimed,error:claimError}=await admin.from('orders').update({mengantar_request_state:'submitting'}).eq('id',order.id).in('mengantar_request_state',['not_requested','failed']).select('id').maybeSingle();
+  if(claimError||!claimed)return NextResponse.json({error:'Pesanan sedang diproses oleh permintaan pengiriman lain.'},{status:409});
+  claimedOrderId=order.id;
+  const results:Array<{warehouse:string;status:string;trackingNumber:string|null}>=[];
+  for(const group of prepared){
+   const existing=existingMap.get(group.warehouseId);
+   let shipmentId:string;
+   if(existing){
+    const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
+    if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);claimedOrderId=null;return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
+   }else{
+    const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
+    if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);claimedOrderId=null;return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
+   }
+   const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order');
+   const providerOrder={courier:group.selection.courier,pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
+   const response=await fetch(endpoint,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(providerOrder),cache:'no-store',signal:AbortSignal.timeout(25000)});
+   const result=await response.json() as {success?:boolean;message?:string;data?:Array<Record<string,unknown>>;batch_id?:string};
+   const first=Array.isArray(result.data)?result.data[0]:undefined;
+   if(!response.ok||!result.success||!first){await admin.from('order_shipments').update({request_state:'failed',updated_at:new Date().toISOString()}).eq('id',shipmentId);results.push({warehouse:group.warehouse.name,status:'failed',trackingNumber:null});continue;}
+   const providerOrderId=typeof first._id==='string'?first._id:null;const batchId=typeof result.batch_id==='string'?result.batch_id:(typeof first.batch_id==='string'?first.batch_id:null);const tracking=typeof first.cnote_no==='string'?first.cnote_no:null;const paid=first.isPaid===true&&Boolean(tracking);
+   const {error:saveError}=await admin.from('order_shipments').update({mengantar_order_id:providerOrderId,mengantar_batch_id:batchId,resi:tracking,request_state:paid?'created':'created_unpaid',shipping_cost:group.rate.price,courier:group.selection.courier,service:typeof first.SERVICE_CODE==='string'?first.SERVICE_CODE:group.selection.serviceCode,updated_at:new Date().toISOString()}).eq('id',shipmentId);
+   if(saveError){console.error('Mengantar shipment created but child save failed',{orderId:order.id,shipmentId,providerOrderId});return NextResponse.json({error:'Pengiriman gudang '+group.warehouse.name+' sudah dibuat di Mengantar tetapi pencatatan lokal gagal. Jangan ulangi; lakukan rekonsiliasi.'},{status:500});}
+   results.push({warehouse:group.warehouse.name,status:paid?'created':'created_unpaid',trackingNumber:tracking});
+  }
+  const {data:allShipments,error:reloadError}=await admin.from('order_shipments').select('warehouse_id,request_state,resi,courier,service,mengantar_order_id,mengantar_batch_id').eq('order_id',order.id);
+  if(reloadError||!allShipments)return NextResponse.json({error:'Pengiriman sudah dikirim ke Mengantar tetapi status gabungan belum dapat dibaca. Jangan buat ulang.'},{status:500});
+  const expectedComplete=warehouseIds.every(id=>allShipments.some(x=>x.warehouse_id===id&&['created','created_unpaid'].includes(x.request_state)));
+  const allPaid=warehouseIds.every(id=>allShipments.some(x=>x.warehouse_id===id&&x.request_state==='created'&&!!x.resi));
+  const anyFailed=warehouseIds.some(id=>allShipments.some(x=>x.warehouse_id===id&&x.request_state==='failed'));
+  const parentState=anyFailed?'failed':!expectedComplete?'failed':allPaid?'created':'created_unpaid';
+  const trackingNumbers=allShipments.map(x=>x.resi).filter((x):x is string=>!!x);
+  const couriers=[...new Set(allShipments.map(x=>x.courier).filter(Boolean))];
+  const services=[...new Set(allShipments.map(x=>x.service).filter(Boolean))];
+  const {error:parentSaveError}=await admin.from('orders').update({mengantar_request_state:parentState,resi:trackingNumbers.join(' / ')||null,courier:couriers.join(', ')||null,service:services.join(', ')||null,mengantar_order_id:allShipments.length===1?allShipments[0].mengantar_order_id:null,mengantar_batch_id:allShipments.length===1?allShipments[0].mengantar_batch_id:null,mengantar_created_at:new Date().toISOString(),status:allPaid?'shipped':'processing',note:allPaid?'Semua pengiriman gudang berhasil dibuat melalui Mengantar.':anyFailed?'Sebagian pengiriman belum berhasil. Perbarui estimasi dan coba kembali untuk gudang yang gagal.':'Pengiriman tercatat di Mengantar; periksa saldo akun untuk menyelesaikan pembayaran yang belum lunas.'}).eq('id',order.id);
+  if(parentSaveError)return NextResponse.json({error:'Pengiriman sudah dibuat, tetapi status pesanan belum tersinkron. Jangan buat ulang; hubungi Super Admin.'},{status:500});
+  claimedOrderId=null;
+  const failed=results.filter(x=>x.status==='failed');
+  return NextResponse.json({ok:failed.length===0,status:parentState,results,message:failed.length?'Sebagian gudang berhasil diproses. Gudang yang gagal dapat dicoba kembali setelah periksa saldo dan layanan.':allPaid?'Semua pengiriman berhasil dibuat dan resi tersimpan.':'Pengiriman dibuat. Jika ada yang belum dibayar, selesaikan pembayaran melalui saldo Mengantar.'},{status:failed.length?207:200});
+ }catch(error){
+  console.error('Mengantar shipment creation error',error);
+  // A timeout may occur after the provider accepted the shipment; keep the parent claim locked.
+  return NextResponse.json({error:'Hasil permintaan belum dapat dipastikan. Pesanan dikunci sementara untuk mencegah resi ganda; periksa akun Mengantar sebelum mencoba lagi.'},{status:502});
+ }
 }
