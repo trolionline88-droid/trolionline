@@ -104,6 +104,7 @@ test('guest payment proof rejects oversized multipart bodies before parsing form
   assert.ok(guard >= 0, 'request size guard must be present');
   assert.ok(parse > guard, 'request size guard must run before multipart parsing');
   assert.match(route, /MAX_PAYMENT_PROOF_SIZE \+ 128 \* 1024/);
+  assert.ok(route.includes(String.raw`(!/^\d+$/.test(contentLength)`), 'content length must contain decimal digits only');
   assert.match(route, /status: 413/);
 });
 
