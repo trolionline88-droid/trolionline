@@ -14,6 +14,8 @@ type MengantarAddress = {
   DESTINATION_CODE_SI?: string;
   ORIGIN_CODE?: string;
   ORIGIN_CODE_SI?: string;
+  closedSi?: boolean;
+  unsupportedSi?: boolean;
 };
 
 export async function GET(request: Request) {
@@ -53,6 +55,8 @@ export async function GET(request: Request) {
       postalCode: item.ZIP_CODE || '',
       destinationCode: item.DESTINATION_CODE_SI || item.DESTINATION_CODE || '',
       originCode: item.ORIGIN_CODE_SI || item.ORIGIN_CODE || '',
+      closedSi: item.closedSi === true,
+      unsupportedSi: item.unsupportedSi === true,
       label: [item.PROVINCE_NAME, item.CITY_NAME_SI || item.CITY_NAME, item.DISTRICT_NAME, item.SUBDISTRICT_NAME, item.ZIP_CODE].filter(Boolean).join(', '),
     }));
     return NextResponse.json({ data }, { headers: { 'Cache-Control': 'private, max-age=60' } });
