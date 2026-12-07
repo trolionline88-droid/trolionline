@@ -71,7 +71,7 @@ export async function POST(request:Request){
   if(selections.length!==ctx.grouped.size||[...ctx.grouped.keys()].some(id=>!selections.some(x=>x.warehouseId===id)))return NextResponse.json({error:'Pilih satu kurir untuk setiap gudang.'},{status:400});
   const rows=[];
   for(const [warehouseId,items] of ctx.grouped){
-   const warehouse=ctx.warehouses.find(x=>x.id===warehouseId)!;const selection=selections.find(x=>x.warehouseId===warehouseId)!;
+   const warehouse=ctx.warehouses.find(x=>x.id===warehouseId);const selection=selections.find(x=>x.warehouseId===warehouseId)!;\n   if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau belum tersinkron ke Mengantar.'},{status:409});
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk belum lengkap.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
    const rates=await estimate(warehouse.address_region_id!,ctx.order.buyer_address_region_id!,kg,apiKey);
