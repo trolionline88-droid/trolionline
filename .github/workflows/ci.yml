@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:admin-multidropship
       - run: npm run test:admin-export
       - run: npm run test:admin-member-audit
+      - run: npm run test:rls-table-grants
       - run: npm run test:active-dropship-supplier
       - run: npm run typecheck
       - run: npm run build
