@@ -159,3 +159,12 @@ test('Mengantar booking checks the real account balance before creating shipment
   assert.match(create, /Saldo Mengantar tidak mencukupi/);
   assert.match(page, /AdminMengantarBalance/);
 });
+
+test('seller quote and admin booking keep unsupported courier flags and saved quote fields consistent', () => {
+  const seller = read('app/api/seller/mengantar/estimate/route.ts');
+  const create = read('app/api/admin/mengantar/order/route.ts');
+  assert.match(seller, /unsupported:v\.unsupported===true/);
+  assert.match(seller, /!x\.unsupported/);
+  assert.match(create, /request_state,resi,courier,service,shipping_cost/);
+  assert.match(create, /saved\.service/);
+});
