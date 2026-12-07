@@ -44,6 +44,7 @@ export default function ProductsPage() {
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [soldCount, setSoldCount] = useState('0');
   const [category, setCategory] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -88,6 +89,7 @@ export default function ProductsPage() {
     setCategory(product.category || '');
     setPrice(String(product.price));
     setStock(String(product.stock ?? 0));
+    setSoldCount(String(product.sold_count ?? 0));
     setWeightGram(String(product.weight_gram ?? ''));
     setVolume(product.volume_p || '');
     setWarehouseId(product.warehouse_id || '');
@@ -106,6 +108,7 @@ export default function ProductsPage() {
     setCategory('');
     setPrice('');
     setStock('');
+    setSoldCount('0');
     setWeightGram('');
     setVolume('');
     setWarehouseId('');
@@ -117,9 +120,10 @@ export default function ProductsPage() {
     const parsedPrice = Number(price);
     const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
+    const parsedSoldCount = Number(soldCount);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        !Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
+        !Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId) {
       setError('Nama, harga, atau stok belum valid.');
       return;
@@ -164,6 +168,7 @@ export default function ProductsPage() {
       category: category.trim() || null,
       price: parsedPrice,
       stock: parsedStock,
+      sold_count: parsedSoldCount,
       image_urls: imageUrls,
       weight_gram: Number(weightGram),
       volume_p: volume.trim() || null,
@@ -267,51 +272,62 @@ export default function ProductsPage() {
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <section className="rounded-2xl border bg-white p-5">
-            <h2 className="text-xl font-black">{editing ? 'Ubah produk' : 'Tambah produk'}</h2>
-            <form onSubmit={save} className="mt-4 space-y-3">
-              <label className="block text-sm font-bold">Nama produk
-                <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+            <h2 className="text-xl font-black">{editing ? 'Ubah data produk' : 'Tambah produk baru'}</h2>
+            <p className="mt-1 text-sm text-slate-500">Lengkapi informasi produk, harga, stok, gudang, dan tampilan produk.</p>
+            <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-bold sm:col-span-2">Nama produk
+                <input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Kategori produk
+                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Tulis kategori secara manual" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Jenis produk
                 <select value={productType} onChange={e=>setProductType(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="fisik">Produk fisik</option><option value="digital">Produk digital</option></select>
               </label>
               <label className="block text-sm font-bold">Harga modal / biaya produk (Rp)
-                <input type="number" min="0" step="1" value={modalPrice} onChange={e=>setModalPrice(e.target.value)} placeholder="Isi jika ingin mencatat modal" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/>
-              </label>
-              <label className="block text-sm font-bold">Kategori
-                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Ketik kategori produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-              </label>
-              <label className="block text-sm font-bold">Deskripsi
-                <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-              </label>
-              {editing?.image_urls?.[0] && !photo && <img src={editing.image_urls[0]} alt="Foto produk saat ini" className="h-24 w-24 rounded-xl object-cover" />}
-              <label className="block text-sm font-bold">Foto produk
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-sm font-normal" />
-                <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</span>
+                <input type="number" min="0" step="1" value={modalPrice} onChange={e=>setModalPrice(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/>
               </label>
               <label className="block text-sm font-bold">Harga jual (Rp)
                 <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Berat per produk (gram)
+              <label className="block text-sm font-bold">Margin keuntungan (otomatis)
+                <input readOnly value={Number(price)>0 ? (((Number(price)-Number(modalPrice||0))/Number(price))*100).toFixed(1)+'%' : '0.0%'} className="mt-1 w-full rounded-xl border bg-slate-50 px-3 py-3 font-normal text-slate-700" />
+              </label>
+              <label className="block text-sm font-bold">Stok tersedia
+                <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Jumlah terjual
+                <input type="number" min="0" step="1" value={soldCount} onChange={e=>setSoldCount(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Berat produk (gram)
                 <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
                 <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>
               </label>
               <label className="block text-sm font-bold">Volume produk (cm³)
                 <input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Gudang pengiriman
+              <label className="block text-sm font-bold sm:col-span-2">Gudang pengiriman
                 <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">
                   <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
                 <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>
               </label>
-              <label className="block text-sm font-bold">Stok
-                <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              <label className="block text-sm font-bold sm:col-span-2">Deskripsi produk
+                <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">
-                {busy ? 'Menyimpan...' : editing ? 'Simpan perubahan' : 'Simpan produk'}
-              </button>
-              {editing && <button type="button" onClick={resetForm} className="w-full rounded-xl border px-4 py-3 font-bold">Batal mengubah</button>}
+              <div className="sm:col-span-2">
+                {editing?.image_urls?.[0] && !photo && <img src={editing.image_urls[0]} alt="Foto produk saat ini" className="mb-2 h-24 w-24 rounded-xl object-cover" />}
+                <label className="block text-sm font-bold">Foto produk
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-sm font-normal" />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</span>
+                </label>
+              </div>
+              <div className="sm:col-span-2 flex flex-wrap gap-2">
+                <button disabled={busy} className="rounded-xl bg-[#14213d] px-5 py-3 font-bold text-white disabled:opacity-60">
+                  {busy ? 'Menyimpan...' : editing ? 'Simpan perubahan' : 'Tambah produk'}
+                </button>
+                {editing && <button type="button" onClick={resetForm} className="rounded-xl border px-5 py-3 font-bold">Batal</button>}
+              </div>
             </form>
           </section>
           <section className="rounded-2xl border bg-white p-5">
