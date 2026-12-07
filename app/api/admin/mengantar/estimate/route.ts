@@ -32,7 +32,7 @@ export async function GET(request:Request){
   const grouped=new Map<string,OrderItem[]>();
   for(const item of items){const product=productMap.get(String(item.product_id));const warehouseId=item.warehouse_id||product?.warehouse_id;if(!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
   const warehouseIds=[...grouped.keys()];
-  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,name,address_region_id,mengantar_address_id,is_active').in('id',warehouseIds);
+  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
   const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
   const groups=[];
