@@ -69,7 +69,7 @@ test('multi-warehouse rate estimates require Admin, verified payment and active 
   assert.match(route, /warehouse\.is_active/);
   assert.match(route, /warehouse\.mengantar_address_id/);
   assert.match(route, /weightGrams/);
-  assert.match(route, /SUPPORTED|allowed/);
+  assert.match(route, /SUPPORTED|ALLOWED_COURIERS|allowed/);
 });
 
 test('private order payment details are never cached by browsers or shared proxies', () => {
