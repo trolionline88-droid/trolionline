@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {createClient} from '../../lib/supabase/browser';
 type Registration={full_name:string;personal_address:string;business_name:string;business_type:string;business_address:string;bank_name:string;bank_account_number:string;bank_account_name:string};
-type Seller={id:string;store_name:string;email:string|null;phone:string|null;seller_status:string;created_at:string;store_slug:string|null;seller_registration_details:Registration[]};
+type Seller={id:string;store_name:string;email:string|null;phone:string|null;seller_status:string;created_at:string;store_slug?:string|null;seller_registration_details:Registration[]};
 export default function AdminSellerActions({sellers}:{sellers:Seller[]}){
  const router=useRouter();const [busy,setBusy]=useState('');const [message,setMessage]=useState('');const [error,setError]=useState('');const [editing,setEditing]=useState<string|null>(null);const [detail,setDetail]=useState<Seller|null>(null);const [draft,setDraft]=useState({store_name:'',phone:''});
  async function review(id:string,action:'suspend'|'reactivate'){setBusy(id);setError('');setMessage('');const {error}=await createClient().rpc('admin_review_seller',{p_seller_id:id,p_action:action,p_note:null});setBusy('');if(error){setError('Status akun belum berhasil diubah.');return;}setMessage('Status mitra berhasil diperbarui.');router.refresh();}
