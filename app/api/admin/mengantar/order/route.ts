@@ -158,9 +158,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Mengantar shipment creation error', error);
-    if (claimedOrderId) {
-      try { await createAdminClient().from('orders').update({ mengantar_request_state: 'failed' }).eq('id', claimedOrderId).eq('mengantar_request_state', 'submitting'); } catch {}
-    }
-    return NextResponse.json({ error: 'Layanan pembuatan pengiriman sedang bermasalah.' }, { status: 502 });
+    // A network timeout can happen after Mengantar has already accepted the request.
+    // Keep the order in "submitting" so an operator must reconcile it before retrying;
+    // automatically resetting it could create duplicate real-world shipments.
+    return NextResponse.json({ error: 'Hasil permintaan belum dapat dipastikan. Pesanan dikunci sementara untuk mencegah resi ganda; periksa akun Mengantar sebelum mencoba lagi.' }, { status: 502 });
   }
 }
