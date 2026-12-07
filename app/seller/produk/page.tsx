@@ -288,7 +288,7 @@ export default function ProductsPage() {
           </section>
           <section className="rounded-2xl border bg-white p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black">Daftar produk</h2>
+              <h2 className="text-xl font-black">Perubahan terbaru</h2>
               <span className="text-sm text-slate-500">{rows.length} produk</span>
             </div>
             {rows.length ? rows.map(product => (
