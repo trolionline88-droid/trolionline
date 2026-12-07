@@ -13,6 +13,7 @@ type MengantarAddress = {
   DESTINATION_CODE?: string;
   DESTINATION_CODE_SI?: string;
   ORIGIN_CODE?: string;
+  ORIGIN_CODE_SI?: string;
 };
 
 export async function GET(request: Request) {
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
     if (!payload.success || !Array.isArray(payload.data)) {
       return NextResponse.json({ error: 'Data wilayah belum dapat dibaca dari Mengantar.' }, { status: 502 });
     }
-    const data = payload.data.slice(0, 15).filter((item) => item && typeof item._id === 'string').map((item) => ({
+    const data = payload.data.slice(0, 50).filter((item) => item && typeof item._id === 'string').map((item) => ({
       id: item._id,
       province: item.PROVINCE_NAME || '',
       city: item.CITY_NAME_SI || item.CITY_NAME || '',
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
       village: item.SUBDISTRICT_NAME || '',
       postalCode: item.ZIP_CODE || '',
       destinationCode: item.DESTINATION_CODE_SI || item.DESTINATION_CODE || '',
-      originCode: item.ORIGIN_CODE || '',
+      originCode: item.ORIGIN_CODE_SI || item.ORIGIN_CODE || '',
       label: [item.PROVINCE_NAME, item.CITY_NAME_SI || item.CITY_NAME, item.DISTRICT_NAME, item.SUBDISTRICT_NAME, item.ZIP_CODE].filter(Boolean).join(', '),
     }));
     return NextResponse.json({ data }, { headers: { 'Cache-Control': 'private, max-age=60' } });
