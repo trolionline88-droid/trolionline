@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:proof
       - run: npm run test:domain-routing
       - run: npm run test:navigation
+      - run: npm run test:mengantar-state
       - run: npm run typecheck
       - run: npm run build
       - name: Install browser engines for responsive checks
