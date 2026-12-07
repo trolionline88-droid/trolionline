@@ -35,7 +35,7 @@ export default function ProductsPage() {
   const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
-  const [name, setName] = useState('');
+  const [name, setName] = useState('');\n  const [productType, setProductType] = useState('fisik');\n  const [modalPrice, setModalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
@@ -58,7 +58,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id')
+      .select('id,type,modal_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -76,7 +76,7 @@ export default function ProductsPage() {
 
   function startEdit(product: Product) {
     setEditing(product);
-    setName(product.name);
+    setName(product.name);\n    setProductType(product.type || 'fisik');\n    setModalPrice(String(product.modal_price ?? ''));
     setDescription(product.description || '');
     setCategory(product.category || '');
     setPrice(String(product.price));
@@ -109,7 +109,7 @@ export default function ProductsPage() {
     const parsedStock = Number(stock);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        !Number.isSafeInteger(parsedStock) || parsedStock < 0 ||
+        !Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId) {
       setError('Nama, harga, atau stok belum valid.');
       return;
@@ -260,6 +260,12 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Nama produk
                 <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
+              <label className="block text-sm font-bold">Jenis produk
+                <select value={productType} onChange={e=>setProductType(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="fisik">Produk fisik</option><option value="digital">Produk digital</option></select>
+              </label>
+              <label className="block text-sm font-bold">Harga modal / biaya produk (Rp)
+                <input type="number" min="0" step="1" value={modalPrice} onChange={e=>setModalPrice(e.target.value)} placeholder="Isi jika ingin mencatat modal" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/>
+              </label>
               <label className="block text-sm font-bold">Kategori
                 <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Ketik kategori produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
@@ -296,7 +302,7 @@ export default function ProductsPage() {
                 {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-12 w-12 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{product.name}</p>
-                  <p className="text-sm text-slate-500">{money(product.price)} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · Volume {product.volume_p||'—'} cm³</p>
+                  <p className="text-sm text-slate-500">{money(product.price)} · Modal {money(Number(product.modal_price||0))} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · Volume {product.volume_p||'—'} cm³</p>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
