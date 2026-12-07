@@ -25,18 +25,24 @@ export async function GET(request: Request) {
     if (!response.ok || !payload?.success || !payload?.data) {
       return NextResponse.json({ error: payload?.message || 'Tarif pengiriman belum tersedia untuk rute ini.' }, { status: 502 });
     }
-    const estimates = Object.entries(payload.data as Record<string, any>)
-      .filter(([, item]) => item && typeof item === 'object')
-      .map(([courier, item]) => ({
-        courier,
-        price: Number(item.estimatedSpecialPrice ?? item.estimatedPrice ?? item.price ?? 0),
-        basePrice: Number(item.price ?? 0),
-        unsupported: item.unsupported === true,
-        unsupportedCod: item.unsupported_cod === true,
-        estimatedDate: String(item.estimatedDate || item.estimate_delivery || ''),
-        currency: String(item.currency || 'IDR'),
-      }))
-      .filter((item) => !item.unsupported && Number.isFinite(item.price) && item.price > 0);
+    const rawRows: Array<[string, Record<string, any>]> = Array.isArray(payload.data)
+      ? payload.data.filter((item: unknown) => item && typeof item === 'object').map((item: Record<string, any>, index: number) => [
+          String(item.courier || item.courier_code || item.code || item.COURIER_CODE || index),
+          item,
+        ])
+      : Object.entries(payload.data as Record<string, any>)
+          .filter(([, item]) => item && typeof item === 'object') as Array<[string, Record<string, any>]>;
+    const estimates = rawRows.map(([key, item]) => ({
+      courier: String(item.courier || item.courier_code || item.code || item.COURIER_CODE || key),
+      service: String(item.service || item.service_name || item.SERVICE_NAME || item.SERVICE_CODE || ''),
+      serviceCode: String(item.SERVICE_CODE || item.service_code || ''),
+      price: Number(item.estimatedSpecialPrice ?? item.estimatedPrice ?? item.price ?? 0),
+      basePrice: Number(item.price ?? 0),
+      unsupported: item.unsupported === true,
+      unsupportedCod: item.unsupported_cod === true,
+      estimatedDate: String(item.estimatedDate || item.estimate_delivery || ''),
+      currency: String(item.currency || 'IDR'),
+    })).filter((item) => !item.unsupported && Number.isFinite(item.price) && item.price > 0);
     return NextResponse.json({ data: estimates }, { headers: { 'Cache-Control': 'private, max-age=30' } });
   } catch {
     return NextResponse.json({ error: 'Layanan tarif Mengantar sedang tidak dapat dihubungi.' }, { status: 502 });
