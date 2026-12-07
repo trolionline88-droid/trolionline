@@ -34,3 +34,5 @@ using (
   )
   or (select public.current_user_is_admin())
 );
+
+GRANT ALL PRIVILEGES ON TABLE public.order_shipments TO service_role;
