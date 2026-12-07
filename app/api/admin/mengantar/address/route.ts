@@ -1,0 +1,72 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '../../../../../lib/supabase/server';
+import { createAdminClient } from '../../../../../lib/supabase/admin';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type MengantarAddressResponse = { success?: boolean; message?: string; data?: { _id?: string } };
+
+export async function POST(request: Request) {
+  try {
+    const session = await createClient();
+    const { data: { user } } = await session.auth.getUser();
+    if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
+    const { data: isAdmin, error: adminError } = await session.rpc('current_user_is_admin');
+    if (adminError || !isAdmin) return NextResponse.json({ error: 'Akses hanya untuk Super Admin.' }, { status: 403 });
+
+    const body = await request.json();
+    const warehouseId = typeof body.warehouseId === 'string' ? body.warehouseId : '';
+    if (!/^[0-9a-f-]{36}$/i.test(warehouseId)) return NextResponse.json({ error: 'Gudang tidak valid.' }, { status: 400 });
+
+    const apiKey = process.env.MENGANTAR_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: 'API Key Mengantar belum dikonfigurasi.' }, { status: 503 });
+
+    const admin = createAdminClient();
+    const { data: warehouse, error: lookupError } = await admin.from('warehouses')
+      .select('id,name,address,province,city,district,village,postal_code,address_region_id,phone,pic_name,mengantar_address_id,is_active')
+      .eq('id', warehouseId).maybeSingle();
+    if (lookupError || !warehouse) return NextResponse.json({ error: 'Data gudang tidak ditemukan.' }, { status: 404 });
+    if (!warehouse.is_active || !warehouse.address?.trim() || !warehouse.address_region_id ||
+        !warehouse.province || !warehouse.city || !warehouse.district || !warehouse.village ||
+        !warehouse.pic_name?.trim() || !warehouse.phone?.trim()) {
+      return NextResponse.json({ error: 'Lengkapi alamat jalan, provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
+    }
+
+    const endpoint = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/address`);
+    const payload: Record<string, string> = {
+      PICKUP_AUTOFILL: warehouse.address_region_id,
+      PICKUP_ADDRESS: warehouse.address,
+      PICKUP_PIC_PHONE: warehouse.phone.replace(/[^0-9+]/g, ''),
+      PICKUP_PIC: warehouse.pic_name,
+      PICKUP_NAME: warehouse.name,
+    };
+    if (warehouse.mengantar_address_id) payload._id = warehouse.mengantar_address_id;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    });
+    const result = await response.json() as MengantarAddressResponse;
+    if (!response.ok || !result.success || typeof result.data?._id !== 'string') {
+      console.error('Mengantar pickup address registration failed', { status: response.status, message: result.message });
+      return NextResponse.json({ error: result.message || 'Alamat pickup belum berhasil didaftarkan ke Mengantar.' }, { status: 502 });
+    }
+
+    const { error: saveError } = await admin.from('warehouses')
+      .update({ mengantar_address_id: result.data._id })
+      .eq('id', warehouse.id);
+    if (saveError) {
+      console.error('Mengantar pickup address id save failed', saveError.message);
+      return NextResponse.json({ error: 'Alamat berhasil didaftarkan, tetapi ID pickup belum tersimpan di TROLIONLINE.' }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, warehouseId, pickupAddressRegistered: true });
+  } catch (error) {
+    console.error('Mengantar pickup address registration error', error);
+    return NextResponse.json({ error: 'Layanan pendaftaran alamat pickup sedang bermasalah.' }, { status: 502 });
+  }
+}
