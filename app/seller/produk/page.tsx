@@ -49,6 +49,7 @@ export default function ProductsPage() {
   const [soldCount, setSoldCount] = useState('0');
   const [category, setCategory] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
+  const [removedPhotos, setRemovedPhotos] = useState<string[]>([]);
   const [digitalLink, setDigitalLink] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,6 +99,7 @@ export default function ProductsPage() {
     setWarehouseId(product.warehouse_id || '');
     setDigitalLink(product.digital_link || '');
     setPhotos([]);
+    setRemovedPhotos([]);
     setError('');
     setNotice('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -118,6 +120,7 @@ export default function ProductsPage() {
     setWarehouseId('');
     setDigitalLink('');
     setPhotos([]);
+    setRemovedPhotos([]);
   }
 
   async function save(e: FormEvent) {
@@ -138,7 +141,8 @@ export default function ProductsPage() {
       setError('Setiap foto harus JPG, PNG, atau WEBP maksimal 5 MB.');
       return;
     }
-    if ((editing?.image_urls?.length || 0) + photos.length > 5) {
+    const retainedPhotoCount = (editing?.image_urls || []).filter(url => !removedPhotos.includes(url)).length;
+    if (retainedPhotoCount + photos.length > 5) {
       setError('Maksimal 5 foto untuk setiap produk. Hapus atau ganti foto lama terlebih dahulu.');
       return;
     }
@@ -154,7 +158,7 @@ export default function ProductsPage() {
       return;
     }
 
-    let imageUrls = editing?.image_urls || [];
+    let imageUrls = (editing?.image_urls || []).filter(url => !removedPhotos.includes(url));
     const uploadedPaths: string[] = [];
     for (const photo of photos) {
       const path = user.id + '/' + crypto.randomUUID() + '-' + photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -207,6 +211,11 @@ export default function ProductsPage() {
       return;
     }
 
+    if (removedPhotos.length) {
+      const marker = '/storage/v1/object/public/products/';
+      const paths = removedPhotos.flatMap(url => { const index = url.indexOf(marker); return index >= 0 ? [decodeURIComponent(url.slice(index + marker.length))] : []; });
+      if (paths.length) await db.storage.from('products').remove(paths);
+    }
     setNotice(editing ? 'Perubahan produk berhasil disimpan.' : 'Produk disimpan sebagai draf.');
     resetForm();
     await load();
@@ -317,10 +326,10 @@ export default function ProductsPage() {
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <div className="sm:col-span-2">
-                <div className="mb-2 flex flex-wrap gap-2">{(editing?.image_urls||[]).map((url,i)=><img key={url+i} src={url} alt={'Foto produk '+(i+1)} className="h-16 w-16 rounded-xl object-cover"/> )}</div>
+                <div className="mb-2 flex flex-wrap gap-3">{(editing?.image_urls||[]).filter(url=>!removedPhotos.includes(url)).map((url,i)=><div key={url} className="relative"><img src={url} alt={'Foto produk '+(i+1)} className="h-20 w-20 rounded-xl object-cover"/><button type="button" onClick={()=>setRemovedPhotos(old=>[...old,url])} aria-label="Hapus foto lama" className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-black text-white">×</button></div>)}{photos.map((file,i)=><div key={file.name+i} className="flex h-20 w-20 flex-col justify-between rounded-xl border bg-slate-50 p-2"><span className="line-clamp-3 break-all text-[10px]">{file.name}</span><button type="button" onClick={()=>setPhotos(old=>old.filter((_,index)=>index!==i))} className="text-left text-xs font-bold text-red-600">Hapus</button></div>)}</div>
                 <label className="block text-sm font-bold">Foto produk (maksimal 5)
-                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setPhotos(Array.from(e.target.files||[]))} className="mt-1 block w-full text-sm font-normal" />
-                  <span className="mt-1 block text-xs font-normal text-slate-500">Pilih hingga 5 foto JPG, PNG, atau WEBP. Maksimal 5 MB per foto. Foto baru ditambahkan ke foto yang sudah ada.</span>
+                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => {const picked=Array.from(e.target.files||[]);setPhotos(old=>[...old,...picked].slice(0,5));e.currentTarget.value='';}} className="mt-1 block w-full text-sm font-normal" />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Tambahkan foto JPG, PNG, atau WEBP maksimal 5 MB per foto. Foto lama dapat dihapus atau diganti sebelum disimpan. Maksimal 5 foto total.</span>
                 </label>
               </div>
               <div className="sm:col-span-2 flex flex-wrap gap-2">
