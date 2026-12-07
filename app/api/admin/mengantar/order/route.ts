@@ -77,7 +77,7 @@ export async function POST(request:Request){
     if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
    }else{
     const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
-    if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);claimedOrderId=null;return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
+    if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
    }
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order');
    const providerOrder={courier:group.selection.courier,pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
@@ -101,7 +101,7 @@ export async function POST(request:Request){
   const services=[...new Set(allShipments.map(x=>x.service).filter(Boolean))];
   const {error:parentSaveError}=await admin.from('orders').update({mengantar_request_state:parentState,resi:trackingNumbers.join(' / ')||null,courier:couriers.join(', ')||null,service:services.join(', ')||null,mengantar_order_id:allShipments.length===1?allShipments[0].mengantar_order_id:null,mengantar_batch_id:allShipments.length===1?allShipments[0].mengantar_batch_id:null,mengantar_created_at:new Date().toISOString(),status:allPaid?'shipped':'processing',note:allPaid?'Semua pengiriman gudang berhasil dibuat melalui Mengantar.':anyFailed?'Sebagian pengiriman belum berhasil. Perbarui estimasi dan coba kembali untuk gudang yang gagal.':'Pengiriman tercatat di Mengantar; periksa saldo akun untuk menyelesaikan pembayaran yang belum lunas.'}).eq('id',order.id);
   if(parentSaveError)return NextResponse.json({error:'Pengiriman sudah dibuat, tetapi status pesanan belum tersinkron. Jangan buat ulang; hubungi Super Admin.'},{status:500});
-  claimedOrderId=null;
+  
   const failed=results.filter(x=>x.status==='failed');
   return NextResponse.json({ok:failed.length===0,status:parentState,results,message:failed.length?'Sebagian gudang berhasil diproses. Gudang yang gagal dapat dicoba kembali setelah periksa saldo dan layanan.':allPaid?'Semua pengiriman berhasil dibuat dan resi tersimpan.':'Pengiriman dibuat. Jika ada yang belum dibayar, selesaikan pembayaran melalui saldo Mengantar.'},{status:failed.length?207:200});
  }catch(error){
