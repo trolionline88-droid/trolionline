@@ -49,6 +49,25 @@ export async function POST(request:Request){
   const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi,courier,service,shipping_cost').eq('order_id',order.id);
   if(existingError)return NextResponse.json({error:'Status pengiriman sebelumnya belum dapat diperiksa.'},{status:500});
   const existingMap=new Map((existingRows||[]).map(x=>[x.warehouse_id,x]));
+  const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
+  if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
+  const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
+  const prepared=[];
+  for(const warehouseId of warehouseIds){
+   const warehouse=warehouseMap.get(warehouseId);const group=grouped.get(warehouseId)!;const selection=validatedSelections.find(x=>x.warehouseId===warehouseId)!;
+   if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id||!warehouse.address||!warehouse.phone||!warehouse.pic_name)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau alamat pickup belum lengkap dan tersinkron.'},{status:409});
+   let weightGrams=0;let quantity=0;let goodsValue=0;
+   for(const {item,product} of group){const grams=Number(product.weight_gram||0);if(!Number.isSafeInteger(grams)||grams<=0)return NextResponse.json({error:'Berat produk '+(product.name||'')+' belum diisi dalam gram.'},{status:409});weightGrams+=grams*item.quantity;quantity+=item.quantity;goodsValue+=Number(item.line_total??(Number(item.unit_price||0)*item.quantity));}
+   if(!Number.isSafeInteger(goodsValue)||goodsValue<=0)return NextResponse.json({error:'Nilai barang dari gudang '+warehouse.name+' tidak valid.'},{status:409});
+   const weightKg=Math.max(0.1,Math.ceil(weightGrams/100)/10);
+   const estimateUrl=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
+   estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
+   const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
+   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
+   if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
+   prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
+  }
   // Keep the courier and price agreed with the buyer during seller checkout.
   // Re-estimate immediately before booking; do not silently charge a different rate.
   const savedQuotes=(existingRows||[]).filter(x=>Number(x.shipping_cost||0)>0);
@@ -79,25 +98,6 @@ export async function POST(request:Request){
    const balancePayload=await balanceResponse.json() as {success?:boolean;balance?:number;message?:string};
    if(!balanceResponse.ok||!balancePayload.success||typeof balancePayload.balance!=='number'||!Number.isFinite(balancePayload.balance))return NextResponse.json({error:'Saldo Mengantar belum dapat diverifikasi. Periksa saldo akun sebelum membuat pengiriman.'},{status:503});
    if(balancePayload.balance<amountToBook)return NextResponse.json({error:'Saldo Mengantar tidak mencukupi. Saldo saat ini '+Math.round(balancePayload.balance)+' sedangkan kebutuhan pengiriman baru sekitar '+Math.round(amountToBook)+'. Tambah saldo dahulu agar pesanan tidak tercatat tanpa resi.'},{status:409});
-  }
-  const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
-  if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
-  const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
-  const prepared=[];
-  for(const warehouseId of warehouseIds){
-   const warehouse=warehouseMap.get(warehouseId);const group=grouped.get(warehouseId)!;const selection=validatedSelections.find(x=>x.warehouseId===warehouseId)!;
-   if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id||!warehouse.address||!warehouse.phone||!warehouse.pic_name)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau alamat pickup belum lengkap dan tersinkron.'},{status:409});
-   let weightGrams=0;let quantity=0;let goodsValue=0;
-   for(const {item,product} of group){const grams=Number(product.weight_gram||0);if(!Number.isSafeInteger(grams)||grams<=0)return NextResponse.json({error:'Berat produk '+(product.name||'')+' belum diisi dalam gram.'},{status:409});weightGrams+=grams*item.quantity;quantity+=item.quantity;goodsValue+=Number(item.line_total??(Number(item.unit_price||0)*item.quantity));}
-   if(!Number.isSafeInteger(goodsValue)||goodsValue<=0)return NextResponse.json({error:'Nilai barang dari gudang '+warehouse.name+' tidak valid.'},{status:409});
-   const weightKg=Math.max(0.1,Math.ceil(weightGrams/100)/10);
-   const estimateUrl=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
-   estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
-   const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
-   const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
-   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
-   if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
-   prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
   }
   const {data:claimed,error:claimError}=await admin.from('orders').update({mengantar_request_state:'submitting'}).eq('id',order.id).in('mengantar_request_state',['not_requested','failed']).select('id').maybeSingle();
   if(claimError||!claimed)return NextResponse.json({error:'Pesanan sedang diproses oleh permintaan pengiriman lain.'},{status:409});
