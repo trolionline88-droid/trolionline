@@ -56,7 +56,7 @@ export async function POST(request:Request){
    for(const group of prepared){
     const saved=existingMap.get(group.warehouseId);
     if(!saved||!saved.courier||saved.courier.toLowerCase()!==group.selection.courier.toLowerCase()||
-       (saved.service||'')!==(group.selection.serviceCode||'')||
+       (saved.service||'')!==((group.rate.serviceCode||group.rate.service)||'')||
        Number(saved.shipping_cost)!==group.rate.price){
      return NextResponse.json({error:'Tarif atau pilihan kurir gudang '+group.warehouse.name+' berbeda dari ongkir yang disetujui pembeli. Jangan buat resi dengan biaya berbeda; periksa pesanan dan lakukan konfirmasi ulang.'},{status:409});
     }
