@@ -106,3 +106,14 @@ test('guest payment proof rejects oversized multipart bodies before parsing form
   assert.match(route, /MAX_PAYMENT_PROOF_SIZE \+ 128 \* 1024/);
   assert.match(route, /status: 413/);
 });
+
+
+test('multi-warehouse tracking queries run concurrently and preserve partial results on courier errors', () => {
+  const admin = read('app/api/admin/mengantar/track/route.ts');
+  const seller = read('app/api/seller/mengantar/track/route.ts');
+  for (const route of [admin, seller]) {
+    assert.match(route, /Promise\.all\(records\.map\(async shipment/);
+    assert.match(route, /catch\(error\)[\s\S]*?layanan pelacakan sementara tidak dapat dihubungi/);
+    assert.match(route, /histories\.flat\(\)/);
+  }
+});
