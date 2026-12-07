@@ -20,7 +20,9 @@
     "test:tenant-isolation": "node --test tests/tenant-isolation.test.mjs",
     "test:checkout-retention": "node --test tests/checkout-retention.test.mjs",
     "test:order-integrity": "node --test tests/order-shipment-integrity.test.mjs",
-    "test:active-dropship-supplier": "node --test tests/active-dropship-supplier.test.mjs"
+    "test:active-dropship-supplier": "node --test tests/active-dropship-supplier.test.mjs",
+    "test:admin-multidropship": "node --test tests/admin-multidropship-schema.test.mjs",
+    "test:admin-export": "node --test tests/admin-export-security.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
