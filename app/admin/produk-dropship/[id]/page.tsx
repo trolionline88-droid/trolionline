@@ -1,0 +1,3 @@
+import AdminDropshipProducts from '../../../../components/admin-dropship-products';
+import Link from 'next/link';
+export default async function Page({params}:{params:Promise<{id:string}>}){const {id}=await params;return <><div className="mx-auto max-w-6xl px-4 pt-6"><Link href="/admin/produk-dropship" className="text-sm font-bold text-[#14213d]">← Kembali ke daftar produk</Link><h1 className="mt-3 text-2xl font-black text-[#14213d]">Detail & Ubah Produk</h1><p className="mt-1 text-sm text-slate-500">Periksa informasi produk dan simpan perubahan dari halaman ini.</p></div><AdminDropshipProducts view="form" productId={id}/></>;}
