@@ -66,18 +66,24 @@ export async function POST(request:Request){
   if(error){console.error('checkout insert failed',error.message);return NextResponse.json({error:'Pesanan belum berhasil disimpan. Silakan coba kembali.'},{status:500});}
   const {error:reservationError}=await admin.rpc('reserve_order_stock',{p_order_id:order.id});
   if(reservationError){
-   await admin.from('orders').delete().eq('id',order.id);
+   const {error:cancelError}=await admin.from('orders').update({status:'cancelled',note:'Checkout otomatis dibatalkan karena stok berubah sebelum reservasi berhasil.'}).eq('id',order.id);
+   if(cancelError)console.error('checkout failed-order retention update failed',cancelError.message);
+   await admin.from('audit_logs').insert({actor_id:user?.id??null,action:'order_checkout_stock_rejected',entity_type:'order',entity_id:order.id,details:{store_id:store.id,reason:reservationError.message}});
    console.warn('checkout stock reservation rejected',reservationError.message);
-   return NextResponse.json({error:'Stok baru saja berubah atau tidak lagi tersedia. Silakan perbarui keranjang.'},{status:409});
+   return NextResponse.json({error:'Stok baru saja berubah atau tidak lagi tersedia. Pesanan dibatalkan dan keranjang perlu diperbarui.'},{status:409});
   }
   const accessToken=randomBytes(32).toString('base64url');
   const tokenHash=createHash('sha256').update(accessToken).digest('hex');
   const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
   const {error:tokenError}=await admin.from('order_access_tokens').insert({order_id:order.id,token_hash:tokenHash,expires_at:expiresAt});
   if(tokenError){
-   await admin.from('orders').delete().eq('id',order.id);
+   const {error:releaseError}=await admin.from('order_stock_reservations').update({released_at:new Date().toISOString()}).eq('order_id',order.id).is('released_at',null);
+   if(releaseError)console.error('checkout stock release failed after token error',releaseError.message);
+   const {error:cancelError}=await admin.from('orders').update({status:'cancelled',note:'Checkout otomatis dibatalkan karena tautan akses pesanan gagal dibuat.'}).eq('id',order.id);
+   if(cancelError)console.error('checkout failed-order retention update failed',cancelError.message);
+   await admin.from('audit_logs').insert({actor_id:user?.id??null,action:'order_checkout_token_failed',entity_type:'order',entity_id:order.id,details:{store_id:store.id,stock_released:!releaseError}});
    console.error('checkout access token creation failed',tokenError.message);
-   return NextResponse.json({error:'Tautan pesanan belum dapat dibuat. Silakan ulangi pesanan.'},{status:500});
+   return NextResponse.json({error:'Tautan pesanan belum dapat dibuat. Pesanan dibatalkan; silakan ulangi.'},{status:500});
   }
   await admin.from('audit_logs').insert({actor_id:user?.id??null,action:'order_created',entity_type:'order',entity_id:order.id,details:{store_id:store.id,subtotal,discount,promo_id:promoId,item_count:items.length}});
   return NextResponse.json({ok:true,id:order.id,code:order.code,total:order.total,discount,trackingToken:accessToken});
