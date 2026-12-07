@@ -19,7 +19,8 @@
     "test:security-grants": "node --test tests/security-grants.test.mjs",
     "test:tenant-isolation": "node --test tests/tenant-isolation.test.mjs",
     "test:checkout-retention": "node --test tests/checkout-retention.test.mjs",
-    "test:order-integrity": "node --test tests/order-shipment-integrity.test.mjs"
+    "test:order-integrity": "node --test tests/order-shipment-integrity.test.mjs",
+    "test:active-dropship-supplier": "node --test tests/active-dropship-supplier.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
