@@ -14,7 +14,7 @@ export default function DaftarPage(){
  function metadata(phone:string){return {account_type:'seller',store_name:form.store.trim(),full_name:form.fullName.trim(),phone,email:form.email.trim().toLowerCase(),personal_address:form.personalAddress.trim(),personal_province:personalRegion?.province||'',personal_city:personalRegion?.cityRaw||personalRegion?.city||'',personal_district:personalRegion?.district||'',personal_village:personalRegion?.village||'',personal_postal_code:personalRegion?.postalCode||'',personal_address_region_id:personalRegion?.id||'',personal_destination_code:personalRegion?.destinationCode||'',business_name:form.businessName.trim(),business_type:form.businessType.trim(),business_address:form.businessAddress.trim(),business_province:businessRegion?.province||'',business_city:businessRegion?.cityRaw||businessRegion?.city||'',business_district:businessRegion?.district||'',business_village:businessRegion?.village||'',business_postal_code:businessRegion?.postalCode||'',business_address_region_id:businessRegion?.id||'',business_destination_code:businessRegion?.destinationCode||'',bank_name:form.bankName.trim(),bank_account_number:form.bankAccountNumber.trim(),bank_account_name:form.bankAccountName.trim()};}
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setError('');setMessage('');const phone=toE164(form.phone);
-  if(!personalRegion||!businessRegion){setError('Lengkapi wilayah alamat pribadi dan alamat usaha sampai kode pos.');setBusy(false);return;}
+  if(!personalRegion||!businessRegion){setError(!personalRegion&&!businessRegion?'Pilih provinsi, kota/kabupaten, kecamatan, kelurahan/desa, dan kode pos untuk alamat pribadi serta alamat usaha.':!personalRegion?'Lengkapi pilihan wilayah alamat pribadi sampai kode pos.':'Lengkapi pilihan wilayah alamat usaha sampai kode pos.');setBusy(false);return;}
   if(!/^\+[1-9]\d{7,14}$/.test(phone)){setError('Masukkan nomor WhatsApp aktif dengan kode negara, misalnya +6281234567890.');setBusy(false);return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())){setError('Masukkan alamat email yang valid.');setBusy(false);return;}
   if(form.password.length<8){setError('Kata sandi minimal 8 karakter.');setBusy(false);return;}
@@ -35,7 +35,7 @@ export default function DaftarPage(){
   try{
    const db=createClient();const {data,error}=await db.auth.verifyOtp({phone:pendingPhone,token:otp,type:'sms'});
    if(error||!data.session){setError('Kode tidak cocok atau sudah kedaluwarsa. Periksa WhatsApp dan coba lagi.');return;}
-   const {data:updated,error:emailError}=await db.auth.updateUser({email:form.email.trim().toLowerCase()});
+   const {data:updated,error:emailError}=await db.auth.updateUser({email:form.email.trim().toLowerCase()},{emailRedirectTo:window.location.origin+'/auth/callback?next=/seller'});
    if(emailError){setError('Nomor WhatsApp sudah terverifikasi, tetapi email belum dapat ditautkan. Masuk dengan WhatsApp lalu hubungi bantuan untuk menyelesaikan email.');return;}
    setAwaitingOtp(false);
    if(updated.user.email===form.email.trim().toLowerCase()){router.replace('/seller');router.refresh();return;}
