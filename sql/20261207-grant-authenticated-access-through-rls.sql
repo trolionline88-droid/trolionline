@@ -3,6 +3,7 @@ grant select,insert,update on public.affiliate_commissions to authenticated;
 grant select,insert,update on public.affiliate_links to authenticated;
 grant select,update on public.dropship_orders to authenticated;
 grant select,insert,update on public.dropship_products to authenticated;
+grant select,insert,update on public.dropship_categories to authenticated;
 grant select,insert,update on public.membership_payments to authenticated;
 grant select,insert,update on public.order_payment_submissions to authenticated;
 grant select,insert,update on public.orders to authenticated;
