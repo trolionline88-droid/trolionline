@@ -27,7 +27,7 @@ export async function GET(request:Request){
   const {data:province}=await admin.from('indonesia_regions').select('code,name,level').eq('code',city?.parent_code||'').maybeSingle();
   if(!district||!city||!province)return NextResponse.json({error:'Susunan wilayah tidak lengkap.'},{status:500});
 
-  const keywords=Array.from(new Set([leaf.name,district.name+' '+city.name,city.name]));
+  // Prefer narrow combinations first: a leaf name alone can match many regions nationwide\n  // and may be truncated by the provider's search response before this city appears.\n  const keywords=Array.from(new Set([leaf.name+' '+district.name,district.name+' '+city.name,leaf.name,city.name]));
   const providerRows:ProviderRow[]=[];
   for(const keyword of keywords){
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/address/search');
