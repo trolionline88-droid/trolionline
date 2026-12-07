@@ -30,7 +30,7 @@ export async function POST(request:Request){
   const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
-  if(!['not_requested','failed'].includes(order.mengantar_request_state))return NextResponse.json({error:'Pengiriman untuk pesanan ini sudah pernah diminta atau sedang diproses. Periksa daftar resi sebelum mencoba lagi.'},{status:409});
+  if(!['not_requested','failed'].includes(order.mengantar_request_state||'not_requested'))return NextResponse.json({error:'Pengiriman untuk pesanan ini sudah pernah diminta atau sedang diproses. Periksa daftar resi sebelum mencoba lagi.'},{status:409});
   const items=Array.isArray(order.items)?order.items as Item[]:[];
   if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum memiliki referensi produk dan jumlah yang valid.'},{status:409});
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
