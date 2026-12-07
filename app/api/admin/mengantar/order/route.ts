@@ -41,7 +41,7 @@ export async function POST(request:Request){
   for(const item of items){const product=productMap.get(item.product_id);const warehouseId=item.warehouse_id||product?.warehouse_id;if(!product||!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const group=grouped.get(warehouseId)||[];group.push({item,product});grouped.set(warehouseId,group);}
   const warehouseIds=[...grouped.keys()];
   if(validatedSelections.length!==warehouseIds.length||warehouseIds.some(id=>!validatedSelections.some(s=>s.warehouseId===id)))return NextResponse.json({error:'Pilih satu layanan kurir untuk setiap gudang yang ada dalam pesanan.'},{status:400});
-  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').in('id',warehouseIds);
+  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang tidak ditemukan.'},{status:409});
   const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
   const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi').eq('order_id',order.id);
