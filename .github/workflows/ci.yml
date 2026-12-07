@@ -34,6 +34,9 @@ jobs:
       - run: npm run test:checkout-retention
       - run: npm run test:order-integrity
       - run: npm run test:active-dropship-supplier
+      - run: npm run test:admin-multidropship
+      - run: npm run test:admin-export
+      - run: npm run test:active-dropship-supplier
       - run: npm run typecheck
       - run: npm run build
       - name: Install browser engines for responsive checks
