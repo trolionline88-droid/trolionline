@@ -11,7 +11,8 @@ const kindLabel:Record<string,string>={shipping_deposit:'Setoran ongkir',shippin
 export default function AdminFinancePage(){
  const [memberships,setMemberships]=useState<ReviewItem[]>([]);const [deposits,setDeposits]=useState<ReviewItem[]>([]);
  const [kinds,setKinds]=useState<KindSummary[]>([]);const [daily,setDaily]=useState<DailyRow[]>([]);const [sellers,setSellers]=useState<SellerRow[]>([]);
- const [dateFrom,setDateFrom]=useState(()=>{const d=new Date();d.setDate(d.getDate()-30);return d.toISOString().slice(0,10);});const [dateTo,setDateTo]=useState(()=>new Date().toISOString().slice(0,10));\n const [note,setNote]=useState('');const [busy,setBusy]=useState('');const [error,setError]=useState('');const [message,setMessage]=useState('');
+ const [dateFrom,setDateFrom]=useState(()=>{const d=new Date();d.setDate(d.getDate()-30);return d.toISOString().slice(0,10);});const [dateTo,setDateTo]=useState(()=>new Date().toISOString().slice(0,10));
+ const [note,setNote]=useState('');const [busy,setBusy]=useState('');const [error,setError]=useState('');const [message,setMessage]=useState('');
  async function load(){
   const db=createClient();setError('');
   const [m,d,k,dy,s]=await Promise.all([
