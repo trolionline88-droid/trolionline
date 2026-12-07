@@ -23,7 +23,8 @@
     "test:active-dropship-supplier": "node --test tests/active-dropship-supplier.test.mjs",
     "test:admin-multidropship": "node --test tests/admin-multidropship-schema.test.mjs",
     "test:admin-export": "node --test tests/admin-export-security.test.mjs",
-    "test:admin-member-audit": "node --test tests/admin-member-audit.test.mjs"
+    "test:admin-member-audit": "node --test tests/admin-member-audit.test.mjs",
+    "test:rls-table-grants": "node --test tests/rls-table-grants.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
