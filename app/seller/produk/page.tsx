@@ -15,6 +15,7 @@ type Product = {
   sku: string | null;
   image_urls: string[] | null;
   weight_gram: number | null;
+  volume_p: string | null;
   warehouse_id: string | null;
 };
 type Warehouse = { id: string; name: string; is_active: boolean };
@@ -31,6 +32,7 @@ export default function ProductsPage() {
   const [rows, setRows] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [weightGram, setWeightGram] = useState('');
+  const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
@@ -57,7 +59,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,warehouse_id')
+      .select('id,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -83,6 +85,7 @@ export default function ProductsPage() {
     setPrice(String(product.price));
     setStock(String(product.stock ?? 0));
     setWeightGram(String(product.weight_gram ?? ''));
+    setVolume(product.volume_p || '');
     setWarehouseId(product.warehouse_id || '');
     setPhoto(null);
     setError('');
@@ -98,6 +101,7 @@ export default function ProductsPage() {
     setPrice('');
     setStock('');
     setWeightGram('');
+    setVolume('');
     setWarehouseId('');
     setPhoto(null);
   }
@@ -153,6 +157,9 @@ export default function ProductsPage() {
       stock: parsedStock,
       image_urls: imageUrls,
       weight_gram: Number(weightGram),
+      volume_p: volume.trim() || null,
+      volume_l: null,
+      volume_t: null,
       warehouse_id: warehouseId,
     };
 
@@ -257,7 +264,7 @@ export default function ProductsPage() {
                 <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Kategori
-                <input list="seller-product-categories" value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" /><datalist id="seller-product-categories">{Array.from(new Set([...categories,...rows.map(row=>row.category).filter((value):value is string=>Boolean(value?.trim()))])).map(value=><option key={value} value={value}/>)}</datalist>
+                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Ketik kategori produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Deskripsi
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
@@ -270,7 +277,10 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Harga jual (Rp)
                 <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              <label className="block text-sm font-bold">Berat per produk (gram)\n                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />\n                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>\n              </label>\n              <label className="block text-sm font-bold">Gudang pengiriman\n                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">\n                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}\n                </select>\n                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>\n              </label>\n              <label className="block text-sm font-bold">Stok
+              <label className="block text-sm font-bold">Berat per produk (gram)\n                <input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />\n                <span className="mt-1 block text-xs font-normal text-slate-500">Berat digunakan untuk menghitung ongkos kirim.</span>\n              </label>\n              <label className="block text-sm font-bold">Volume produk (cm³)
+                <input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+              </label>
+              <label className="block text-sm font-bold">Gudang pengiriman\n                <select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal">\n                  <option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}\n                </select>\n                <span className="mt-1 block text-xs font-normal text-slate-500">Gudang ini otomatis menjadi alamat asal saat ongkir dihitung.</span>\n              </label>\n              <label className="block text-sm font-bold">Stok
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">
@@ -286,10 +296,10 @@ export default function ProductsPage() {
             </div>
             {rows.length ? rows.map(product => (
               <div key={product.id} className="flex items-center gap-3 border-b py-4">
-                {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-14 w-14 rounded-xl object-cover" />}
+                {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-12 w-12 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{product.name}</p>
-                  <p className="text-sm text-slate-500">{money(product.price)} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'}</p>
+                  <p className="text-sm text-slate-500">{money(product.price)} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · Volume {product.volume_p||'—'} cm³</p>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2">
                   <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
