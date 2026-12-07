@@ -40,6 +40,7 @@ export default function WarehousesPage(){
   function reset(){setDraft(empty);setRegion(null);setEditing(null);}
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!userId)return;
+    if(!region){setError('Pilih wilayah gudang dari hasil pencarian agar provinsi, kota, kecamatan, kelurahan, dan kode pos tersimpan dengan benar.');return;}
     if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
