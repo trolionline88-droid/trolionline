@@ -46,7 +46,7 @@ export async function POST(request:Request){
   const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi').eq('order_id',order.id);
   if(existingError)return NextResponse.json({error:'Status pengiriman sebelumnya belum dapat diperiksa.'},{status:500});
   const existingMap=new Map((existingRows||[]).map(x=>[x.warehouse_id,x]));
-  for(const id of warehouseIds){const existing=existingMap.get(id);if(existing&&['submitting','created','created_unpaid'].includes(existing.request_state))return NextResponse.json({error:'Pengiriman gudang '+(warehouseMap.get(id)?.name||'')+' sudah dibuat atau sedang diproses. Jangan kirim ulang.'},{status:409});}
+  for(const id of warehouseIds){const existing=existingMap.get(id);if(existing&&existing.request_state==='submitting')return NextResponse.json({error:'Pengiriman gudang '+(warehouseMap.get(id)?.name||'')+' sedang diproses. Jangan kirim ulang sebelum hasilnya dipastikan.'},{status:409});}
   const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
   if(phone.length<10||phone.length>15||!order.buyer_name||!order.buyer_address||!order.buyer_address_region_id)return NextResponse.json({error:'Nama, nomor telepon, alamat lengkap, dan wilayah tujuan pembeli wajib valid.'},{status:409});
   const addressParts=[order.buyer_address,order.buyer_village,order.buyer_district,order.buyer_city,order.buyer_province,order.buyer_postal_code].filter(Boolean);
@@ -71,6 +71,7 @@ export async function POST(request:Request){
   const results:Array<{warehouse:string;status:string;trackingNumber:string|null}>=[];
   for(const group of prepared){
    const existing=existingMap.get(group.warehouseId);
+   if(existing&&['created','created_unpaid'].includes(existing.request_state)){results.push({warehouse:group.warehouse.name,status:existing.request_state,trackingNumber:existing.resi});continue;}
    let shipmentId:string;
    if(existing){
     const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
