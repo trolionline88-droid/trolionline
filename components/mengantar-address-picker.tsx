@@ -48,7 +48,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const field='mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-normal text-slate-900 disabled:bg-slate-100 disabled:text-slate-500';
- useEffect(()=>{if(!value){setProvince('');setCity('');setDistrict('');setVillage('');setPostal('');setRows([]);setCities([]);setDistricts([]);setVillages([]);setPostals([]);return;}setProvince(PROVINCES.find(x=>norm(x)===norm(value.province))||value.province);setCity(value.city);setDistrict(value.district);setVillage(value.village);setPostal(value.postalCode);setRows([value]);setCities(value.city?[value.city]:[]);setDistricts(value.district?[value.district]:[]);setVillages(value.village?[value.village]:[]);setPostals(value.postalCode?[value.postalCode]:[]);},[value?.id]);
+ useEffect(()=>{if(!value)return;setProvince(PROVINCES.find(x=>norm(x)===norm(value.province))||value.province);setCity(value.city);setDistrict(value.district);setVillage(value.village);setPostal(value.postalCode);setRows([value]);setCities(value.city?[value.city]:[]);setDistricts(value.district?[value.district]:[]);setVillages(value.village?[value.village]:[]);setPostals(value.postalCode?[value.postalCode]:[]);},[value?.id]);
  async function chooseProvince(next:string){
   setProvince(next);setCity('');setDistrict('');setVillage('');setPostal('');setRows([]);setCities([]);setDistricts([]);setVillages([]);setPostals([]);onChange(null);setError('');
   if(!next)return;
