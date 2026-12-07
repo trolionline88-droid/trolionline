@@ -26,11 +26,11 @@ test('dashboard drawer has keyboard, route-change, overlay and hidden-state prot
   assert.match(shell, /document\.body\.style\.overflow/);
 });
 
-test('address lookup validates keyword, deduplicates region IDs and bounds results', () => {
+test('address lookup validates keyword, deduplicates region IDs and preserves all provider results', () => {
   const route = read('app/api/alamat/search/route.ts');
   assert.match(route, /keyword\.length < 3 \|\| keyword\.length > 80/);
   assert.match(route, /seenRegionIds\.has\(id\)/);
-  assert.match(route, /\.slice\(0, 100\)/);
+  assert.doesNotMatch(route, /\.slice\(0, 100\)/);
   for (const field of ['province:', 'city:', 'district:', 'village:', 'postalCode:', 'destinationCode:', 'originCode:']) {
     assert.ok(route.includes(field), 'missing normalized address field: ' + field);
   }
@@ -90,10 +90,10 @@ test('Mengantar estimates and shipment creation only load warehouses owned by th
   assert.match(create, /warehouses\.length!==warehouseIds\.length/);
 });
 
-test('Mengantar estimate excludes COD-incompatible and unsupported rates before Admin selection', () => {
+test('Mengantar NON-COD estimate keeps couriers even when COD is unsupported', () => {
   const estimate = read('app/api/admin/mengantar/estimate/route.ts');
   assert.match(estimate, /unsupportedCod:v\.unsupported_cod===true/);
-  assert.match(estimate, /!x\.unsupportedCod/);
+  assert.match(estimate, /!x\.unsupported/);\n  assert.doesNotMatch(estimate, /!x\.unsupportedCod/);
 });
 
 
