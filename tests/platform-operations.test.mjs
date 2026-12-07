@@ -93,7 +93,8 @@ test('Mengantar estimates and shipment creation only load warehouses owned by th
 test('Mengantar NON-COD estimate keeps couriers even when COD is unsupported', () => {
   const estimate = read('app/api/admin/mengantar/estimate/route.ts');
   assert.match(estimate, /unsupportedCod:v\.unsupported_cod===true/);
-  assert.match(estimate, /!x\.unsupported/);\n  assert.doesNotMatch(estimate, /!x\.unsupportedCod/);
+  assert.match(estimate, /!x\.unsupported/);
+  assert.doesNotMatch(estimate, /!x\.unsupportedCod/);
 });
 
 
