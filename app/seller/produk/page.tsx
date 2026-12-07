@@ -167,7 +167,9 @@ export default function ProductsPage() {
 
     if (result.error) {
       if (uploadedPath) await db.storage.from('products').remove([uploadedPath]);
-      setError('Produk belum tersimpan. Periksa kembali data dan izin toko.');
+      setError(result.error.code === '23503'
+        ? 'Gudang pengiriman harus merupakan gudang milik toko Anda. Pilih gudang yang sesuai lalu coba lagi.'
+        : 'Produk belum tersimpan. Periksa kembali data dan izin toko.');
       setBusy(false);
       return;
     }
