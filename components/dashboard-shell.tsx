@@ -92,10 +92,12 @@ export default function DashboardShell({
       { label: 'Dashboard', href: '/admin/multidropship' },
       { label: 'Produk', href: '/admin/produk-dropship' },
       { label: 'Supplier/Gudang', href: '/admin/supplier-dropship' },
+      { label: 'Kategori Produk', href: '/admin/kategori-dropship' },
       { label: 'Pesanan Dropship', href: '/admin/pesanan-dropship' },
     ] },
     { title: 'PENGATURAN', items: [
       { label: 'Platform', href: '/admin/pengaturan' },
+      { label: 'Ekspor Data', href: '/admin/ekspor' },
     ] },
   ];
 
