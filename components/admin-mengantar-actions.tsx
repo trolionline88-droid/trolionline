@@ -5,7 +5,7 @@ type HistoryItem={date:string;description:string};
 type Estimate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean};
 type EstimateGroup={warehouseId:string;warehouse:string;weightKg:number;quantity:number;estimates:Estimate[]};
 const money=(value:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(value||0);
-export default function AdminMengantarActions({orderId,canCreate,hasTracking}:{orderId:string;canCreate:boolean;hasTracking:boolean}){
+export default function AdminMengantarActions({orderId,canCreate,hasTracking,canPayUnpaid}:{orderId:string;canCreate:boolean;hasTracking:boolean;canPayUnpaid:boolean}){
  const router=useRouter();const [groups,setGroups]=useState<EstimateGroup[]>([]);const [selected,setSelected]=useState<Record<string,number>>({});
  const [loadingEstimate,setLoadingEstimate]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [message,setMessage]=useState('');const [history,setHistory]=useState<HistoryItem[]>([]);
  async function loadEstimates(){
@@ -26,6 +26,13 @@ export default function AdminMengantarActions({orderId,canCreate,hasTracking}:{o
   catch(e){setError(e instanceof Error?e.message:'Terjadi kendala.');await loadEstimates();}
   finally{setBusy(false);}
  }
+ async function payUnpaid(){
+  if(!window.confirm('Bayar ongkir pengiriman yang tertunda menggunakan saldo akun Mengantar sekarang? Pastikan saldo mencukupi.'))return;
+  setBusy(true);setError('');setMessage('');
+  try{const response=await fetch('/api/admin/mengantar/pay-unpaid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Pembayaran ongkir belum berhasil.');setMessage(data.message||'Pembayaran ongkir berhasil diproses.');router.refresh();}
+  catch(e){setError(e instanceof Error?e.message:'Terjadi kendala saat membayar ongkir.');}
+  finally{setBusy(false);}
+ }
  async function track(){
   setBusy(true);setError('');setMessage('');
   try{const response=await fetch('/api/admin/mengantar/track?orderId='+encodeURIComponent(orderId),{cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Riwayat belum tersedia.');setHistory(Array.isArray(data.history)?data.history:[]);setMessage('Riwayat pengiriman berhasil diperbarui.');}
@@ -39,6 +46,7 @@ export default function AdminMengantarActions({orderId,canCreate,hasTracking}:{o
    {groups.length>0&&<button onClick={create} disabled={busy||loadingEstimate} className="w-full rounded-lg bg-orange-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{busy?'Memproses pengiriman...':'Buat semua pengiriman & resi'}</button>}
    <p className="text-xs text-slate-600">Pilihan kurir diambil dari cakupan rute aktual. Layanan NON-COD dapat dipilih; pastikan saldo akun Mengantar mencukupi.</p>
   </div>}
+  {canPayUnpaid&&<button onClick={()=>void payUnpaid()} disabled={busy} className="mt-2 w-full rounded-lg bg-amber-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{busy?'Memproses pembayaran...':'Bayar ongkir tertunda dari saldo Mengantar'}</button>}
   {hasTracking&&<button onClick={track} disabled={busy} className="mt-2 rounded-lg border border-orange-300 bg-white px-4 py-2 text-sm font-bold text-orange-800 disabled:opacity-50">{busy?'Memuat...':'Perbarui riwayat pengiriman'}</button>}
   {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}{message&&<p role="status" className="mt-2 whitespace-pre-line text-sm text-emerald-700">{message}</p>}
   {history.length>0&&<ol className="mt-3 space-y-2 border-l-2 border-orange-300 pl-4">{history.map((item,index)=><li key={index} className="text-sm"><p className="font-bold">{item.description||'Status diperbarui'}</p><p className="text-xs text-slate-500">{item.date}</p></li>)}</ol>}
