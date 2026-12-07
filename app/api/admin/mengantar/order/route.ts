@@ -11,10 +11,12 @@ function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true})).filter(x=>SUPPORTED_COURIERS.has(x.courier.toLowerCase())&&!x.unsupported&&!x.unsupportedCod&&Number.isFinite(x.price)&&x.price>0);
+ return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true}))
+  // unsupported_cod is only a COD restriction. TROLIONLINE submits NON-COD orders.
+  .filter(x=>SUPPORTED_COURIERS.has(x.courier.toLowerCase())&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function POST(request:Request){
-  try{
+ try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
   const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
   const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
@@ -63,7 +65,7 @@ export async function POST(request:Request){
    estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
    const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
    const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
-   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
+   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
    if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
    prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
   }
@@ -92,7 +94,7 @@ export async function POST(request:Request){
    if(saveError){console.error('Mengantar shipment created but child save failed',{orderId:order.id,shipmentId,providerOrderId});return NextResponse.json({error:'Pengiriman gudang '+group.warehouse.name+' sudah dibuat di Mengantar tetapi pencatatan lokal gagal. Jangan ulangi; lakukan rekonsiliasi.'},{status:500});}
    results.push({warehouse:group.warehouse.name,status:paid?'created':'created_unpaid',trackingNumber:tracking});
   }
-  const {data:allShipments,error:reloadError}=await admin.from('order_shipments').select('warehouse_id,request_state,resi,courier,service,mengantar_order_id,mengantar_batch_id').eq('order_id',order.id);
+  const {data:allShipments,error:reloadError}=await admin.from('order_shipments').select('warehouse_id,request_state,resi,courier,service,mengantar_order_id,mengantar_batch_id,shipping_cost').eq('order_id',order.id);
   if(reloadError||!allShipments)return NextResponse.json({error:'Pengiriman sudah dikirim ke Mengantar tetapi status gabungan belum dapat dibaca. Jangan buat ulang.'},{status:500});
   const expectedComplete=warehouseIds.every(id=>allShipments.some(x=>x.warehouse_id===id&&['created','created_unpaid'].includes(x.request_state)));
   const allPaid=warehouseIds.every(id=>allShipments.some(x=>x.warehouse_id===id&&x.request_state==='created'&&!!x.resi));
@@ -101,9 +103,9 @@ export async function POST(request:Request){
   const trackingNumbers=allShipments.map(x=>x.resi).filter((x):x is string=>!!x);
   const couriers=[...new Set(allShipments.map(x=>x.courier).filter(Boolean))];
   const services=[...new Set(allShipments.map(x=>x.service).filter(Boolean))];
-  const {error:parentSaveError}=await admin.from('orders').update({mengantar_request_state:parentState,resi:trackingNumbers.join(' / ')||null,courier:couriers.join(', ')||null,service:services.join(', ')||null,mengantar_order_id:allShipments.length===1?allShipments[0].mengantar_order_id:null,mengantar_batch_id:allShipments.length===1?allShipments[0].mengantar_batch_id:null,mengantar_created_at:new Date().toISOString(),status:allPaid?'shipped':'processing',note:allPaid?'Semua pengiriman gudang berhasil dibuat melalui Mengantar.':anyFailed?'Sebagian pengiriman belum berhasil. Perbarui estimasi dan coba kembali untuk gudang yang gagal.':'Pengiriman tercatat di Mengantar; periksa saldo akun untuk menyelesaikan pembayaran yang belum lunas.'}).eq('id',order.id);
+  const totalShipping=allShipments.reduce((sum,x)=>sum+Math.max(0,Number(x.shipping_cost||0)),0);
+  const {error:parentSaveError}=await admin.from('orders').update({mengantar_request_state:parentState,resi:trackingNumbers.join(' / ')||null,courier:couriers.join(', ')||null,service:services.join(', ')||null,shipping_cost:totalShipping,mengantar_order_id:allShipments.length===1?allShipments[0].mengantar_order_id:null,mengantar_batch_id:allShipments.length===1?allShipments[0].mengantar_batch_id:null,mengantar_created_at:new Date().toISOString(),status:allPaid?'shipped':'processing',note:allPaid?'Semua pengiriman gudang berhasil dibuat melalui Mengantar.':anyFailed?'Sebagian pengiriman belum berhasil. Perbarui estimasi dan coba kembali untuk gudang yang gagal.':'Pengiriman tercatat di Mengantar; periksa saldo akun untuk menyelesaikan pembayaran yang belum lunas.'}).eq('id',order.id);
   if(parentSaveError)return NextResponse.json({error:'Pengiriman sudah dibuat, tetapi status pesanan belum tersinkron. Jangan buat ulang; hubungi Super Admin.'},{status:500});
-  
   const failed=results.filter(x=>x.status==='failed');
   return NextResponse.json({ok:failed.length===0,status:parentState,results,message:failed.length?'Sebagian gudang berhasil diproses. Gudang yang gagal dapat dicoba kembali setelah periksa saldo dan layanan.':allPaid?'Semua pengiriman berhasil dibuat dan resi tersimpan.':'Pengiriman dibuat. Jika ada yang belum dibayar, selesaikan pembayaran melalui saldo Mengantar.'},{status:failed.length?207:200});
  }catch(error){
