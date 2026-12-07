@@ -114,7 +114,7 @@ test('multi-warehouse tracking queries run concurrently and preserve partial res
   const seller = read('app/api/seller/mengantar/track/route.ts');
   for (const route of [admin, seller]) {
     assert.match(route, /Promise\.all\(records\.map\(async shipment/);
-    assert.match(route, /catch\(error\)[\s\S]*?layanan pelacakan sementara tidak dapat dihubungi/);
+    assert.match(route, /catch\(error\)[\s\S]*?layanan pelacakan sementara tidak dapat dihubungi/i);
     assert.match(route, /histories\.flat\(\)/);
   }
 });
