@@ -4,13 +4,13 @@ import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type OrderItem={product_id?:string;quantity?:number;warehouse_id?:string|null;name?:string};
-type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean};
+type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean};
 function parseRates(payload:unknown):Rate[]{
  const root=payload as {data?:unknown};const data=root?.data;
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true})).filter(x=>!rows.find(([key,v])=>String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key).toLowerCase()===x.courier.toLowerCase())?.[1].unsupported&&Number.isFinite(x.price)&&x.price>0);
+ return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true})).filter(x=>!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function GET(request:Request){
  try{
