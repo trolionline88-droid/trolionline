@@ -46,6 +46,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Data wilayah belum dapat dibaca dari Mengantar.' }, { status: 502 });
     }
     const seenRegionIds = new Set<string>();
+    // Mengantar's documented address search has no page parameter. Do not
+    // truncate the returned destinations: province/city searches can contain
+    // more than 100 villages and truncation silently hides valid regions.
     const data = payload.data
       .filter((item) => item && typeof item._id === 'string' && item._id.trim().length > 0)
       .filter((item) => {
@@ -54,7 +57,6 @@ export async function GET(request: Request) {
         seenRegionIds.add(id);
         return true;
       })
-      .slice(0, 100)
       .map((item) => ({
       id: item._id.trim(),
       province: item.PROVINCE_NAME || '',
