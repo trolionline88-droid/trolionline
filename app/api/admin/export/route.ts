@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '../../../../lib/supabase/server';
+import {createAdminClient} from '../../../../lib/supabase/admin';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 const datasets:Record<string,{table:string;label:string;date:string}> = {
  members:{table:'profiles',label:'member',date:'created_at'},
@@ -27,7 +28,7 @@ export async function GET(request:Request){
  const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
  const url=new URL(request.url);const key=url.searchParams.get('dataset')||'';const config=datasets[key];if(!config)return NextResponse.json({error:'Jenis data tidak dikenal.'},{status:400});
  const from=url.searchParams.get('from');const to=url.searchParams.get('to');if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to))||(from&&to&&from>to))return NextResponse.json({error:'Rentang tanggal tidak valid.'},{status:400});
- let query:any=session.from(config.table).select('*').order(config.date,{ascending:false}).limit(5000);
+ const exportDb=createAdminClient();let query:any=exportDb.from(config.table).select('*').order(config.date,{ascending:false}).limit(5000);
  if(from)query=query.gte(config.date,from+'T00:00:00.000Z');if(to)query=query.lt(config.date,new Date(new Date(to+'T00:00:00.000Z').getTime()+86400000).toISOString());
  if(key==='suppliers')query=query.eq('kind','supplier');
  const {data,error}=await query;if(error){console.error('Admin export query failed',config.table,error);return NextResponse.json({error:'Data belum dapat diekspor. Periksa hak akses dan coba kembali.'},{status:500});}
