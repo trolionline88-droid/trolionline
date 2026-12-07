@@ -119,3 +119,30 @@ test('multi-warehouse tracking queries run concurrently and preserve partial res
     assert.match(route, /histories\.flat\(\)/);
   }
 });
+
+test('seller can calculate and save live Mengantar quotes before buyer payment', () => {
+  const route = read('app/api/seller/mengantar/estimate/route.ts');
+  const component = read('components/seller-mengantar-quote.tsx');
+  const page = read('app/seller/pesanan/page.tsx');
+  assert.match(route, /auth\.getUser\(\)/);
+  assert.match(route, /\.eq\('store_id',userId\)/);
+  assert.match(route, /order\.status!=='awaiting_shipping_quote'/);
+  assert.match(route, /order\.payment_status!=='awaiting_transfer'/);
+  assert.match(route, /\/order\/estimate/);
+  assert.match(route, /\.upsert\(rows/);
+  assert.match(route, /totalShipping/);
+  assert.match(component, /Hitung ongkir otomatis/);
+  assert.match(component, /seller_confirm_order_shipping/);
+  assert.match(page, /SellerMengantarQuote/);
+  assert.doesNotMatch(page, /Biaya ongkir \(Rp\)/);
+});
+
+test('Mengantar shipment booking preserves the buyer-approved courier and shipping amount', () => {
+  const route = read('app/api/admin/mengantar/order/route.ts');
+  const estimate = read('app/api/admin/mengantar/estimate/route.ts');
+  assert.match(estimate, /selectedCourier:savedQuote\?\.courier/);
+  assert.match(route, /savedQuotes/);
+  assert.match(route, /Number\(saved\.shipping_cost\)!==group\.rate\.price/);
+  assert.match(route, /quotedTotal!==Number\(order\.shipping_cost\|\|0\)/);
+  assert.match(route, /Tarif atau pilihan kurir .*berbeda dari ongkir yang disetujui pembeli/);
+});
