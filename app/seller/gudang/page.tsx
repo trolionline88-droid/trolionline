@@ -55,12 +55,25 @@ export default function WarehousesPage(){
     setMessage(editing?'Perubahan gudang tersimpan.':'Gudang berhasil ditambahkan.');
     reset();await load();
   }
-  async function remove(id:string){
-    if(rows.length<=1){setError('Setiap toko wajib memiliki minimal satu gudang. Tambahkan gudang lain sebelum menghapus yang ini.');return;}
-    if(!window.confirm('Hapus gudang ini?'))return;
-    const {error}=await createClient().from('warehouses').delete().eq('id',id).eq('owner_id',userId);
-    if(error){setError(error.message.includes('at least one warehouse')?'Setiap toko wajib memiliki minimal satu gudang.':error.code==='23503'?'Gudang masih digunakan oleh produk atau pengiriman. Pindahkan produk ke gudang lain sebelum menghapusnya.':'Gudang belum dapat dihapus.');return;}
-    setRows(old=>old.filter(x=>x.id!==id));setMessage('Gudang berhasil dihapus.');
+  async function setWarehouseActive(id:string,next:boolean){
+    setError('');setMessage('');
+    const activeCount=rows.filter(x=>x.is_active).length;
+    if(!next){
+      if(activeCount<=1){setError('Minimal satu gudang harus tetap aktif. Aktifkan gudang lain terlebih dahulu.');return;}
+      if(!window.confirm('Nonaktifkan gudang ini? Data gudang dan riwayat pengiriman tetap disimpan.'))return;
+      const db=createClient();
+      const {data:assigned,error:lookupError}=await db.from('products').select('id').eq('owner_id',userId).eq('warehouse_id',id).eq('is_active',true).limit(1);
+      if(lookupError){setError('Produk yang menggunakan gudang ini belum dapat diperiksa. Coba kembali.');return;}
+      if(assigned?.length){setError('Gudang masih digunakan oleh produk aktif. Pindahkan produk tersebut ke gudang lain sebelum menonaktifkan gudang.');return;}
+    }else{
+      if(activeCount>=5){setError('Maksimal lima gudang aktif untuk satu akun.');return;}
+      if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengaktifkan gudang.');return;}
+      if(!window.confirm('Aktifkan kembali gudang ini?'))return;
+    }
+    const {error}=await createClient().from('warehouses').update({is_active:next}).eq('id',id).eq('owner_id',userId);
+    if(error){setError('Status gudang belum berhasil diperbarui. Coba kembali.');return;}
+    setRows(old=>old.map(x=>x.id===id?{...x,is_active:next}:x));
+    setMessage(next?'Gudang berhasil diaktifkan kembali.':'Gudang dinonaktifkan. Data dan riwayatnya tetap tersimpan.');
   }
   const active=membershipStatus==='active'&&!!expiresAt&&new Date(expiresAt)>new Date();
   return <main className="min-h-screen bg-slate-50">
@@ -97,7 +110,7 @@ export default function WarehousesPage(){
             <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')||'Wilayah belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
             {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
             <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
-            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});setRegion(item.address_region_id?{id:item.address_region_id,province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')}:null);}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={rows.length<=1} title={rows.length<=1?'Toko wajib memiliki minimal satu gudang':''} onClick={()=>void remove(item.id)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">Hapus</button></div>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});setRegion(item.address_region_id?{id:item.address_region_id,province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')}:null);}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button onClick={()=>void setWarehouseActive(item.id,!item.is_active)} className={item.is_active?'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700':'rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700'}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></div>
           </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
         </section>
       </div>
