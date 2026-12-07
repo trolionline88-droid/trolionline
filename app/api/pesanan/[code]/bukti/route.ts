@@ -8,6 +8,11 @@ export const runtime = 'nodejs';
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   try {
+    // Reject oversized multipart requests before parsing the body into memory.
+    const contentLength = request.headers.get('content-length');
+    if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
+      return NextResponse.json({ error: 'Ukuran permintaan bukti transfer terlalu besar.' }, { status: 413 });
+    }
     const form = await request.formData();
     const token = String(form.get('token') || '');
     const file = form.get('proof');
