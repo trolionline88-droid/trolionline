@@ -38,6 +38,18 @@ test('address lookup validates keyword, deduplicates region IDs and preserves al
   assert.match(route, /Cache-Control/);
 });
 
+test('region picker loads all official province options and exposes retry when the list is unavailable', () => {
+  const picker = read('components/mengantar-address-picker.tsx');
+  const route = read('app/api/alamat/regions/route.ts');
+  assert.match(picker, /loadRegions\(1\)/);
+  assert.match(picker, /payload\.data\.length===0/);
+  assert.match(picker, /Coba muat ulang daftar provinsi/);
+  assert.match(picker, /disabled=\{provinceLoading\}/);
+  assert.match(route, /\.eq\('level',level\)/);
+  assert.match(route, /\.eq\('parent_code',parentCode\)/);
+  assert.match(route, /createAdminClient\(\)/);
+});
+
 test('Mengantar webhook remains fail-closed until official signature contract is implemented', () => {
   const route = read('app/api/webhook/mengantar/route.ts');
   assert.match(route, /MENGANTAR_WEBHOOK_SECRET/);
