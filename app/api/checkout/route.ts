@@ -47,7 +47,7 @@ export async function POST(request:Request){
     requested,
     promos:(promoRows||[]) as PricingPromo[],
     promoCode,
-    insurance:body.insurance===true,
+    insurance:hasPhysical&&body.insurance===true,
    });
   } catch(error) {
    if(error instanceof CheckoutPricingError) {
