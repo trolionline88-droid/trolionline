@@ -38,7 +38,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     const productIds=[...new Set(items.map(item=>item.product_id).filter((id):id is string=>typeof id==='string'))];
     if(productIds.length){
       const {data:delivered}=await admin.from('products').select('id,name,type,digital_link').eq('owner_id',order.store_id).in('id',productIds);
-      const deliveredById=new Map((delivered||[]).filter(p=>p.type==='digital'&&typeof p.digital_link==='string'&&/^https?:\\/\\//i.test(p.digital_link)).map(p=>[p.id,p]));
+      const deliveredById=new Map((delivered||[]).filter(p=>p.type==='digital'&&typeof p.digital_link==='string'&&/^https?:\/\//i.test(p.digital_link)).map(p=>[p.id,p]));
       digitalProducts=items.filter(item=>item.product_id&&deliveredById.has(item.product_id)).map(item=>{const product=deliveredById.get(item.product_id!)!;return {name:product.name||item.name||'Produk digital',link:product.digital_link!};});
     }
   }
