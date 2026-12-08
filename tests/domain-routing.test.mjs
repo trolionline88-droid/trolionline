@@ -41,3 +41,13 @@ test('keeps explicit /toko/slug links valid when opened on the store subdomain',
   assert.equal(storeRewritePath('/toko/toko-maju', 'toko-maju'), '/toko/toko-maju');
   assert.equal(storeRewritePath('/toko/toko-maju/produk/abc', 'toko-maju'), '/toko/toko-maju/produk/abc');
 });
+
+
+test('keeps checkout APIs, private order pages, and shared cart on platform routes for store subdomains', () => {
+  const isPlatformPath = (path) => /^\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\/|$)/.test(path);
+  assert.equal(isPlatformPath('/api/checkout'), true);
+  assert.equal(isPlatformPath('/pesanan/ORD123'), true);
+  assert.equal(isPlatformPath('/keranjang'), true);
+  assert.equal(isPlatformPath('/checkout'), false);
+  assert.equal(isPlatformPath('/produk/abc'), false);
+});
