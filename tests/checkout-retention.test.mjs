@@ -49,3 +49,12 @@ test('checkout page distinguishes digital products and skips physical stock chec
   assert.match(page, /productType:\(typeById\.get\(p\.id\)==='digital'\?'digital':'fisik'\)/);
   assert.match(page, /x\.productType==='fisik'&&x\.quantity>x\.stock/);
 });
+
+
+test('public storefront classifies products using private product metadata without selecting digital links', () => {
+  const page = readFileSync('app/toko/[slug]/page.tsx', 'utf8');
+  assert.match(page, /select\('id,type'\)/);
+  assert.match(page, /productType:\(typeById\.get\(p\.id\)==='digital'\?'digital':'fisik'\)/);
+  assert.match(page, /if\(productTypesError\|\|\(productTypes\|\|\[\]\)\.length!==base\.length\)notFound\(\)/);
+  assert.doesNotMatch(page, /digital_link/);
+});
