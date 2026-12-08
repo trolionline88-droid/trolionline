@@ -294,3 +294,24 @@ test('dua variasi dari produk yang sama dapat dihitung sebagai dua baris pesanan
   assert.equal(result.items[1].name, 'Produk Uji - Biru');
   assert.equal(result.total, 350000);
 });
+
+test('produk digital dapat dihitung tanpa stok fisik dan menolak variasi', () => {
+  const digital = { ...product, type: 'digital', stock: 0, reseller_tiers: [] };
+  const result = calculateCheckoutPricing({
+    products: [digital],
+    requested: [{ productId: 'product-1', quantity: 4 }],
+    promos: [],
+    promoCode: '',
+    insurance: false,
+  });
+  assert.equal(result.items[0].quantity, 4);
+  assert.equal(result.total, 400000);
+  assert.throws(() => calculateCheckoutPricing({
+    products: [digital],
+    variants: [{ id: 'digital-variant', product_id: 'product-1', name: 'Lisensi', price: 100000, stock: 10, is_active: true }],
+    requested: [{ productId: 'product-1', variantId: 'digital-variant', quantity: 1 }],
+    promos: [],
+    promoCode: '',
+    insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'PRODUCT_UNAVAILABLE');
+});
