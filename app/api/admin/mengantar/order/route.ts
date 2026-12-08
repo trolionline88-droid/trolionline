@@ -37,10 +37,11 @@ export async function POST(request:Request){
   const items=Array.isArray(order.items)?order.items as Item[]:[];
   if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum memiliki referensi produk dan jumlah yang valid.'},{status:409});
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
-  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,weight_gram,warehouse_id').eq('owner_id',order.store_id).in('id',productIds);
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,type,weight_gram,warehouse_id').eq('owner_id',order.store_id).in('id',productIds);
   if(productError||!products||products.length!==productIds.length)return NextResponse.json({error:'Data produk atau berat barang belum lengkap.'},{status:409});
   const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,Array<{item:Item;product:typeof products[number]}>>();
-  for(const item of items){const product=productMap.get(item.product_id);const warehouseId=item.warehouse_id||product?.warehouse_id;if(!product||!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const group=grouped.get(warehouseId)||[];group.push({item,product});grouped.set(warehouseId,group);}
+  for(const item of items){const product=productMap.get(item.product_id);if(product?.type==='digital')continue;const warehouseId=item.warehouse_id||product?.warehouse_id;if(!product||!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const group=grouped.get(warehouseId)||[];group.push({item,product});grouped.set(warehouseId,group);}
+  if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
   const warehouseIds=[...grouped.keys()];
   if(validatedSelections.length!==warehouseIds.length||warehouseIds.some(id=>!validatedSelections.some(s=>s.warehouseId===id)))return NextResponse.json({error:'Pilih satu layanan kurir untuk setiap gudang yang ada dalam pesanan.'},{status:400});
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
