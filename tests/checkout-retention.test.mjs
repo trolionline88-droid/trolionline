@@ -58,3 +58,11 @@ test('public storefront classifies products using private product metadata witho
   assert.match(page, /if\(productTypesError\|\|\(productTypes\|\|\[\]\)\.length!==base\.length\)notFound\(\)/);
   assert.doesNotMatch(page, /digital_link/);
 });
+
+
+test('admin shipping queue identifies digital-only orders and does not show shipping actions', () => {
+  const page = readFileSync('app/admin/pengiriman/page.tsx', 'utf8');
+  assert.match(page, /o\.items\.every\(\(item:any\)=>item\.product_type==='digital'\)/);
+  assert.match(page, /Pesanan produk digital/);
+  assert.match(page, /o\.items\.some\(\(item:any\)=>item\.product_type!=='digital'\)/);
+});
