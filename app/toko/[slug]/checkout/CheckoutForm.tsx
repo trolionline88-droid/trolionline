@@ -9,7 +9,7 @@ const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency
 const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>product.quantity>=t.min_qty).sort((a,b)=>b.min_qty-a.min_qty)[0]?.price??product.price;
 export default function CheckoutForm({slug,products}:Props){
  const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
- const hasPhysical=products.some(p=>p.productType!=='digital');const digitalOnly=!hasPhysical;
+ const hasPhysical=products.some(p=>p.productType!=='digital');
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');
   try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,variantId:p.variantId,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:hasPhysical?address:'',buyerRegion:hasPhysical?region:null,insurance:hasPhysical&&insurance,promoCode})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
