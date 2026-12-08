@@ -13,5 +13,5 @@ export default function CartButton({item}:{item:Omit<CartLine,'quantity'>}){
   }catch{setAdded(false);}
  }
  const checkout='/toko/'+item.storeSlug+'/checkout?product='+encodeURIComponent(item.productId)+(item.variantId?'&variant='+encodeURIComponent(item.variantId):'');
- return <div className="mt-3 grid grid-cols-2 gap-3"><button type="button" onClick={add} className="rounded-xl border-2 border-blue-600 px-4 py-3 font-extrabold text-blue-700">{added?'✓ Ditambahkan':'Tambah ke keranjang'}</button><a href={checkout} className="rounded-xl bg-orange-500 px-4 py-3 text-center font-extrabold text-white">Pesan sekarang</a></div>;
+ return <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"><button type="button" onClick={add} className="rounded-xl border-2 border-blue-600 px-2 py-3 text-xs font-extrabold text-blue-700 sm:px-3 sm:text-sm">{added?'✓ Ditambahkan':'Tambah ke keranjang'}</button><a href={checkout} className="rounded-xl bg-orange-500 px-2 py-3 text-center text-xs font-extrabold text-white sm:px-3 sm:text-sm">Pesan sekarang</a></div>;
 }
