@@ -25,7 +25,7 @@ export default async function StoreFlashSalePage({params}:{params:Promise<{slug:
  const products=(rows||[]).filter(p=>typeById.get(p.id)!=='digital').map(p=>{
   const applicable=promosByProduct.get(p.id)||[];
   const best=applicable.map(promo=>({promo,price:promoPrice(Number(p.price)||0,promo)})).sort((a,b)=>a.price-b.price)[0];
-  return {...p,price:Number(p.price)||0,flashPrice:best?.price??Number(p.price)||0,promoName:best?.promo.name||'',promoDiscount:best?.promo.discount_value||0,promoType:best?.promo.discount_type||'percent',flashEnd:best?.promo.flash_end||null,stock:Number(p.stock)||0,image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null};
+  return {...p,price:Number(p.price)||0,flashPrice:best?.price??(Number(p.price)||0),promoName:best?.promo.name||'',promoDiscount:best?.promo.discount_value||0,promoType:best?.promo.discount_type||'percent',flashEnd:best?.promo.flash_end||null,stock:Number(p.stock)||0,image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null};
  }).filter(p=>p.flashPrice<p.price);
  return <main className="min-h-screen bg-slate-50" style={{'--store-color':store.store_theme_color||'#2563eb'} as React.CSSProperties}>
   <header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"><Link href={'/toko/'+slug} className="font-black">{store.store_name}</Link><Link href="/keranjang" className="rounded-xl border px-4 py-2 text-sm font-bold">Keranjang</Link></div></header>
