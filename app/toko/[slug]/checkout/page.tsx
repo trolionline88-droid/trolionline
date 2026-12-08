@@ -28,8 +28,9 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  const variantById=new Map((variantRows||[]).map(v=>[v.id,v]));
  if(requested.some(x=>!x.variantId&&variantRows.some(v=>v.product_id===x.id)))notFound();
  if(requested.some(x=>x.variantId&&(!variantById.get(x.variantId)||variantById.get(x.variantId)?.product_id!==x.id||!variantById.get(x.variantId)?.is_active)))notFound();
- const {data:productMeta}=await db.from('products').select('id,type').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
- const typeById=new Map((productMeta||[]).map(x=>[x.id,x.type||'fisik']));
+ const {data:productMeta,error:productMetaError}=await db.from('products').select('id,type').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
+ if(productMetaError||!productMeta||productMeta.length!==new Set(requested.map(x=>x.id)).size)notFound();
+ const typeById=new Map(productMeta.map(x=>[x.id,x.type||'fisik']));
  const {data:pricing}=await db.from('products').select('id,reseller_tiers,reseller_price,reseller_min_qty').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
  const pricingById=new Map((pricing||[]).map(x=>[x.id,x]));
  const cartItems=requested.map(x=>{const p=byId.get(x.id)!;const variant=x.variantId?variantById.get(x.variantId):null;const basePrice=variant&&Number(variant.price)>0?Number(variant.price):Number(p.price);const rules=pricingById.get(p.id);const tiers=parseWholesaleTiers(rules?.reseller_tiers,basePrice);const legacyMin=Number(rules?.reseller_min_qty||5);const legacyPrice=Number(rules?.reseller_price||0);if(!tiers.length&&Number.isInteger(legacyMin)&&legacyMin>=2&&legacyPrice>0&&legacyPrice<basePrice)tiers.push({min_qty:legacyMin,price:legacyPrice});return {id:p.id,productType:(typeById.get(p.id)==='digital'?'digital':'fisik') as 'digital'|'fisik',variantId:variant?.id||null,variantName:variant?.name||null,name:p.name+(variant?' - '+variant.name:''),price:basePrice,stock:Number(variant?variant.stock:p.stock),image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null,quantity:x.quantity,wholesaleTiers:tiers}});
