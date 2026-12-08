@@ -162,7 +162,7 @@ export function calculateCheckoutPricing(input: {
       .sort((a, b) => b - a)[0] || 0;
 
     const bestFlashSale = activeFlashSales
-      .filter((promo) => promo.product_ids?.includes(product.id))
+      .filter((promo) => !isDigital && promo.product_ids?.includes(product.id))
       .map((promo) => {
         const value = Number(promo.discount_value);
         const perUnit = promo.discount_type === 'percent'
