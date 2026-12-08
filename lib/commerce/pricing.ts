@@ -2,6 +2,7 @@ export type PricingRequestItem = { productId: string; variantId?: string | null;
 export type PricingVariant = { id: string; product_id: string; name: string; price: number | null; stock: number | null; is_active: boolean | null };
 export type PricingProduct = {
   id: string;
+  type?: string;
   name: string;
   price: number;
   stock: number | null;
@@ -112,7 +113,9 @@ export function calculateCheckoutPricing(input: {
     if (requestedItem.variantId && (!variant || variant.product_id !== product.id || !variant.is_active)) {
       throw new CheckoutPricingError('PRODUCT_UNAVAILABLE');
     }
-    const availableStock = variant ? Number(variant.stock || 0) : Number(product.stock || 0);
+    const isDigital = product.type === 'digital';
+    if (isDigital && variant) throw new CheckoutPricingError('PRODUCT_UNAVAILABLE');
+    const availableStock = isDigital ? requestedItem.quantity : variant ? Number(variant.stock || 0) : Number(product.stock || 0);
     if (requestedItem.quantity > availableStock) throw new CheckoutPricingError('INSUFFICIENT_STOCK');
 
     const basePrice = variant && Number(variant.price) > 0 ? Number(variant.price) : Number(product.price);
