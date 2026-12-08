@@ -24,8 +24,7 @@ export async function POST(request:Request){
   const physicalProducts=(products||[]).filter(p=>p.type!=='digital');
   const hasPhysical=physicalProducts.length>0;
   if(hasPhysical&&(!buyerAddress||!buyerRegion||typeof buyerRegion.id!=='string'||typeof buyerRegion.province!=='string'||typeof buyerRegion.city!=='string'||typeof buyerRegion.district!=='string'||typeof buyerRegion.village!=='string'||typeof buyerRegion.postalCode!=='string'))return NextResponse.json({error:'Lengkapi alamat dan wilayah tujuan untuk produk fisik.'},{status:400});
-  if((products||[]).some(p=>p.type==='digital'&&(!p.digital_link||!/^https?:\\/\\//i.test(p.digital_link))))return NextResponse.json({error:'Tautan salah satu produk digital belum valid. Hubungi penjual.'},{status:409});
-  if((products||[]).some(p=>p.type==='digital'&&variants.some(v=>v.product_id===p.id)))return NextResponse.json({error:'Produk digital belum mendukung variasi. Hubungi penjual.'},{status:409});
+  if((products||[]).some(p=>p.type==='digital'&&(!p.digital_link||!/^https?:\/\//i.test(p.digital_link))))return NextResponse.json({error:'Tautan salah satu produk digital belum valid. Hubungi penjual.'},{status:409});
   const warehouseIds=Array.from(new Set(physicalProducts.map(p=>p.warehouse_id).filter((id):id is string=>typeof id==='string'&&id.length>0)));
   const {data:warehouseRows,error:warehouseError}=warehouseIds.length?await admin.from('warehouses').select('id,is_active').eq('owner_id',store.id).in('id',warehouseIds):{data:[],error:null};
   if(warehouseError){console.error('checkout warehouse lookup failed',warehouseError.message);return NextResponse.json({error:'Gudang asal produk belum dapat diperiksa.'},{status:500});}
@@ -35,6 +34,7 @@ export async function POST(request:Request){
   const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids);
   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
   variants=(variantRows||[]) as typeof variants;
+  if((products||[]).some(p=>p.type==='digital'&&variants.some(v=>v.product_id===p.id)))return NextResponse.json({error:'Produk digital belum mendukung variasi. Hubungi penjual.'},{status:409});
   if(requested.some(x=>!x.variantId&&variants.some(v=>v.product_id===x.productId)))return NextResponse.json({error:'Pilih variasi produk terlebih dahulu.'},{status:400});
   if(requested.some(x=>x.variantId&&!variants.some(v=>v.id===x.variantId&&v.product_id===x.productId)))return NextResponse.json({error:'Pilihan produk sudah tidak tersedia.'},{status:409});
   const {data:promoRows,error:promoError}=await admin.from('promos').select('id,kind,code,product_ids,discount_type,discount_value,minimum_order,max_discount,starts_at,ends_at,is_active,flash_start,flash_end,flash_stock').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon','flash_sale']);
