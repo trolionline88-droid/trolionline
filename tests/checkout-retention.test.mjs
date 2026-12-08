@@ -24,3 +24,28 @@ test('stock reservation failure does not expose an order access token', () => {
   assert.match(route, /if\(reservationError\)[\s\S]*?status:409/);
   assert.match(route, /return NextResponse\.json\(\{ok:true,id:order\.id,code:order\.code,total:order\.total,discount,trackingToken:accessToken\}\)/);
 });
+
+
+test('digital checkout does not require a physical address or warehouse and still reserves through the shared order flow', () => {
+  assert.match(route, /const physicalProducts=\(products\|\|\[\]\)\.filter\(p=>p\.type!=='digital'\)/);
+  assert.match(route, /if\(hasPhysical&&\(!buyerAddress\|\|!buyerRegion/);
+  assert.match(route, /const initialStatus=hasPhysical\?'awaiting_shipping_quote':'awaiting_payment'/);
+  assert.match(route, /product_type:byId\.get\(item\.product_id\)\?\.type==='digital'\?'digital':'fisik'/);
+  assert.match(route, /admin\.rpc\('reserve_order_stock'/);
+});
+
+test('private order page exposes digital links only after verified payment and a valid access token', () => {
+  const page = readFileSync('app/pesanan/[code]/page.tsx', 'utf8');
+  assert.match(page, /if\(!token\s*\|\|\s*token\.length<40/);
+  assert.match(page, /if\(order\.payment_status==='verified'\)/);
+  assert.match(page, /digital_link/);
+  assert.match(page, /order\.payment_status==='verified'&&digitalProducts\.length>0/);
+  assert.doesNotMatch(route, /digital_link[^,}]*[,}]/);
+});
+
+test('checkout page distinguishes digital products and skips physical stock checks for them', () => {
+  const page = readFileSync('app/toko/[slug]/checkout/page.tsx', 'utf8');
+  assert.match(page, /select\('id,type'\)/);
+  assert.match(page, /productType:\(typeById\.get\(p\.id\)==='digital'\?'digital':'fisik'\)/);
+  assert.match(page, /x\.productType==='fisik'&&x\.quantity>x\.stock/);
+});
