@@ -315,3 +315,21 @@ test('produk digital dapat dihitung tanpa stok fisik dan menolak variasi', () =>
     insurance: false,
   }), (error) => error instanceof CheckoutPricingError && error.code === 'PRODUCT_UNAVAILABLE');
 });
+
+
+test('produk digital tidak memakai flash sale karena kuota flash hanya direservasi untuk stok fisik', () => {
+  const digital = { ...product, type: 'digital', stock: 0, reseller_tiers: [] };
+  const flash = {
+    id: 'flash-digital', kind: 'flash_sale', code: null, product_ids: ['product-1'],
+    discount_type: 'percent', discount_value: 30, minimum_order: 0, max_discount: null,
+    starts_at: null, ends_at: null, flash_start: '2026-12-06T00:00:00Z',
+    flash_end: '2026-12-07T00:00:00Z', flash_stock: 10, is_active: true,
+  };
+  const result = calculateCheckoutPricing({
+    products: [digital], requested: [{ productId: 'product-1', quantity: 2 }],
+    promos: [flash], promoCode: '', insurance: false, now: Date.parse('2026-12-06T12:00:00Z'),
+  });
+  assert.equal(result.items[0].line_discount, 0);
+  assert.equal(result.items[0].flash_promo_id, null);
+  assert.equal(result.total, 200000);
+});
