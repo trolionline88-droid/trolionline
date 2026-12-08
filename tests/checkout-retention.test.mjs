@@ -66,3 +66,11 @@ test('admin shipping queue identifies digital-only orders and does not show ship
   assert.match(page, /Pesanan produk digital/);
   assert.match(page, /o\.items\.some\(\(item:any\)=>item\.product_type!=='digital'\)/);
 });
+
+
+test('seller order dashboard does not request shipping for digital-only orders', () => {
+  const page = readFileSync('app/seller/pesanan/page.tsx', 'utf8');
+  assert.match(page, /o\.items\.some\(item=>item\.product_type!=='digital'\)\?/);
+  assert.match(page, /Tidak memerlukan alamat, ongkir, kurir, atau nomor resi/);
+  assert.match(page, /o\.items\.some\(item=>item\.product_type!=='digital'\)&&o\.status==='awaiting_shipping_quote'/);
+});
