@@ -82,3 +82,11 @@ test('digital-only private order summary hides shipping and insurance rows', () 
   assert.match(page, /<span>Ongkos kirim<\/span>/);
   assert.match(page, /<span>Asuransi<\/span>/);
 });
+
+
+test('mixed physical and digital orders quote shipping only for physical products', () => {
+  const route = readFileSync('app/api/seller/mengantar/estimate/route.ts', 'utf8');
+  assert.match(route, /if\(product\?\.type==='digital'\)continue/);
+  assert.match(route, /if\(grouped\.size===0\)return \{error:'Pesanan ini hanya berisi produk digital/);
+  assert.match(route, /order\.status!=='awaiting_shipping_quote'/);
+});
