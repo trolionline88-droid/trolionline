@@ -36,3 +36,8 @@ test('rewrites root and nested store paths without losing path segments', () => 
   assert.equal(storeRewritePath('/checkout', 'toko-maju'), '/toko/toko-maju/checkout');
   assert.equal(storeRewritePath('/produk/abc', 'toko-maju'), '/toko/toko-maju/produk/abc');
 });
+
+test('keeps explicit /toko/slug links valid when opened on the store subdomain', () => {
+  assert.equal(storeRewritePath('/toko/toko-maju', 'toko-maju'), '/toko/toko-maju');
+  assert.equal(storeRewritePath('/toko/toko-maju/produk/abc', 'toko-maju'), '/toko/toko-maju/produk/abc');
+});
