@@ -39,7 +39,7 @@ export default async function SellerDashboard(){
   <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
    <div className="flex flex-wrap items-center justify-between gap-4">
     <div><p className="text-xs font-extrabold tracking-[.18em] text-[#c85b20]">RUANG USAHA SELLER</p><h1 className="mt-2 text-2xl font-black text-[#101d38] sm:text-3xl">Dashboard Toko</h1><p className="mt-1 text-sm text-slate-500">Selamat datang di {profile.store_name||'toko kamu'}.</p></div>
-    {profile.store_slug&&<Link href={'/toko/'+profile.store_slug} className="rounded-xl bg-[#f47732] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#dc6729]">Lihat Toko Saya ↗</Link>}
+    {profile.store_slug&&<Link href={'https://'+profile.store_slug+'.trolionline.com'} className="rounded-xl bg-[#f47732] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#dc6729]">Lihat Toko Saya ↗</Link>}
    </div>
    <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ee] bg-white p-4 shadow-sm">
     <div><p className="font-extrabold text-[#101d38]">{statusText}</p><p className="mt-1 text-sm text-slate-500">{membershipValid?'Keanggotaan aktif sampai '+new Date(profile.membership_expires_at as string).toLocaleDateString('id-ID'):trialValid?'Uji coba gratis aktif sampai '+new Date(profile.trial_ends_at as string).toLocaleDateString('id-ID'):'Masa aktif perlu diperpanjang.'}</p></div>
