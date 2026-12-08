@@ -28,7 +28,8 @@ async function loadRegions(level:number,parentCode?:string):Promise<RegionOption
   const response=await fetch('/api/alamat/regions?'+params.toString(),{cache:'no-store'});
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.error||'Daftar wilayah belum dapat dimuat.');
-  return Array.isArray(payload.data)?payload.data:[];
+  if(!Array.isArray(payload.data)||payload.data.length===0)throw new Error(level===1?'Daftar provinsi belum tersedia. Periksa koneksi data wilayah lalu coba muat ulang.':'Pilihan wilayah untuk tingkat ini belum tersedia.');
+  return payload.data;
 }
 export default function MengantarAddressPicker({value,onChange,required=false,className=''}:Props){
  const [province,setProvince]=useState(value?.province||'');
