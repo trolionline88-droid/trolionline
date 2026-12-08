@@ -5,7 +5,7 @@ import PaymentProofForm from './PaymentProofForm';
 import { canSubmitOrderPaymentProof } from '../../../lib/commerce/payment-proof';
 
 export const dynamic = 'force-dynamic';
-type Item = { name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
+type Item = { product_id?: string; name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
@@ -33,6 +33,15 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
   const canPay = canSubmitOrderPaymentProof(order);
   const hasTracking = Boolean(order.courier || order.service || order.resi);
+  let digitalProducts: Array<{name:string;link:string}> = [];
+  if(order.payment_status==='verified'){
+    const productIds=[...new Set(items.map(item=>item.product_id).filter((id):id is string=>typeof id==='string'))];
+    if(productIds.length){
+      const {data:delivered}=await admin.from('products').select('id,name,type,digital_link').eq('owner_id',order.store_id).in('id',productIds);
+      const deliveredById=new Map((delivered||[]).filter(p=>p.type==='digital'&&typeof p.digital_link==='string'&&/^https?:\\/\\//i.test(p.digital_link)).map(p=>[p.id,p]));
+      digitalProducts=items.filter(item=>item.product_id&&deliveredById.has(item.product_id)).map(item=>{const product=deliveredById.get(item.product_id!)!;return {name:product.name||item.name||'Produk digital',link:product.digital_link!};});
+    }
+  }
 
   return <main className="min-h-screen bg-slate-50 px-4 py-10"><section className="mx-auto max-w-2xl space-y-5">
     <header className="rounded-3xl border bg-white p-6">
@@ -66,6 +75,14 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
         <div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total || 0)}</b></div>
       </div>
     </section>
+    {order.payment_status==='verified'&&digitalProducts.length>0&&<section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
+      <h2 className="font-extrabold text-emerald-950">Produk digital siap diakses</h2>
+      <p className="mt-2 text-sm text-emerald-800">Pembayaran sudah diverifikasi. Gunakan tautan berikut untuk membuka produk digital yang kamu beli.</p>
+      <div className="mt-4 space-y-3">{digitalProducts.map((product,i)=><div key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-4">
+        <span className="font-bold text-slate-900">{product.name}</span>
+        <a href={product.link} target="_blank" rel="noreferrer" referrerPolicy="no-referrer" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white">Buka produk</a>
+      </div>)}</div>
+    </section>}
     {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
       <p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.</p>
       {store?.bank_name && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p>
