@@ -36,7 +36,7 @@ test('digital checkout does not require a physical address or warehouse and stil
 
 test('private order page exposes digital links only after verified payment and a valid access token', () => {
   const page = readFileSync('app/pesanan/[code]/page.tsx', 'utf8');
-  assert.match(page, /if\s*\(!token\s*\|\|\s*token\.length<40/);
+  assert.match(page, /if\s*\(!token\s*\|\|\s*token\.length\s*<\s*40/);
   assert.match(page, /if\(order\.payment_status==='verified'\)/);
   assert.match(page, /digital_link/);
   assert.match(page, /order\.payment_status==='verified'&&digitalProducts\.length>0/);
