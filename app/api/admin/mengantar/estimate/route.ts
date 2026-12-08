@@ -25,7 +25,6 @@ export async function GET(request:Request){
   const admin=createAdminClient();const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,items,buyer_address_region_id,status,payment_status').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Estimasi tersedia setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
-  if(!order.buyer_address_region_id)return NextResponse.json({error:'Wilayah tujuan pembeli belum lengkap.'},{status:409});
   const items=Array.isArray(order.items)?order.items as OrderItem[]:[];
   if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum valid.'},{status:409});
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
@@ -34,6 +33,8 @@ export async function GET(request:Request){
   const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,OrderItem[]>();
   for(const item of items){const product=productMap.get(String(item.product_id));if(product?.type==='digital')continue;const warehouseId=item.warehouse_id||product?.warehouse_id;if(!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
   if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
+  if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
+  if(!order.buyer_address_region_id)return NextResponse.json({error:'Wilayah tujuan pembeli belum lengkap.'},{status:409});
   const warehouseIds=[...grouped.keys()];
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
