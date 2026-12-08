@@ -74,3 +74,11 @@ test('seller order dashboard does not request shipping for digital-only orders',
   assert.match(page, /Tidak memerlukan alamat, ongkir, kurir, atau nomor resi/);
   assert.match(page, /o\.items\.some\(item=>item\.product_type!=='digital'\)&&o\.status==='awaiting_shipping_quote'/);
 });
+
+
+test('digital-only private order summary hides shipping and insurance rows', () => {
+  const page = readFileSync('app/pesanan/[code]/page.tsx', 'utf8');
+  assert.match(page, /!digitalOnly&&\{<>/);
+  assert.match(page, /<span>Ongkos kirim<\/span>/);
+  assert.match(page, /<span>Asuransi<\/span>/);
+});
