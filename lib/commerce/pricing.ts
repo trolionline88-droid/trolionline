@@ -105,6 +105,7 @@ export function calculateCheckoutPricing(input: {
   let subtotal = 0;
   let productDiscount = 0;
   let discountedSubtotal = 0;
+  let physicalDiscountedSubtotal = 0;
 
   for (const requestedItem of requested) {
     const product = byId.get(requestedItem.productId);
@@ -178,6 +179,7 @@ export function calculateCheckoutPricing(input: {
     subtotal += grossLine;
     productDiscount += selectedDiscount;
     discountedSubtotal += lineTotal;
+    if (!isDigital) physicalDiscountedSubtotal += lineTotal;
     items.push({
       product_id: product.id,
       name: variant ? product.name + ' - ' + variant.name : product.name,
@@ -207,7 +209,11 @@ export function calculateCheckoutPricing(input: {
 
   const discount = productDiscount + couponDiscount;
   const netSubtotal = Math.max(0, discountedSubtotal - couponDiscount);
-  const insuranceFee = insurance ? Math.round(netSubtotal * 0.005) : 0;
+  const physicalCouponShare = discountedSubtotal > 0
+    ? Math.round(couponDiscount * physicalDiscountedSubtotal / discountedSubtotal)
+    : 0;
+  const insuredPhysicalSubtotal = Math.max(0, physicalDiscountedSubtotal - physicalCouponShare);
+  const insuranceFee = insurance ? Math.round(insuredPhysicalSubtotal * 0.005) : 0;
   const total = netSubtotal + insuranceFee;
   if (!Number.isSafeInteger(discount) || !Number.isSafeInteger(total)) {
     throw new CheckoutPricingError('INVALID_PRICE');
