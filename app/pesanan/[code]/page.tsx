@@ -5,7 +5,7 @@ import PaymentProofForm from './PaymentProofForm';
 import { canSubmitOrderPaymentProof } from '../../../lib/commerce/payment-proof';
 
 export const dynamic = 'force-dynamic';
-type Item = { product_id?: string; name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
+type Item = { product_id?: string; product_type?: string; name?: string; variant_name?: string | null; quantity?: number; unit_price?: number; line_total?: number; line_discount?: number; price_type?: string };
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const labels: Record<string, string> = {
   awaiting_shipping_quote: 'Menunggu konfirmasi ongkir', awaiting_payment: 'Menunggu pembayaran',
@@ -32,6 +32,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
   const canPay = canSubmitOrderPaymentProof(order);
+  const digitalOnly=items.length>0&&items.every(item=>item.product_type==='digital');
   const hasTracking = Boolean(order.courier || order.service || order.resi);
   let digitalProducts: Array<{name:string;link:string}> = [];
   if(order.payment_status==='verified'){
@@ -84,7 +85,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>)}</div>
     </section>}
     {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
-      <p className="mt-2 text-sm text-slate-600">Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.</p>
+      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Silakan transfer sesuai total pesanan. Penjual akan memeriksa bukti pembayaran sebelum membuka akses produk digital.':'Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.'}</p>
       {store?.bank_name && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p>
         <p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}
       {store?.qris_url && <a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}
