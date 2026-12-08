@@ -333,3 +333,17 @@ test('produk digital tidak memakai flash sale karena kuota flash hanya direserva
   assert.equal(result.items[0].flash_promo_id, null);
   assert.equal(result.total, 200000);
 });
+
+
+test('asuransi pesanan campuran hanya dihitung dari nilai produk fisik', () => {
+  const physical = { ...product, reseller_tiers: [] };
+  const digital = { ...product, id: 'digital-1', type: 'digital', name: 'File Digital', price: 200000, stock: 0, reseller_tiers: [] };
+  const result = calculateCheckoutPricing({
+    products: [physical, digital],
+    requested: [{ productId: 'product-1', quantity: 1 }, { productId: 'digital-1', quantity: 1 }],
+    promos: [], promoCode: '', insurance: true,
+  });
+  assert.equal(result.subtotal, 300000);
+  assert.equal(result.insuranceFee, 500);
+  assert.equal(result.total, 300500);
+});
