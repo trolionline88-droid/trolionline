@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 type Tier={min_qty:number;price:number};
 type Product={id:string;productType:'fisik'|'digital';variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
 type PaymentMethod={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
-type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[]};
+type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[];setupWarnings?:string[]};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>product.quantity>=t.min_qty).sort((a,b)=>b.min_qty-a.min_qty)[0]?.price??product.price;
-export default function CheckoutForm({slug,products,paymentMethods}:Props){
+export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[]}:Props){
  const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');
  const hasPhysical=products.some(p=>p.productType!=='digital');
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
@@ -20,6 +20,7 @@ export default function CheckoutForm({slug,products,paymentMethods}:Props){
  }
  return (
   <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border bg-white p-6 shadow-sm">
+   {(setupWarnings.length>0||paymentMethods.length===0)&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
    <section className="space-y-3 rounded-2xl bg-slate-50 p-4">
     <h2 className="font-extrabold">Ringkasan produk ({products.length})</h2>
     {products.map(product => (
@@ -102,7 +103,7 @@ export default function CheckoutForm({slug,products,paymentMethods}:Props){
    </div>
 
    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-   <button disabled={busy || !paymentMethods.length || !paymentMethodId} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : 'Buat pesanan'}</button>
+   <button disabled={busy || !paymentMethods.length || !paymentMethodId || setupWarnings.length>0} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : 'Buat pesanan'}</button>
    <p className="text-xs text-slate-500">Tidak perlu membuat akun untuk memesan. Simpan tautan privat pesanan yang muncul setelah checkout. Produk dari toko berbeda harus checkout secara terpisah.</p>
   </form>
  );
