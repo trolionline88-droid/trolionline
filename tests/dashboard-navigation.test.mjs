@@ -25,3 +25,13 @@ test('kontrol navigasi memiliki aksi dan aksesibilitas dasar', () => {
   assert.match(shell, /aria-controls=\{groupId\}/);
   assert.match(shell, /event\.key === 'Escape'/);
 });
+
+
+test('seller memiliki menu dan halaman pengaturan domain pribadi', () => {
+  const page = readFileSync(new URL('../app/seller/domain/page.tsx', import.meta.url), 'utf8');
+  assert.match(shell, /label: 'Domain Toko', href: '\/seller\/domain'/);
+  assert.match(page, /Gunakan domain milik sendiri/);
+  assert.match(page, /Masukkan record DNS persis sesuai petunjuk/);
+  assert.match(page, /domain_status/);
+  assert.match(page, /profiles/);
+});
