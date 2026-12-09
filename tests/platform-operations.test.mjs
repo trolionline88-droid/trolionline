@@ -180,3 +180,46 @@ test('seller quote and admin booking keep unsupported courier flags and saved qu
   assert.match(create, /request_state,resi,courier,service,shipping_cost/);
   assert.match(create, /saved\.service/);
 });
+
+
+test('seller product categories are selected from the seller category list', () => {
+  const products = read('app/seller/produk/page.tsx');
+  const categories = read('app/seller/kategori/page.tsx');
+  assert.match(products, /from\('seller_categories'\)/);
+  assert.match(products, /<select value=\{category\}/);
+  assert.match(products, /\/seller\/kategori/);
+  assert.match(categories, /seller_rename_category/);
+});
+
+test('seller product marketplace links are optional, individually enabled, and shown only when active', () => {
+  const editor = read('app/seller/produk/page.tsx');
+  const detail = read('app/toko/[slug]/produk/[id]/product-detail-client.tsx');
+  assert.match(editor, /marketplace_links: cleanedMarketplaceLinks/);
+  assert.match(editor, /checked=\{link.active\}/);
+  assert.match(detail, /product\.marketplaceLinks\.filter\(x=>x.active/);
+});
+
+test('checkout requires a seller-owned active payment method and snapshots the chosen method', () => {
+  const checkout = read('app/api/checkout/route.ts');
+  const form = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
+  const order = read('app/pesanan/[code]/page.tsx');
+  assert.match(checkout, /from\('seller_payment_methods'\)/);
+  assert.match(checkout, /\.eq\('seller_id',store\.id\)/);
+  assert.match(checkout, /payment_method_snapshot/);
+  assert.match(form, /paymentMethodId/);
+  assert.match(order, /payment_method_snapshot/);
+});
+
+test('seller payment method management supports bank, QRIS, and e-wallet', () => {
+  const page = read('app/seller/pembayaran/page.tsx');
+  assert.match(page, /value="bank"/);
+  assert.match(page, /value="qris"/);
+  assert.match(page, /value="ewallet"/);
+  assert.match(page, /seller_payment_methods/);
+});
+
+test('storefront mobile navigation exposes home, catalog, promo, and flash sale', () => {
+  const page = read('app/toko/[slug]/page.tsx');
+  assert.match(page, /aria-label="Menu toko"/);
+  for (const label of ['Beranda','Katalog','Promo','Flash Sale']) assert.ok(page.includes(label));
+});
