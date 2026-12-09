@@ -25,7 +25,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     .eq('token_hash', tokenHash).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
   if (!access) notFound();
   const { data: order } = await admin.from('orders')
-    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code,courier,service,resi')
+    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code,courier,service,resi,payment_method_snapshot')
     .eq('id', access.order_id).eq('code', code).maybeSingle();
   if (!order) notFound();
   const { data: store } = await admin.from('profiles')
@@ -86,9 +86,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     </section>}
     {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
       <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Silakan transfer sesuai total pesanan. Penjual akan memeriksa bukti pembayaran sebelum membuka akses produk digital.':'Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.'}</p>
-      {store?.bank_name && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p>
-        <p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}
-      {store?.qris_url && <a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}
+      {order.payment_method_snapshot&&typeof order.payment_method_snapshot==='object'&&Object.keys(order.payment_method_snapshot).length>0&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{(order.payment_method_snapshot as any).label}</p><p className="mt-1 text-xs text-slate-500">{(order.payment_method_snapshot as any).method_type==='bank'?'Transfer bank':(order.payment_method_snapshot as any).method_type==='qris'?'QRIS':'E-wallet'} · {(order.payment_method_snapshot as any).provider_name||''}</p>{(order.payment_method_snapshot as any).account_number&&<p className="mt-2 font-extrabold">{(order.payment_method_snapshot as any).account_number}</p>}{(order.payment_method_snapshot as any).account_holder&&<p className="text-slate-500">a.n. {(order.payment_method_snapshot as any).account_holder}</p>}{(order.payment_method_snapshot as any).image_url&&<img src={(order.payment_method_snapshot as any).image_url} alt="QRIS toko" className="mt-3 max-h-64 rounded-lg border bg-white object-contain"/>}</div>}
       <PaymentProofForm code={code} token={token} />
     </section>}
     <p className="px-2 text-center text-xs text-slate-500">Tautan ini bersifat rahasia. Jangan bagikan kepada orang lain. Tautan berlaku selama 30 hari.</p>
