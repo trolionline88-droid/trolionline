@@ -75,7 +75,8 @@ export default function DashboardShell({
       { label: 'Pesanan Saya', href: '/seller/pesanan-dropship' },
     ] },
     { title: 'PENGATURAN', items: [
-      { label: 'Domain, Pixel & Media Sosial', href: '/seller/pengaturan' },
+      { label: 'Domain Toko', href: '/seller/domain' },
+      { label: 'Pengaturan Toko, Pixel & Media Sosial', href: '/seller/pengaturan' },
       { label: 'Metode Pembayaran', href: '/seller/pembayaran' },
     ] },
   ];
