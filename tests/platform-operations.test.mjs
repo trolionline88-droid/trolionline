@@ -43,7 +43,7 @@ test('region picker loads all official province options and exposes retry when t
   const route = read('app/api/alamat/regions/route.ts');
   assert.match(picker, /loadRegions\(1\)/);
   assert.match(picker, /payload\.data\.length===0/);
-  assert.match(picker, /Coba muat ulang daftar provinsi/);
+  assert.match(picker, /Coba muat ulang pilihan wilayah/);
   assert.match(picker, /disabled=\{provinceLoading\}/);
   assert.match(route, /\.eq\('level',level\)/);
   assert.match(route, /\.eq\('parent_code',parentCode\)/);
