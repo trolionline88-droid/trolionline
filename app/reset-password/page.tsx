@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../lib/supabase/browser';
+import { assertPasswordNotBreached, PasswordCheckError } from '../../lib/security/password-check';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -31,11 +32,12 @@ export default function ResetPasswordPage() {
     if (password !== confirm) { setError('Konfirmasi kata sandi belum sama.'); return; }
     setBusy(true);
     try {
+      await assertPasswordNotBreached(password);
       const { error: updateError } = await createClient().auth.updateUser({ password });
       if (updateError) throw updateError;
       router.replace('/masuk?reset=berhasil');
-    } catch {
-      setError('Tautan pemulihan tidak valid atau sudah kedaluwarsa. Minta tautan baru lalu coba kembali.');
+    } catch (caught) {
+      setError(caught instanceof PasswordCheckError ? caught.message : 'Tautan pemulihan tidak valid atau sudah kedaluwarsa. Minta tautan baru lalu coba kembali.');
     } finally { setBusy(false); }
   }
 
