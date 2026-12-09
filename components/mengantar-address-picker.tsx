@@ -113,16 +113,21 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    if(!response.ok)throw new Error(payload.error||'Kode tujuan pengiriman belum dapat diperiksa.');
    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
    const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
-   setResolvedRows(matches);setPostals(codes);
+   const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
+   setResolvedRows(matches.length?matches:[fallback]);setPostals(codes);
    if(codes.length===1){
     setPostal(codes[0]);
     const exact=matches.find(x=>x.postalCode===codes[0]);
-    if(exact)onChange(exact);
-   }else if(!codes.length){
-    setError('Kelurahan ini sudah ada di daftar wilayah resmi, tetapi belum ditemukan pasangan kode tujuan di Mengantar. Alamat belum bisa dipakai untuk hitung ongkir otomatis.');
+    onChange(exact||{...fallback,postalCode:codes[0]});
+   }else{
+    onChange(fallback);
+    if(!codes.length)setError('Wilayah berhasil dipilih. Kode tujuan Mengantar belum tersedia; masukkan kode pos secara manual. Ongkir akan dikonfirmasi penjual.');
    }
-  }catch(e){setError(e instanceof Error?e.message:'Pencocokan alamat ke Mengantar gagal.');}
-  finally{setLoading(false);}
+  }catch(e){
+   const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
+   setResolvedRows([fallback]);setPostals([]);onChange(fallback);
+   setError('Wilayah berhasil dipilih, tetapi layanan pencocokan Mengantar sedang tidak tersedia. Masukkan kode pos secara manual; ongkir akan dikonfirmasi penjual.');
+  }finally{setLoading(false);}
  }
  function choosePostal(next:string){
   setPostal(next);
@@ -144,12 +149,12 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    <select required={required} disabled={!district||loading||!villages.length} value={villages.find(x=>sameRegionName(x.name,village))?.code||''} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kode Pos
-   <select required={required} disabled={!village||loading||!postals.length} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select>
+   {postals.length ? <select required={required} disabled={!village||loading} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select> : <input required={required} disabled={!village||loading} inputMode="numeric" maxLength={5} value={postal} onChange={e=>{const next=e.target.value.replace(/\D/g,'').slice(0,5);setPostal(next);const base=resolvedRows[0];if(base)onChange({...base,postalCode:next});}} placeholder="Masukkan 5 digit kode pos" className={field}/>}
   </label>
   {loading&&<p role="status" className="text-xs text-slate-500">Memuat pilihan wilayah dan mencocokkan tujuan pengiriman...</p>}
   {error&&<button type="button" disabled={loading||provinceLoading} onClick={()=>{setError('');if(!provinces.length){setProvinceLoading(true);void loadRegions(1).then(setProvinces).catch(e=>setError(e instanceof Error?e.message:'Daftar provinsi gagal dimuat.')).finally(()=>setProvinceLoading(false));return;}if(province&&!cities.length){const selected=provinces.find(x=>x.name===province);if(selected)void chooseProvince(selected.code);return;}if(city&&!districts.length){const selected=cities.find(x=>x.name===city);if(selected)void chooseCity(selected.code);return;}if(district&&!villages.length){const selected=districts.find(x=>x.name===district);if(selected)void chooseDistrict(selected.code);return;}if(village){const selected=villages.find(x=>sameRegionName(x.name,village));if(selected)void chooseVillage(selected.code);}}} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 disabled:opacity-50">Coba muat ulang pilihan wilayah</button>}
   {error&&<p role="alert" className="text-xs text-red-600">{error}</p>}
-  {value&&<p className="rounded-lg bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Wilayah resmi dan kode tujuan pengiriman Mengantar berhasil dicocokkan.</p>}
+  {value&&<p className="rounded-lg bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Wilayah penerima berhasil dipilih. {value.destinationCode?'Tujuan pengiriman cocok dengan Mengantar.':'Ongkir akan dikonfirmasi penjual karena kode tujuan otomatis belum tersedia.'}</p>}
   <p className="text-xs text-slate-500">Daftar wilayah mengikuti kode administrasi Kemendagri. Nama kawasan, jalan, atau patokan seperti Aroepala tetap ditulis pada kolom detail alamat.</p>
  </div>;
 }
