@@ -7,8 +7,8 @@ import {createClient} from '../../../lib/supabase/browser';
 type Profile = {store_name:string|null;store_slug:string|null;domain_type:string|null;custom_domain:string|null;domain_status:string|null};
 const inputClass='mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
 
-function normalizeDomain(value:string){return value.trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\/$/,'').replace(/:\\d+$/,'');}
-function validDomain(value:string){return value.length<=253&&!value.includes('/')&&!value.includes(' ')&&!value.endsWith('.trolionline.com')&&/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(value);}
+function normalizeDomain(value:string){return value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'').replace(/:\d+$/,'');}
+function validDomain(value:string){return value.length<=253&&!value.includes('/')&&!value.includes(' ')&&!value.endsWith('.trolionline.com')&&/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(value);}
 
 export default function SellerDomainPage(){
  const [profile,setProfile]=useState<Profile|null>(null);
