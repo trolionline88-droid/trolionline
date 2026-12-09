@@ -20,13 +20,13 @@ export default async function StorefrontPage({params}:{params:Promise<{slug:stri
  const {data:variantRows}=base.length?await db.from('product_variants').select('id,product_id,name,price,stock,sku,is_active').in('product_id',base.map(p=>p.id)).order('created_at'):{data:[]};
  const variantsByProduct=new Map<string,{id:string;name:string;price:number;stock:number;sku:string|null;is_active:boolean}[]>();
  for(const v of variantRows||[]){const list=variantsByProduct.get(v.product_id)||[];list.push({id:v.id,name:v.name,price:Number(v.price)||0,stock:Number(v.stock)||0,sku:v.sku||null,is_active:v.is_active});variantsByProduct.set(v.product_id,list);}
- const {data:productTypes,error:productTypesError}=base.length?await db.from('products').select('id,type,warehouse_id,marketplace_links').eq('owner_id',store.id).in('id',base.map(p=>p.id)):{data:[],error:null};
+ const {data:productTypes,error:productTypesError}=base.length?await db.from('products').select('id,type,warehouse_id,marketplace_links,reseller_tiers').eq('owner_id',store.id).in('id',base.map(p=>p.id)):{data:[],error:null};
  if(productTypesError||(productTypes||[]).length!==base.length)notFound();
- const typeById=new Map((productTypes||[]).map(p=>[p.id,{type:p.type||'fisik',warehouseId:p.warehouse_id||null,marketplaceLinks:Array.isArray(p.marketplace_links)?p.marketplace_links:[]}]));
+ const typeById=new Map((productTypes||[]).map(p=>[p.id,{type:p.type||'fisik',warehouseId:p.warehouse_id||null,marketplaceLinks:Array.isArray(p.marketplace_links)?p.marketplace_links:[],resellerTiers:Array.isArray(p.reseller_tiers)?p.reseller_tiers:[]}]));
  const warehouseIds=Array.from(new Set((productTypes||[]).map(p=>p.warehouse_id).filter((id):id is string=>Boolean(id))));
  const {data:warehouseRows}=warehouseIds.length?await db.from('warehouses').select('id,name').eq('owner_id',store.id).in('id',warehouseIds):{data:[]};
  const warehouseById=new Map((warehouseRows||[]).map(w=>[w.id,w.name]));
- const catalog=base.map(p=>{const meta=typeById.get(p.id);return {...p,marketplaceLinks:meta?.marketplaceLinks||[],productType:(meta?.type==='digital'?'digital':'fisik') as 'digital'|'fisik',warehouseId:meta?.warehouseId||null,warehouseName:meta?.warehouseId?warehouseById.get(meta.warehouseId)||'Gudang toko':'Gudang toko',variants:(variantsByProduct.get(p.id)||[]).filter(v=>v.is_active)}}).filter(p=>(variantsByProduct.get(p.id)||[]).length===0||p.variants.length>0);
+ const catalog=base.map(p=>{const meta=typeById.get(p.id);return {...p,marketplaceLinks:meta?.marketplaceLinks||[],resellerTiers:meta?.resellerTiers||[],productType:(meta?.type==='digital'?'digital':'fisik') as 'digital'|'fisik',warehouseId:meta?.warehouseId||null,warehouseName:meta?.warehouseId?warehouseById.get(meta.warehouseId)||'Gudang toko':'Gudang toko',variants:(variantsByProduct.get(p.id)||[]).filter(v=>v.is_active)}}).filter(p=>(variantsByProduct.get(p.id)||[]).length===0||p.variants.length>0);
  const flashProductIds=new Set(flashSales.flatMap(p=>Array.isArray(p.product_ids)?p.product_ids:[]));
  const flashProducts=catalog.filter(p=>p.productType!=='digital'&&flashProductIds.has(p.id));
  const social=Array.isArray(membership.social_links)?membership.social_links as {name?:string;url?:string}[]:[];
