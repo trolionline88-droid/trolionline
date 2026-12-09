@@ -23,6 +23,7 @@ jobs:
         run: npm audit --audit-level=high
       - run: npm run test:pricing
       - run: npm run test:proof
+      - run: npm run test:password-security
       - run: npm run test:domain-routing
       - run: npm run test:navigation
       - run: npm run test:mengantar-state
