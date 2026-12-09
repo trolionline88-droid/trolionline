@@ -243,17 +243,20 @@ test('seller cannot activate a custom domain without Super Admin verification', 
 });
 
 
-test('seller can set reseller price and choose whether to display it in the storefront', () => {
+test('seller can set multiple reseller quantity tiers and choose whether to display them', () => {
   const editor = read('app/seller/produk/page.tsx');
   const catalog = read('components/storefront-catalog.tsx');
   const detail = read('app/toko/[slug]/produk/[id]/product-detail-client.tsx');
+  const checkout = read('app/toko/[slug]/checkout/page.tsx');
   const migration = read('sql/20261209-product-reseller-price-visibility.sql');
-  assert.match(editor, /reseller_price: productType === 'fisik' \? parsedResellerPrice : null/);
-  assert.match(editor, /show_reseller_price: productType === 'fisik' && parsedResellerPrice !== null && showResellerPrice/);
-  assert.match(editor, /Tampilkan harga reseller di halaman toko online/);
-  assert.match(editor, /parsedResellerPrice >= parsedPrice/);
-  assert.match(catalog, /p\.resellerPrice&&p\.resellerMinQty/);
-  assert.match(detail, /product\.resellerPrice&&product\.resellerMinQty/);
+  assert.match(editor, /reseller_tiers: productType === 'fisik' \? parsedResellerTiers : null/);
+  assert.match(editor, /show_reseller_price: productType === 'fisik' && parsedResellerTiers\.length > 0 && showResellerPrice/);
+  assert.match(editor, /Tampilkan paket harga reseller di halaman toko online/);
+  assert.match(editor, /parsedResellerTiers\.some/);
+  assert.match(editor, /\+ Tambah paket/);
+  assert.match(catalog, /resellerTiers/);
+  assert.match(detail, /resellerTiers/);
+  assert.match(checkout, /parseWholesaleTiers/);
   assert.match(migration, /CASE WHEN pr\.show_reseller_price THEN pr\.reseller_price ELSE NULL/);
   assert.match(migration, /CASE WHEN pr\.show_reseller_price THEN pr\.reseller_min_qty ELSE NULL/);
 });
