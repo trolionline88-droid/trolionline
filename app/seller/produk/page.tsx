@@ -9,6 +9,7 @@ type Product = {
   marketplace_links?: {name:string;url:string;active:boolean}[] | null;
   reseller_price?: number | null;
   reseller_min_qty?: number | null;
+  reseller_tiers?: {min_qty:number;price:number}[] | null;
   show_reseller_price?: boolean | null;
   type: string;
   modal_price: number | null;
@@ -53,6 +54,7 @@ export default function ProductsPage() {
   const [price, setPrice] = useState('');
   const [resellerPrice, setResellerPrice] = useState('');
   const [resellerMinQty, setResellerMinQty] = useState('3');
+  const [resellerTiers, setResellerTiers] = useState<{min_qty:string;price:string}[]>([]);
   const [showResellerPrice, setShowResellerPrice] = useState(false);
   const [stock, setStock] = useState('');
   const [soldCount, setSoldCount] = useState('0');
@@ -80,7 +82,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,type,modal_price,reseller_price,reseller_min_qty,show_reseller_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
+      .select('id,type,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -106,6 +108,7 @@ export default function ProductsPage() {
     setPrice(String(product.price));
     setResellerPrice(product.reseller_price ? String(product.reseller_price) : '');
     setResellerMinQty(String(product.reseller_min_qty ?? 3));
+    setResellerTiers(Array.isArray(product.reseller_tiers)&&product.reseller_tiers.length?product.reseller_tiers.map(t=>({min_qty:String(t.min_qty),price:String(t.price)})):product.reseller_price? [{min_qty:String(product.reseller_min_qty??3),price:String(product.reseller_price)}]:[]);
     setShowResellerPrice(Boolean(product.show_reseller_price));
     setStock(String(product.stock ?? 0));
     setSoldCount(String(product.sold_count ?? 0));
@@ -131,6 +134,7 @@ export default function ProductsPage() {
     setPrice('');
     setResellerPrice('');
     setResellerMinQty('3');
+    setResellerTiers([]);
     setShowResellerPrice(false);
     setStock('');
     setSoldCount('0');
@@ -148,6 +152,7 @@ export default function ProductsPage() {
     const parsedPrice = Number(price);
     const parsedResellerPrice = resellerPrice.trim() ? Number(resellerPrice) : null;
     const parsedResellerMinQty = Number(resellerMinQty);
+    const parsedResellerTiers = resellerTiers.map(t=>({min_qty:Number(t.min_qty),price:Number(t.price)})).sort((a,b)=>a.min_qty-b.min_qty);
     const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
     const parsedSoldCount = Number(soldCount);
@@ -155,6 +160,7 @@ export default function ProductsPage() {
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
         (parsedResellerPrice !== null && (!Number.isSafeInteger(parsedResellerPrice) || parsedResellerPrice < 1 || parsedResellerPrice >= parsedPrice)) ||
         (parsedResellerPrice !== null && (!Number.isSafeInteger(parsedResellerMinQty) || parsedResellerMinQty < 2 || parsedResellerMinQty > 10000)) ||
+        (productType==='fisik' && (parsedResellerTiers.length>10 || parsedResellerTiers.some((t,i)=>!Number.isSafeInteger(t.min_qty)||t.min_qty<2||t.min_qty>10000||!Number.isSafeInteger(t.price)||t.price<1||t.price>=parsedPrice||(i>0&&(t.min_qty<=parsedResellerTiers[i-1].min_qty||t.price>=parsedResellerTiers[i-1].price))))) ||
         !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         (productType === 'fisik' && (!Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId)) ||
         (productType === 'digital' && !/^https?:\/\//i.test(digitalLink.trim()))) {
@@ -203,8 +209,9 @@ export default function ProductsPage() {
     const values = {
       type: productType,
       marketplace_links: cleanedMarketplaceLinks,
-      reseller_price: productType === 'fisik' ? parsedResellerPrice : null,
-      reseller_min_qty: productType === 'fisik' && parsedResellerPrice !== null ? parsedResellerMinQty : null,
+      reseller_tiers: productType === 'fisik' ? parsedResellerTiers : null,
+      reseller_price: productType === 'fisik' && parsedResellerTiers.length ? parsedResellerTiers[0].price : null,
+      reseller_min_qty: productType === 'fisik' && parsedResellerTiers.length ? parsedResellerTiers[0].min_qty : null,
       show_reseller_price: productType === 'fisik' && parsedResellerPrice !== null && showResellerPrice,
       modal_price: parsedModalPrice,
       name: name.trim(),
@@ -339,7 +346,7 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Harga jual (Rp)
                 <input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
-              {productType === 'fisik' && <section className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><div><h3 className="text-sm font-extrabold text-emerald-900">Harga khusus reseller</h3><p className="mt-1 text-xs font-normal text-slate-600">Tentukan harga lebih rendah untuk pembelian dalam jumlah tertentu. Harga normal tetap digunakan untuk pembeli biasa.</p></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="block text-sm font-bold">Harga reseller (Rp)<input type="number" min="1" step="1" value={resellerPrice} onChange={e=>setResellerPrice(e.target.value)} placeholder="Kosongkan jika tidak ada harga reseller" className="mt-1 w-full rounded-xl border bg-white px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Harus lebih rendah dari harga jual normal.</span></label><label className="block text-sm font-bold">Minimal pembelian reseller (pcs)<input type="number" min="2" max="10000" step="1" value={resellerMinQty} onChange={e=>setResellerMinQty(e.target.value)} disabled={!resellerPrice.trim()} className="mt-1 w-full rounded-xl border bg-white px-3 py-3 font-normal disabled:bg-slate-100"/><span className="mt-1 block text-xs font-normal text-slate-500">Jumlah minimum agar harga reseller berlaku.</span></label></div><label className="mt-3 flex items-start gap-2 text-sm font-bold"><input type="checkbox" checked={showResellerPrice} disabled={!resellerPrice.trim()} onChange={e=>setShowResellerPrice(e.target.checked)} className="mt-1"/>Tampilkan harga reseller di halaman toko online</label><p className="mt-1 pl-6 text-xs text-slate-500">Jika tidak dicentang, harga reseller tetap tersimpan untuk pengaturan penjualan, tetapi tidak ditampilkan kepada pengunjung toko.</p></section>}
+              {productType === 'fisik' && <section className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><div className="flex items-center justify-between gap-2"><div><h3 className="text-sm font-extrabold text-emerald-900">Paket harga reseller</h3><p className="mt-1 text-xs font-normal text-slate-600">Tambahkan beberapa tingkat harga. Contoh: beli 5 Rp2.000/pcs, beli 10 Rp1.500/pcs.</p></div><button type="button" disabled={resellerTiers.length>=10} onClick={()=>setResellerTiers(old=>[...old,{min_qty:'',price:''}])} className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-bold disabled:opacity-50">+ Tambah paket</button></div>{resellerTiers.map((tier,index)=><div key={index} className="mt-3 grid grid-cols-[1fr_1fr_auto] items-end gap-2 rounded-lg bg-white p-3"><label className="text-xs font-bold">Minimal jumlah (pcs)<input type="number" min="2" max="10000" value={tier.min_qty} onChange={e=>setResellerTiers(old=>old.map((x,i)=>i===index?{...x,min_qty:e.target.value}:x))} className="mt-1 w-full rounded-lg border px-2 py-2 text-sm font-normal"/></label><label className="text-xs font-bold">Harga per pcs (Rp)<input type="number" min="1" value={tier.price} onChange={e=>setResellerTiers(old=>old.map((x,i)=>i===index?{...x,price:e.target.value}:x))} className="mt-1 w-full rounded-lg border px-2 py-2 text-sm font-normal"/></label><button type="button" onClick={()=>setResellerTiers(old=>old.filter((_,i)=>i!==index))} className="rounded-lg border px-3 py-2 text-xs font-bold text-red-600">Hapus</button></div>)}{resellerTiers.length===0&&<p className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-500">Belum ada paket harga reseller. Tekan “Tambah paket” untuk membuat tingkat harga.</p>}<label className="mt-3 flex items-start gap-2 text-sm font-bold"><input type="checkbox" checked={showResellerPrice} disabled={!resellerTiers.length} onChange={e=>setShowResellerPrice(e.target.checked)} className="mt-1"/>Tampilkan paket harga reseller di halaman toko online</label><p className="mt-1 pl-6 text-xs text-slate-500">Jumlah paket harus berbeda dan berurutan naik; harga per pcs harus turun pada setiap paket dan lebih rendah dari harga normal.</p></section>}
               <label className="block text-sm font-bold">Margin keuntungan (otomatis)
                 <input readOnly value={Number(price)>0 ? (((Number(price)-Number(modalPrice||0))/Number(price))*100).toFixed(1)+'%' : '0.0%'} className="mt-1 w-full rounded-xl border bg-slate-50 px-3 py-3 font-normal text-slate-700" />
               </label>
