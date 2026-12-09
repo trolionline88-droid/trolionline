@@ -13,7 +13,7 @@ export default async function SellerDashboard(){
  const db=await createClient();
  const {data:{user}}=await db.auth.getUser();
  if(!user)redirect('/masuk');
- const {data:profile}=await db.from('profiles').select('store_name,store_slug,seller_status,membership_status,membership_expires_at,trial_ends_at').eq('id',user.id).maybeSingle();
+ const {data:profile}=await db.from('profiles').select('store_name,store_slug,domain_type,custom_domain,domain_status,seller_status,membership_status,membership_expires_at,trial_ends_at').eq('id',user.id).maybeSingle();
  if(!profile)redirect('/akun');
  const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
  const [{data:productRows,error:productError},{data:orderRows,error:orderError},{count:productCount,error:productCountError},{count:activeProductCount,error:activeProductCountError}]=await Promise.all([
@@ -34,12 +34,13 @@ export default async function SellerDashboard(){
  const totalActiveProducts=activeProductCount??0;
  const membershipValid=profile.membership_status==='active'&&profile.membership_expires_at&&new Date(profile.membership_expires_at)>new Date();
  const trialValid=profile.trial_ends_at&&new Date(profile.trial_ends_at)>new Date();
+ const storeHost=profile.domain_type==='custom'&&profile.domain_status==='active'&&profile.custom_domain?profile.custom_domain:profile.store_slug+'.trolionline.com';
  const statusText=profile.seller_status==='active'?'Toko aktif':profile.seller_status==='suspended'?'Akun dinonaktifkan sementara':'Perlu pemeriksaan akun';
  return <main className="min-h-screen min-w-0 overflow-x-hidden bg-[#f5f6f8]">
   <div className="mx-auto w-full max-w-7xl min-w-0 px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
    <div className="flex flex-wrap items-center justify-between gap-4">
     <div><p className="text-xs font-extrabold tracking-[.18em] text-[#c85b20]">RUANG USAHA SELLER</p><h1 className="mt-2 text-2xl font-black text-[#101d38] sm:text-3xl">Dashboard Toko</h1><p className="mt-1 text-sm text-slate-500">Selamat datang di {profile.store_name||'toko kamu'}.</p></div>
-    {profile.store_slug&&<Link href={'https://'+profile.store_slug+'.trolionline.com'} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-[#f47732] px-3 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-[#dc6729] sm:px-4 sm:text-sm">Lihat Toko Saya ↗</Link>}
+    {profile.store_slug&&<Link href={'https://'+storeHost} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-[#f47732] px-3 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-[#dc6729] sm:px-4 sm:text-sm">Lihat Toko Saya ↗</Link>}
    </div>
    <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ee] bg-white p-4 shadow-sm">
     <div><p className="font-extrabold text-[#101d38]">{statusText}</p><p className="mt-1 text-sm text-slate-500">{membershipValid?'Keanggotaan aktif sampai '+new Date(profile.membership_expires_at as string).toLocaleDateString('id-ID'):trialValid?'Uji coba gratis aktif sampai '+new Date(profile.trial_ends_at as string).toLocaleDateString('id-ID'):'Masa aktif perlu diperpanjang.'}</p></div>
