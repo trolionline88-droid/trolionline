@@ -45,7 +45,8 @@ test('private order page exposes digital links only after verified payment and a
 
 test('checkout page distinguishes digital products and skips physical stock checks for them', () => {
   const page = readFileSync('app/toko/[slug]/checkout/page.tsx', 'utf8');
-  assert.match(page, /select\('id,type(?:,warehouse_id)?(?:,marketplace_links)?'\)/);
+  assert.match(page, /select\('id,type(?:,warehouse_id)?(?:,marketplace_links)?(?:,reseller_tiers)?(?:,show_reseller_price)?'\)/);
+  assert.match(page, /resellerTiers:p\.show_reseller_price&&Array\.isArray\(p\.reseller_tiers\)/);
   assert.match(page, /productType:\(typeById\.get\(p\.id\)==='digital'\?'digital':'fisik'\)/);
   assert.match(page, /x\.productType==='fisik'&&x\.quantity>x\.stock/);
 });
