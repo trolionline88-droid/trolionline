@@ -230,7 +230,7 @@ test('Super Admin can review seller custom domains before activating them', () =
   const nav = read('components/dashboard-shell.tsx');
   assert.match(page, /current_user_is_admin/);
   assert.match(page, /domain_status:status/);
-  assert.match(page, /DNS dan HTTPS sudah terverifikasi/);
+  assert.match(page, /DNS\/HTTPS sudah terverifikasi/);
   assert.match(nav, /Domain Toko/);
 });
 
