@@ -212,7 +212,7 @@ export default function ProductsPage() {
       reseller_tiers: productType === 'fisik' ? parsedResellerTiers : null,
       reseller_price: productType === 'fisik' && parsedResellerTiers.length ? parsedResellerTiers[0].price : null,
       reseller_min_qty: productType === 'fisik' && parsedResellerTiers.length ? parsedResellerTiers[0].min_qty : null,
-      show_reseller_price: productType === 'fisik' && parsedResellerPrice !== null && showResellerPrice,
+      show_reseller_price: productType === 'fisik' && parsedResellerTiers.length > 0 && showResellerPrice,
       modal_price: parsedModalPrice,
       name: name.trim(),
       description: description.trim() || null,
