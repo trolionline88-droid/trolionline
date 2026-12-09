@@ -28,7 +28,7 @@ export async function middleware(request: NextRequest) {
     if (supabaseUrl && serviceKey) {
       try {
         const admin = createSupabaseClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-        const candidates = Array.from(new Set([hostname, hostname.replace(/^www\\./, '')]));
+        const candidates = Array.from(new Set([hostname, hostname.replace(/^www\./, '')]));
         const { data: customStore } = await admin.from('profiles')
           .select('store_slug')
           .eq('domain_type', 'custom')
@@ -43,7 +43,7 @@ export async function middleware(request: NextRequest) {
   }
   // These paths belong to the platform, not the public storefront. In particular,
   // checkout APIs and private order pages must remain reachable from store domains.
-  const platformPath = /^\\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\\/|$)/.test(request.nextUrl.pathname);
+  const platformPath = /^\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\/|$)/.test(request.nextUrl.pathname);
   if (storeSlug && !platformPath) {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = storeRewritePath(rewriteUrl.pathname, storeSlug);
