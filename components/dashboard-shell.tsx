@@ -76,6 +76,7 @@ export default function DashboardShell({
     ] },
     { title: 'PENGATURAN', items: [
       { label: 'Domain, Pixel & Media Sosial', href: '/seller/pengaturan' },
+      { label: 'Metode Pembayaran', href: '/seller/pembayaran' },
     ] },
   ];
 
