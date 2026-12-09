@@ -251,7 +251,7 @@ test('seller registration remains pending until Super Admin approval', () => {
   assert.match(migration, /seller_status,'submitted'/);
   assert.match(migration, /membership_status,'awaiting_payment'/);
   assert.match(migration, /seller_approved_at:=null/);
-  assert.match(admin, /review\\(detail.id,'approve'\\)/);
+  assert.match(admin, /review\(detail.id,'approve'\)/);
   assert.match(layout, /status-pendaftaran/);
   assert.match(status, /Pendaftaran sedang diperiksa/);
 });
