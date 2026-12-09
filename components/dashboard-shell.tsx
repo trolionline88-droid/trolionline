@@ -86,6 +86,7 @@ export default function DashboardShell({
       { label: 'Notifikasi', href: '/admin/notifikasi' },
       { label: 'Aktivitas Admin', href: '/admin/aktivitas' },
       { label: 'Kelola Member', href: '/admin/keanggotaan' },
+      { label: 'Domain Toko', href: '/admin/domain-toko' },
       { label: 'Pengiriman', href: '/admin/pengiriman' },
       { label: 'Status Integrasi', href: '/admin/status-integrasi' },
       { label: 'Penarikan Saldo', href: '/admin/withdrawals' },
