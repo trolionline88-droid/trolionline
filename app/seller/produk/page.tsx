@@ -24,6 +24,7 @@ type Product = {
   digital_file_type?: string | null;
 };
 type Warehouse = { id: string; name: string; is_active: boolean };
+type SellerCategory = { id: string; name: string };
 
 const money = (n: number) => new Intl.NumberFormat('id-ID', {
   style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
@@ -36,6 +37,7 @@ const validPhoto = (file: File) =>
 export default function ProductsPage() {
   const [rows, setRows] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [categories, setCategories] = useState<SellerCategory[]>([]);
   const [weightGram, setWeightGram] = useState('');
   const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
@@ -60,6 +62,8 @@ export default function ProductsPage() {
     const db = createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
+    const { data: categoryRows } = await db.from('seller_categories').select('id,name').eq('owner_id', user.id).order('name');
+    setCategories((categoryRows || []) as SellerCategory[]);
     const { data: warehouseRows, error: warehouseError } = await db.from('warehouses')
       .select('id,name,is_active')
       .eq('owner_id', user.id)
@@ -300,7 +304,8 @@ export default function ProductsPage() {
                 <input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
               <label className="block text-sm font-bold">Kategori produk
-                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Tulis kategori secara manual" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
+                <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="">Pilih kategori</option>{category && !categories.some(x => x.name === category) && <option value={category}>{category} (kategori lama)</option>}{categories.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select>
+                <Link href="/seller/kategori" className="mt-2 inline-flex text-xs font-bold text-blue-700">Kelola pilihan kategori →</Link>
               </label>
               <label className="block text-sm font-bold">Harga modal / biaya produk (Rp)
                 <input type="number" min="0" step="1" value={modalPrice} onChange={e=>setModalPrice(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/>
