@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
-type Item = { label: string; href?: string; hint?: string };
+type Item = { label: string; href?: string; hint?: string; external?: boolean };
 type Group = { title: string; items: Item[] };
 
 export default function DashboardShell({
@@ -59,7 +59,7 @@ export default function DashboardShell({
       { label: 'Info Akun', href: '/seller/info-akun' },
     ] },
     { title: 'MENU TROLIONLINE', items: [
-      { label: 'Lihat Toko Saya', href: storeHref || undefined, hint: storeHref ? '' : 'Lengkapi alamat toko terlebih dahulu' },
+      { label: 'Lihat Toko Saya', href: storeHref || undefined, external: true, hint: storeHref ? '' : 'Lengkapi alamat toko terlebih dahulu' },
       { label: 'Produk Saya', href: '/seller/produk' },
       { label: 'Promo dan Diskon', href: '/seller/promo' },
       { label: 'Pesanan', href: '/seller/pesanan' },
@@ -140,6 +140,8 @@ export default function DashboardShell({
                     <Link
                       key={group.title + item.label}
                       href={item.href}
+                      target={item.external ? '_blank' : undefined}
+                      rel={item.external ? 'noopener noreferrer' : undefined}
                       aria-current={active ? 'page' : undefined}
                       title={item.hint}
                       onClick={() => setOpen(false)}
@@ -163,7 +165,7 @@ export default function DashboardShell({
   );
 
   return (
-    <div className="dashboard-shell min-h-screen bg-[#f5f6f8]">
+    <div className="dashboard-shell min-h-screen overflow-x-hidden bg-[#f5f6f8]">
       {open && !isDesktop && (
         <button
           type="button"
