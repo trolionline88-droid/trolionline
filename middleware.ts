@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   getStoreSlugFromHostname,
@@ -17,10 +18,32 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(canonicalUrl, 308);
   }
 
-  const storeSlug = getStoreSlugFromHostname(hostname, PLATFORM_DOMAIN);
+  let storeSlug = getStoreSlugFromHostname(hostname, PLATFORM_DOMAIN);
+  // Custom domains are resolved only when the seller's domain has been activated.
+  // Use the server-only service key; it is never sent to the browser.
+  const isPlatformHost = hostname === PLATFORM_DOMAIN || hostname.endsWith('.' + PLATFORM_DOMAIN) || hostname.endsWith('.vercel.app');
+  if (!storeSlug && !isPlatformHost) {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (supabaseUrl && serviceKey) {
+      try {
+        const admin = createSupabaseClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+        const candidates = Array.from(new Set([hostname, hostname.replace(/^www\\./, '')]));
+        const { data: customStore } = await admin.from('profiles')
+          .select('store_slug')
+          .eq('domain_type', 'custom')
+          .eq('domain_status', 'active')
+          .in('custom_domain', candidates)
+          .maybeSingle();
+        storeSlug = customStore?.store_slug || null;
+      } catch (error) {
+        console.error('Custom store domain lookup failed', error);
+      }
+    }
+  }
   // These paths belong to the platform, not the public storefront. In particular,
-  // checkout APIs and private order pages must remain reachable from store subdomains.
-  const platformPath = /^\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\/|$)/.test(request.nextUrl.pathname);
+  // checkout APIs and private order pages must remain reachable from store domains.
+  const platformPath = /^\\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\\/|$)/.test(request.nextUrl.pathname);
   if (storeSlug && !platformPath) {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = storeRewritePath(rewriteUrl.pathname, storeSlug);
