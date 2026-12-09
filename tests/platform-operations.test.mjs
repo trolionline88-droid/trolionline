@@ -223,3 +223,13 @@ test('storefront mobile navigation exposes home, catalog, promo, and flash sale'
   assert.match(page, /aria-label="Menu toko"/);
   for (const label of ['Beranda','Katalog','Promo','Flash Sale']) assert.ok(page.includes(label));
 });
+
+
+test('Super Admin can review seller custom domains before activating them', () => {
+  const page = read('app/admin/domain-toko/page.tsx');
+  const nav = read('components/dashboard-shell.tsx');
+  assert.match(page, /current_user_is_admin/);
+  assert.match(page, /domain_status:status/);
+  assert.match(page, /DNS\/HTTPS sudah terverifikasi/);
+  assert.match(nav, /Domain Toko/);
+});
