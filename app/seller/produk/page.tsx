@@ -6,6 +6,7 @@ import { createClient } from '../../../lib/supabase/browser';
 
 type Product = {
   id: string;
+  marketplace_links?: {name:string;url:string;active:boolean}[] | null;
   type: string;
   modal_price: number | null;
   sold_count: number;
@@ -53,6 +54,7 @@ export default function ProductsPage() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([]);
   const [digitalLink, setDigitalLink] = useState('');
+  const [marketplaceLinks, setMarketplaceLinks] = useState<{name:string;url:string;active:boolean}[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -72,7 +74,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,type,modal_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type')
+      .select('id,type,modal_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -102,6 +104,7 @@ export default function ProductsPage() {
     setVolume(product.volume_p || '');
     setWarehouseId(product.warehouse_id || '');
     setDigitalLink(product.digital_link || '');
+    setMarketplaceLinks(Array.isArray(product.marketplace_links) ? product.marketplace_links : []);
     setPhotos([]);
     setRemovedPhotos([]);
     setError('');
@@ -123,6 +126,7 @@ export default function ProductsPage() {
     setVolume('');
     setWarehouseId('');
     setDigitalLink('');
+    setMarketplaceLinks([]);
     setPhotos([]);
     setRemovedPhotos([]);
   }
@@ -178,8 +182,11 @@ export default function ProductsPage() {
       imageUrls = [...imageUrls, publicData.publicUrl];
     }
 
+    const cleanedMarketplaceLinks = marketplaceLinks.map(x=>({name:x.name.trim(),url:x.url.trim(),active:x.active})).filter(x=>x.name||x.url);
+    if(cleanedMarketplaceLinks.length>10||cleanedMarketplaceLinks.some(x=>!x.name||x.name.length>40||!/^https:\/\//i.test(x.url)||x.url.length>500)){setError('Tautan marketplace harus memiliki nama dan alamat HTTPS yang benar. Maksimal 10 tautan.');setBusy(false);return;}
     const values = {
       type: productType,
+      marketplace_links: cleanedMarketplaceLinks,
       modal_price: parsedModalPrice,
       name: name.trim(),
       description: description.trim() || null,
@@ -327,6 +334,7 @@ export default function ProductsPage() {
                 <label className="block text-sm font-bold">Volume produk (cm³)<input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
                 <label className="block text-sm font-bold sm:col-span-2">Gudang pengiriman<select required value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="">Pilih gudang aktif</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
               </> : <label className="block text-sm font-bold sm:col-span-2">Link akses produk digital<input required type="url" value={digitalLink} onChange={e=>setDigitalLink(e.target.value)} placeholder="https://tautan-akses-produk.com" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Masukkan tautan untuk mengakses atau mengunduh produk setelah pembelian.</span></label>}
+              <section className="sm:col-span-2 rounded-xl border p-3"><div className="flex items-center justify-between gap-2"><div><h3 className="text-sm font-extrabold">Tautan marketplace produk</h3><p className="text-xs font-normal text-slate-500">Tambahkan link Shopee, Tokopedia, TikTok Shop, Lazada, dan lainnya. Link yang tidak diisi tidak akan ditampilkan.</p></div><button type="button" onClick={()=>setMarketplaceLinks(old=>old.length<10?[...old,{name:'',url:'',active:true}]:old)} className="shrink-0 rounded-lg border px-3 py-2 text-xs font-bold">+ Tambah link</button></div>{marketplaceLinks.map((link,index)=><div key={index} className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_2fr_auto_auto]"><input value={link.name} onChange={e=>setMarketplaceLinks(old=>old.map((x,i)=>i===index?{...x,name:e.target.value}:x))} placeholder="Nama marketplace" className="min-w-0 rounded-lg border px-3 py-2 text-sm"/><input type="url" value={link.url} onChange={e=>setMarketplaceLinks(old=>old.map((x,i)=>i===index?{...x,url:e.target.value}:x))} placeholder="https://..." className="min-w-0 rounded-lg border px-3 py-2 text-sm"/><label className="flex items-center gap-1 text-xs font-bold"><input type="checkbox" checked={link.active} onChange={e=>setMarketplaceLinks(old=>old.map((x,i)=>i===index?{...x,active:e.target.checked}:x))}/>Aktif</label><button type="button" onClick={()=>setMarketplaceLinks(old=>old.filter((_,i)=>i!==index))} className="rounded-lg border px-3 py-2 text-xs font-bold text-red-600">Hapus</button></div>)}</section>
               <label className="block text-sm font-bold sm:col-span-2">Deskripsi produk
                 <textarea rows={3} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>
