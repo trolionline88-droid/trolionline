@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   getStoreSlugFromHostname,
   isWwwHostname,
   storeRewritePath,
 } from '../lib/domain-routing.mjs';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('maps a valid one-level store subdomain', () => {
   assert.equal(getStoreSlugFromHostname('toko-maju.trolionline.com'), 'toko-maju');
