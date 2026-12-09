@@ -3,6 +3,7 @@ import {FormEvent,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '../../lib/supabase/browser';
+import {assertPasswordNotBreached,PasswordCheckError} from '../../lib/security/password-check';
 import MengantarAddressPicker,{type AddressRegion} from '../../components/mengantar-address-picker';
 
 type RegistrationForm={store:string;fullName:string;phone:string;email:string;password:string;confirmPassword:string;personalAddress:string;businessName:string;businessType:string;bankName:string;bankAccountNumber:string;bankAccountName:string};
@@ -50,6 +51,7 @@ export default function DaftarPage(){
   if(form.password.length<8){setError('Kata sandi minimal 8 karakter.');setBusy(false);return;}
   if(form.password!==form.confirmPassword){setError('Konfirmasi kata sandi belum sama. Periksa kembali.');setBusy(false);return;}
   try{
+   await assertPasswordNotBreached(form.password);
    const db=createClient();
    const {data,error}=await db.auth.signUp({
     email:form.email.trim().toLowerCase(),
@@ -67,8 +69,8 @@ export default function DaftarPage(){
     router.replace('/seller');router.refresh();return;
    }
    setMessage('Pendaftaran berhasil dikirim. Silakan konfirmasi email, lalu tunggu pemeriksaan Super Admin. Kamu dapat masuk untuk melihat status pendaftaran. Masa gratis 30 hari dimulai setelah pendaftaran disetujui.');
-  }catch{
-   setError('Layanan pendaftaran belum siap. Coba kembali beberapa saat lagi.');
+  }catch(caught){
+   setError(caught instanceof PasswordCheckError?caught.message:'Layanan pendaftaran belum siap. Coba kembali beberapa saat lagi.');
   }finally{setBusy(false);}
  }
 
