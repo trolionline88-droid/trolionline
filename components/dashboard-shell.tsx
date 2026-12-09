@@ -61,6 +61,7 @@ export default function DashboardShell({
     { title: 'MENU TROLIONLINE', items: [
       { label: 'Lihat Toko Saya', href: storeHref || undefined, external: true, hint: storeHref ? '' : 'Lengkapi alamat toko terlebih dahulu' },
       { label: 'Produk Saya', href: '/seller/produk' },
+      { label: 'Kategori Produk', href: '/seller/kategori' },
       { label: 'Promo dan Diskon', href: '/seller/promo' },
       { label: 'Pesanan', href: '/seller/pesanan' },
       { label: 'Gudang', href: '/seller/gudang' },
