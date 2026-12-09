@@ -229,7 +229,7 @@ test('Super Admin can review seller custom domains before activating them', () =
   const page = read('app/admin/domain-toko/page.tsx');
   const nav = read('components/dashboard-shell.tsx');
   assert.match(page, /current_user_is_admin/);
-  assert.match(page, /domain_status:status/);
+  assert.match(page, /admin_review_seller_domain/);
   assert.match(page, /DNS\/HTTPS sudah terverifikasi/);
   assert.match(nav, /Domain Toko/);
 });
@@ -242,6 +242,29 @@ test('seller cannot activate a custom domain without Super Admin verification', 
   assert.match(migration, /new\.domain_status := old\.domain_status/);
 });
 
+
+test('seller registration remains pending until Super Admin approval', () => {
+  const migration = read('supabase/migrations/20261209130006_require_seller_approval_and_secure_domain_workflow.sql');
+  const admin = read('app/admin/actions.tsx');
+  const layout = read('app/seller/layout.tsx');
+  const status = read('app/status-pendaftaran/page.tsx');
+  assert.match(migration, /seller_status,'submitted'/);
+  assert.match(migration, /membership_status,'awaiting_payment'/);
+  assert.match(migration, /seller_approved_at:=null/);
+  assert.match(admin, /review\\(detail.id,'approve'\\)/);
+  assert.match(layout, /status-pendaftaran/);
+  assert.match(status, /Pendaftaran sedang diperiksa/);
+});
+
+test('seller domain requests and admin approvals use protected database RPCs', () => {
+  const seller = read('app/seller/domain/page.tsx');
+  const admin = read('app/admin/domain-toko/page.tsx');
+  const migration = read('supabase/migrations/20261209130100_move_domain_workflow_definers_to_private.sql');
+  assert.match(seller, /seller_submit_custom_domain/);
+  assert.match(admin, /admin_review_seller_domain/);
+  assert.match(migration, /private\\.admin_review_seller_domain/);
+  assert.match(migration, /grant execute on function public.admin_review_seller_domain/);
+});
 
 test('seller can set multiple reseller quantity tiers and choose whether to display them', () => {
   const editor = read('app/seller/produk/page.tsx');
