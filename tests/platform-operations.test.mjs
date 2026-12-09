@@ -233,3 +233,11 @@ test('Super Admin can review seller custom domains before activating them', () =
   assert.match(page, /DNS dan HTTPS sudah terverifikasi/);
   assert.match(nav, /Domain Toko/);
 });
+
+
+test('seller cannot activate a custom domain without Super Admin verification', () => {
+  const migration = read('sql/20261209-protect-seller-custom-domain-status.sql');
+  assert.match(migration, /private\.is_platform_admin\(\)/);
+  assert.match(migration, /new\.domain_status := 'pending_dns'/);
+  assert.match(migration, /new\.domain_status := old\.domain_status/);
+});
