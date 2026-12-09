@@ -127,13 +127,19 @@ export function calculateCheckoutPricing(input: {
           const min_qty = Number(raw.min_qty);
           const price = Number(raw.price);
           return Number.isInteger(min_qty) && min_qty >= 2 &&
-            Number.isSafeInteger(price) && price > 0 && price <= basePrice
+            Number.isSafeInteger(price) && price > 0 && price < basePrice
             ? { min_qty, price }
             : null;
         }).filter((tier): tier is { min_qty: number; price: number } => tier !== null)
       : [];
-    tiers.sort((a, b) => b.min_qty - a.min_qty);
-    const selectedTier = tiers.find((tier) => requestedItem.quantity >= tier.min_qty);
+    tiers.sort((a, b) => a.min_qty - b.min_qty);
+    if (Array.isArray(product.reseller_tiers) && (product.reseller_tiers.length > 10 ||
+        tiers.length !== product.reseller_tiers.length ||
+        tiers.some((tier, index) => index > 0 &&
+          (tier.min_qty <= tiers[index - 1].min_qty || tier.price >= tiers[index - 1].price)))) {
+      throw new CheckoutPricingError('INVALID_PRICE');
+    }
+    const selectedTier = [...tiers].reverse().find((tier) => requestedItem.quantity >= tier.min_qty);
     const legacyMin = Number(product.reseller_min_qty || 5);
     const legacyPrice = Number(product.reseller_price || 0);
     const useLegacy = !selectedTier && Number.isInteger(legacyMin) && legacyMin >= 2 &&
