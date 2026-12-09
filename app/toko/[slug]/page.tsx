@@ -10,13 +10,13 @@ export default async function StorefrontPage({params}:{params:Promise<{slug:stri
  if(!membership||membership.seller_status!=='active'||membership.membership_status!=='active'||!membership.membership_expires_at||new Date(membership.membership_expires_at)<=new Date())notFound();
  const [{data:storeBanners},{data:products,error},{data:promos}]=await Promise.all([
   db.from('store_banners').select('id,title,description,image_url,target_url,starts_at,ends_at').eq('owner_id',store.id).eq('is_published',true).order('display_order'),
-  db.from('storefront_products').select('id,name,category,description,price,stock,image_urls,sold_count').eq('owner_id',store.id).order('created_at',{ascending:false}),
+  db.from('storefront_products').select('id,name,category,description,price,stock,image_urls,sold_count,reseller_price,reseller_min_qty').eq('owner_id',store.id).order('created_at',{ascending:false}),
   db.from('promos').select('id,name,kind,code,discount_type,discount_value,product_ids,starts_at,ends_at,flash_start,flash_end,is_active,flash_stock').eq('owner_id',store.id).eq('is_active',true).in('kind',['diskon','kupon','flash_sale'])
  ]);
  const now=Date.now();const activeBanners=(storeBanners||[]).filter(b=>(!b.starts_at||new Date(b.starts_at).getTime()<=now)&&(!b.ends_at||new Date(b.ends_at).getTime()>now));
  const activePromos=(promos||[]).filter(p=>(!p.starts_at||new Date(p.starts_at).getTime()<=now)&&(!p.ends_at||new Date(p.ends_at).getTime()>now));
  const flashSales=activePromos.filter(p=>p.kind==='flash_sale'&&p.flash_start&&p.flash_end&&new Date(p.flash_start).getTime()<=now&&new Date(p.flash_end).getTime()>now);
- const base=(products||[]).map(p=>({...p,price:Number(p.price)||0,stock:Number(p.stock)||0,soldCount:Number(p.sold_count)||0,image_urls:Array.isArray(p.image_urls)?p.image_urls as string[]:[]}));
+ const base=(products||[]).map(p=>({...p,price:Number(p.price)||0,stock:Number(p.stock)||0,soldCount:Number(p.sold_count)||0,resellerPrice:p.reseller_price===null?null:Number(p.reseller_price)||null,resellerMinQty:p.reseller_min_qty===null?null:Number(p.reseller_min_qty)||null,image_urls:Array.isArray(p.image_urls)?p.image_urls as string[]:[]}));
  const {data:variantRows}=base.length?await db.from('product_variants').select('id,product_id,name,price,stock,sku,is_active').in('product_id',base.map(p=>p.id)).order('created_at'):{data:[]};
  const variantsByProduct=new Map<string,{id:string;name:string;price:number;stock:number;sku:string|null;is_active:boolean}[]>();
  for(const v of variantRows||[]){const list=variantsByProduct.get(v.product_id)||[];list.push({id:v.id,name:v.name,price:Number(v.price)||0,stock:Number(v.stock)||0,sku:v.sku||null,is_active:v.is_active});variantsByProduct.set(v.product_id,list);}
