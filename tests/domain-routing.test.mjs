@@ -51,3 +51,13 @@ test('keeps checkout APIs, private order pages, and shared cart on platform rout
   assert.equal(isPlatformPath('/checkout'), false);
   assert.equal(isPlatformPath('/produk/abc'), false);
 });
+
+
+test('custom domains are routed only after the domain is activated for the seller', () => {
+  const middleware = read('middleware.ts');
+  assert.match(middleware, /\.eq\('domain_type', 'custom'\)/);
+  assert.match(middleware, /\.eq\('domain_status', 'active'\)/);
+  assert.match(middleware, /\.in\('custom_domain', candidates\)/);
+  assert.match(middleware, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(middleware, /!platformPath/);
+});
