@@ -52,8 +52,6 @@ export default function ProductsPage() {
   const [modalPrice, setModalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
-  const [resellerPrice, setResellerPrice] = useState('');
-  const [resellerMinQty, setResellerMinQty] = useState('3');
   const [resellerTiers, setResellerTiers] = useState<{min_qty:string;price:string}[]>([]);
   const [showResellerPrice, setShowResellerPrice] = useState(false);
   const [stock, setStock] = useState('');
@@ -106,8 +104,6 @@ export default function ProductsPage() {
     setDescription(product.description || '');
     setCategory(product.category || '');
     setPrice(String(product.price));
-    setResellerPrice(product.reseller_price ? String(product.reseller_price) : '');
-    setResellerMinQty(String(product.reseller_min_qty ?? 3));
     setResellerTiers(Array.isArray(product.reseller_tiers)&&product.reseller_tiers.length?product.reseller_tiers.map(t=>({min_qty:String(t.min_qty),price:String(t.price)})):product.reseller_price? [{min_qty:String(product.reseller_min_qty??3),price:String(product.reseller_price)}]:[]);
     setShowResellerPrice(Boolean(product.show_reseller_price));
     setStock(String(product.stock ?? 0));
@@ -132,8 +128,6 @@ export default function ProductsPage() {
     setDescription('');
     setCategory('');
     setPrice('');
-    setResellerPrice('');
-    setResellerMinQty('3');
     setResellerTiers([]);
     setShowResellerPrice(false);
     setStock('');
@@ -150,16 +144,12 @@ export default function ProductsPage() {
   async function save(e: FormEvent) {
     e.preventDefault();
     const parsedPrice = Number(price);
-    const parsedResellerPrice = resellerPrice.trim() ? Number(resellerPrice) : null;
-    const parsedResellerMinQty = Number(resellerMinQty);
     const parsedResellerTiers = resellerTiers.map(t=>({min_qty:Number(t.min_qty),price:Number(t.price)})).sort((a,b)=>a.min_qty-b.min_qty);
     const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
     const parsedSoldCount = Number(soldCount);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        (parsedResellerPrice !== null && (!Number.isSafeInteger(parsedResellerPrice) || parsedResellerPrice < 1 || parsedResellerPrice >= parsedPrice)) ||
-        (parsedResellerPrice !== null && (!Number.isSafeInteger(parsedResellerMinQty) || parsedResellerMinQty < 2 || parsedResellerMinQty > 10000)) ||
         (productType==='fisik' && (parsedResellerTiers.length>10 || parsedResellerTiers.some((t,i)=>!Number.isSafeInteger(t.min_qty)||t.min_qty<2||t.min_qty>10000||!Number.isSafeInteger(t.price)||t.price<1||t.price>=parsedPrice||(i>0&&(t.min_qty<=parsedResellerTiers[i-1].min_qty||t.price>=parsedResellerTiers[i-1].price))))) ||
         !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         (productType === 'fisik' && (!Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId)) ||
