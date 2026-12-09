@@ -10,12 +10,15 @@ export async function POST(request:Request){
   const session=await createClient();const {data:{user}}=await session.auth.getUser();
   // Pembeli boleh checkout sebagai tamu; sesi yang ada hanya ditautkan bila tersedia.
   const body=await request.json();const slug=String(body.storeSlug||'').toLowerCase();
+  const paymentMethodId=String(body.paymentMethodId||'');
   const buyerName=String(body.buyerName||'').trim().slice(0,120);const promoCode=String(body.promoCode||'').trim().toUpperCase();const buyerPhone=String(body.buyerPhone||'').trim().slice(0,30);const buyerAddress=String(body.buyerAddress||'').trim().slice(0,500);const buyerRegion=body.buyerRegion&&typeof body.buyerRegion==='object'?body.buyerRegion as Record<string,unknown>:null;
   const requested:RequestedItem[]=Array.isArray(body.items)?body.items.map((x:unknown)=>({productId:String((x as {productId?:unknown})?.productId||''),variantId:String((x as {variantId?:unknown})?.variantId||'')||null,quantity:Number((x as {quantity?:unknown})?.quantity)})):[{productId:String(body.productId||''),variantId:String(body.variantId||'')||null,quantity:Number(body.quantity)}];
   if(!/^[a-z0-9-]{2,60}$/.test(slug)||requested.length<1||requested.length>30||requested.some(x=>!x.productId||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.productId+'|'+(x.variantId||''))).size!==requested.length||!buyerName||!buyerPhone||(promoCode!==''&&!/^[A-Z0-9_-]{3,32}$/.test(promoCode)))return NextResponse.json({error:'Periksa kembali data pesanan dan alamat penerima.'},{status:400});
   const admin=createAdminClient();
   const {data:store}=await admin.from('profiles').select('id,store_name,seller_status,membership_status,membership_expires_at').eq('store_slug',slug).maybeSingle();
   if(!store||store.seller_status!=='active'||store.membership_status!=='active'||!store.membership_expires_at||new Date(store.membership_expires_at)<=new Date())return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
+  const {data:paymentMethod}=await admin.from('seller_payment_methods').select('id,method_type,label,provider_name,account_number,account_holder,image_url').eq('id',paymentMethodId).eq('seller_id',store.id).eq('is_active',true).maybeSingle();
+  if(!paymentMethod)return NextResponse.json({error:'Pilih metode pembayaran yang masih aktif di toko ini.'},{status:400});
   const ids=requested.map(x=>x.productId);
   const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,type,digital_link,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers,weight_gram,warehouse_id').eq('owner_id',store.id).in('id',ids);
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
