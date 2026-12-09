@@ -259,7 +259,7 @@ test('seller registration remains pending until Super Admin approval', () => {
 test('seller domain requests and admin approvals use protected database RPCs', () => {
   const seller = read('app/seller/domain/page.tsx');
   const admin = read('app/admin/domain-toko/page.tsx');
-  const migration = read('supabase/migrations/20261209130100_move_domain_workflow_definers_to_private.sql');
+  const migration = read('supabase/migrations/20261209130156_move_domain_workflow_definers_to_private.sql');
   assert.match(seller, /seller_submit_custom_domain/);
   assert.match(admin, /admin_review_seller_domain/);
   assert.match(migration, /private\.admin_review_seller_domain/);
