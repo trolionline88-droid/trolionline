@@ -20,9 +20,9 @@ export default async function StorefrontPage({params}:{params:Promise<{slug:stri
  const {data:variantRows}=base.length?await db.from('product_variants').select('id,product_id,name,price,stock,sku,is_active').in('product_id',base.map(p=>p.id)).order('created_at'):{data:[]};
  const variantsByProduct=new Map<string,{id:string;name:string;price:number;stock:number;sku:string|null;is_active:boolean}[]>();
  for(const v of variantRows||[]){const list=variantsByProduct.get(v.product_id)||[];list.push({id:v.id,name:v.name,price:Number(v.price)||0,stock:Number(v.stock)||0,sku:v.sku||null,is_active:v.is_active});variantsByProduct.set(v.product_id,list);}
- const {data:productTypes,error:productTypesError}=base.length?await db.from('products').select('id,type,warehouse_id,marketplace_links,reseller_tiers').eq('owner_id',store.id).in('id',base.map(p=>p.id)):{data:[],error:null};
+ const {data:productTypes,error:productTypesError}=base.length?await db.from('products').select('id,type,warehouse_id,marketplace_links,reseller_tiers,show_reseller_price').eq('owner_id',store.id).in('id',base.map(p=>p.id)):{data:[],error:null};
  if(productTypesError||(productTypes||[]).length!==base.length)notFound();
- const typeById=new Map((productTypes||[]).map(p=>[p.id,{type:p.type||'fisik',warehouseId:p.warehouse_id||null,marketplaceLinks:Array.isArray(p.marketplace_links)?p.marketplace_links:[],resellerTiers:Array.isArray(p.reseller_tiers)?p.reseller_tiers:[]}]));
+ const typeById=new Map((productTypes||[]).map(p=>[p.id,{type:p.type||'fisik',warehouseId:p.warehouse_id||null,marketplaceLinks:Array.isArray(p.marketplace_links)?p.marketplace_links:[],resellerTiers:p.show_reseller_price&&Array.isArray(p.reseller_tiers)?p.reseller_tiers:[]}]));
  const warehouseIds=Array.from(new Set((productTypes||[]).map(p=>p.warehouse_id).filter((id):id is string=>Boolean(id))));
  const {data:warehouseRows}=warehouseIds.length?await db.from('warehouses').select('id,name').eq('owner_id',store.id).in('id',warehouseIds):{data:[]};
  const warehouseById=new Map((warehouseRows||[]).map(w=>[w.id,w.name]));
