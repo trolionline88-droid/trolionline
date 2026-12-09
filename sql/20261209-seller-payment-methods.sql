@@ -31,3 +31,4 @@ and not exists(select 1 from public.seller_payment_methods m where m.seller_id=p
 insert into public.seller_payment_methods (seller_id,method_type,label,image_url,sort_order)
 select p.id,'qris','QRIS',p.qris_url,1 from public.profiles p where coalesce(trim(p.qris_url),'')<>''
 and not exists(select 1 from public.seller_payment_methods m where m.seller_id=p.id and m.method_type='qris' and m.image_url=p.qris_url);
+create unique index if not exists profiles_custom_domain_unique_idx on public.profiles (lower(custom_domain)) where domain_type = 'custom' and custom_domain is not null;
