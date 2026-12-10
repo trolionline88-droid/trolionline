@@ -10,7 +10,7 @@ const reset=readFileSync('app/reset-password/page.tsx','utf8');
 test('breached password endpoint uses HIBP k-anonymity and sends only a five-character hash prefix',()=>{
   assert.match(route,/createHash\('sha1'\)/);
   assert.match(route,/digest\.slice\(0,5\)/);
-  assert.match(route,/api\.pwnedpasswords\.com\/range\/\+prefix/);
+  assert.match(route,/api\.pwnedpasswords\.com\/range\/'\s*\+\s*prefix/);
   assert.match(route,/Add-Padding/);
   assert.match(route,/cache:'no-store'/);
   assert.doesNotMatch(route,/console\.(log|error)\(.*password/i);
