@@ -28,7 +28,7 @@ test('stock reservation failure does not expose an order access token', () => {
 
 test('digital checkout does not require a physical address or warehouse and still reserves through the shared order flow', () => {
   assert.match(route, /const physicalProducts=\(products\|\|\[\]\)\.filter\(p=>p\.type!=='digital'\)/);
-  assert.match(route, /if\(hasPhysical&&\(!buyerAddress\|\|!buyerRegion/);
+  assert.match(route, /if\(hasPhysical&&\(!buyerAddress\|\|!validBuyerRegion/);
   assert.match(route, /const initialStatus=hasPhysical\?'awaiting_shipping_quote':'awaiting_payment'/);
   assert.match(route, /product_type:byId\.get\(item\.product_id\)\?\.type==='digital'\?'digital':'fisik'/);
   assert.match(route, /admin\.rpc\('reserve_order_stock'/);
