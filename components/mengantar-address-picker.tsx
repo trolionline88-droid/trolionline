@@ -25,11 +25,25 @@ const sameRegionName=(a:string,b:string)=>{const clean=(v:string)=>norm(v).repla
 async function loadRegions(level:number,parentCode?:string):Promise<RegionOption[]>{
   const params=new URLSearchParams({level:String(level)});
   if(parentCode)params.set('parentCode',parentCode);
-  const response=await fetch('/api/alamat/regions?'+params.toString(),{cache:'no-store'});
-  const payload=await response.json();
-  if(!response.ok)throw new Error(payload.error||'Daftar wilayah belum dapat dimuat.');
-  if(!Array.isArray(payload.data)||payload.data.length===0)throw new Error(level===1?'Daftar provinsi belum tersedia. Periksa koneksi data wilayah lalu coba muat ulang.':'Pilihan wilayah untuk tingkat ini belum tersedia.');
-  return payload.data;
+  const url='/api/alamat/regions?'+params.toString();
+  let lastError:Error|null=null;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+      const payload=await response.json().catch(()=>({error:'Respons data wilayah tidak dapat dibaca.'}));
+      if(!response.ok){
+        const message=typeof payload?.error==='string'?payload.error:'Daftar wilayah belum dapat dimuat.';
+        if(response.status>=500&&attempt===0){lastError=new Error(message);await new Promise(resolve=>setTimeout(resolve,350));continue;}
+        throw new Error(message);
+      }
+      if(!Array.isArray(payload.data)||payload.data.length===0)throw new Error(level===1?'Daftar provinsi belum tersedia. Periksa koneksi data wilayah lalu coba muat ulang.':'Pilihan wilayah untuk tingkat ini belum tersedia.');
+      return payload.data;
+    }catch(error){
+      lastError=error instanceof Error?error:new Error('Koneksi data wilayah terputus.');
+      if(attempt===0){await new Promise(resolve=>setTimeout(resolve,350));continue;}
+    }
+  }
+  throw lastError||new Error('Daftar wilayah belum dapat dimuat.');
 }
 export default function MengantarAddressPicker({value,onChange,required=false,className=''}:Props){
  const [province,setProvince]=useState(value?.province||'');
