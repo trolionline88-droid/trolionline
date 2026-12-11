@@ -38,15 +38,21 @@ export async function GET(request:Request){
    endpoint.searchParams.set('keyword',keyword);
    try{
     const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(7000)});
-    if(!response.ok)return [];
+    if(!response.ok)return {ok:false,rows:[] as ProviderRow[]};
     const payload=await response.json() as {success?:boolean;data?:ProviderRow[]};
-    return payload.success&&Array.isArray(payload.data)?payload.data:[];
+    if(!payload.success||!Array.isArray(payload.data))return {ok:false,rows:[] as ProviderRow[]};
+    return {ok:true,rows:payload.data};
    }catch(error){
     console.warn('Mengantar address keyword lookup failed',{keyword,error:error instanceof Error?error.message:'unknown'});
-    return [];
+    return {ok:false,rows:[] as ProviderRow[]};
    }
   }));
-  const providerRows:ProviderRow[]=providerResults.flat();
+  // Do not disguise provider outages/timeouts as a valid "destination not found".
+  // A partial successful search is still usable; fail only when every keyword failed.
+  if(!providerResults.some(result=>result.ok)){
+   return NextResponse.json({error:'Layanan tujuan Mengantar sedang tidak merespons. Coba pilih kelurahan lagi beberapa saat.'},{status:502});
+  }
+  const providerRows:ProviderRow[]=providerResults.flatMap(result=>result.rows);
   const seen=new Set<string>();
   const data=providerRows.filter(item=>{
    if(!item._id||seen.has(item._id))return false;
