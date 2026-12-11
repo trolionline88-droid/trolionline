@@ -22,3 +22,26 @@ test('NON-COD rate selection keeps couriers that only reject COD', () => {
   assert.match(estimate, /!x\.unsupported/);
   assert.doesNotMatch(estimate, /!x\.unsupportedCod/);
 });
+
+
+test('Mengantar cargo service variants are normalized to supported base couriers and retained only above provider minimum weight',()=>{
+  for (const path of [
+    'app/api/seller/mengantar/estimate/route.ts',
+    'app/api/admin/mengantar/estimate/route.ts',
+    'app/api/admin/mengantar/order/route.ts',
+  ]) {
+    const source = path === 'app/api/seller/mengantar/estimate/route.ts'
+      ? await readFile(new URL('../' + path, import.meta.url), 'utf8')
+      : path === 'app/api/admin/mengantar/estimate/route.ts'
+        ? await readFile(new URL('../' + path, import.meta.url), 'utf8')
+        : route;
+    assert.match(source, /cargo=\/cargo\$\/i\.test\(raw\)\|\|\/cargo\$\/i\.test\(key\)\|\|v\.cargo===true/);
+    assert.match(source, /minimumWeightCargo/);
+    assert.match(source, /cargoEstimatedSpecialPrice/);
+  }
+  const seller = await readFile(new URL('../app/api/seller/mengantar/estimate/route.ts', import.meta.url), 'utf8');
+  assert.match(seller, /!rate\.cargo\|\|kg>=Math\.max\(0,rate\.minimumWeightCargo\)/);
+  const booking = await readFile(new URL('../app/api/admin/mengantar/order/route.ts', import.meta.url), 'utf8');
+  assert.match(booking, /\.\.\.\(group\.rate\.cargo\?\{cargo:true\}:\{\}\)/);
+  assert.match(booking, /cargo:group\.rate\.cargo/);
+});
