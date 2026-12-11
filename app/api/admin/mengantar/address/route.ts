@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await session.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
     const { data: isAdmin, error: adminError } = await session.rpc('current_user_is_admin');
-    if (adminError || !isAdmin) return NextResponse.json({ error: 'Akses hanya untuk Super Admin.' }, { status: 403 });
+    const adminAccess = !adminError && isAdmin === true;
 
     const body = await request.json();
     const warehouseId = typeof body.warehouseId === 'string' ? body.warehouseId : '';
@@ -24,13 +24,26 @@ export async function POST(request: Request) {
 
     const admin = createAdminClient();
     const { data: warehouse, error: lookupError } = await admin.from('warehouses')
-      .select('id,name,address,province,city,district,village,postal_code,address_region_id,phone,pic_name,mengantar_address_id,is_active')
+      .select('id,owner_id,name,address,province,city,district,village,postal_code,address_region_id,phone,pic_name,mengantar_address_id,is_active')
       .eq('id', warehouseId).maybeSingle();
     if (lookupError || !warehouse) return NextResponse.json({ error: 'Data gudang tidak ditemukan.' }, { status: 404 });
+    if (!adminAccess && warehouse.owner_id !== user.id) {
+      return NextResponse.json({ error: 'Anda tidak memiliki akses ke gudang ini.' }, { status: 404 });
+    }
+    if (!adminAccess) {
+      const { data: seller } = await admin.from('profiles')
+        .select('seller_status,membership_status,membership_expires_at')
+        .eq('id', user.id).maybeSingle();
+      if (!seller || seller.seller_status !== 'active' || seller.membership_status !== 'active' ||
+          !seller.membership_expires_at || new Date(seller.membership_expires_at) <= new Date()) {
+        return NextResponse.json({ error: 'Masa keanggotaan seller tidak aktif. Perpanjang terlebih dahulu untuk menyinkronkan pickup.' }, { status: 403 });
+      }
+    }
     if (!warehouse.is_active || !warehouse.address?.trim() || !warehouse.address_region_id ||
+        !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id) ||
         !warehouse.province || !warehouse.city || !warehouse.district || !warehouse.village ||
         !warehouse.pic_name?.trim() || !warehouse.phone?.trim()) {
-      return NextResponse.json({ error: 'Lengkapi alamat jalan, provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
+      return NextResponse.json({ error: 'Lengkapi alamat jalan, pilih ulang wilayah tujuan Mengantar, isi provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
     }
 
     const endpoint = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/address`);
