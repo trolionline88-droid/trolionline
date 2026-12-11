@@ -108,7 +108,7 @@ export async function POST(request:Request){
    if(existing&&['created','created_unpaid'].includes(existing.request_state)){results.push({warehouse:group.warehouse.name,status:existing.request_state,trackingNumber:existing.resi});continue;}
    let shipmentId:string;
    if(existing){
-    const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,cargo:group.rate.cargo,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
+    const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.rate.serviceCode||group.rate.service,cargo:group.rate.cargo,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
     if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
    }else{
     const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',cargo:group.rate.cargo,weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
