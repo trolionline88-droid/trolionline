@@ -636,3 +636,9 @@ test('invalid marketplace links are rejected before any product image upload',()
  const upload=page.indexOf('db.storage.from(\'products\').upload(path, photo');
  assert.ok(validation>=0&&upload>=0&&validation<upload,'validate external links before creating storage objects');
 });
+
+
+test('warehouse phone validation counts digits only and rejects non-numeric characters',()=>{
+ const page=read('app/seller/gudang/page.tsx');
+ assert.match(page,/draft\.phone\.replace\(\/\\D\/g,''\)\.length<8/);
+});
