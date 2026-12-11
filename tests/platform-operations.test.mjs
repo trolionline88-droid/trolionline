@@ -298,3 +298,16 @@ test('seller registration starts immediately with a 30-day free trial and no adm
   assert.match(migration, /interval '30 days'/);
   assert.match(migration, /'trial','subdomain','active'/);
 });
+
+
+test('login accepts email or WhatsApp while resolving phone privately on the server', () => {
+  const page = read('app/masuk/page.tsx');
+  const route = read('app/api/auth/login/route.ts');
+  assert.match(page, /Email atau nomor WhatsApp/);
+  assert.match(page, /fetch\('\/api\/auth\/login'/);
+  assert.match(route, /createAdminClient\(\)/);
+  assert.match(route, /\.in\('phone',variants\)/);
+  assert.match(route, /signInWithPassword\(\{email,password\}\)/);
+  assert.doesNotMatch(route, /return NextResponse\.json\(\{[^}]*email:/);
+  assert.match(route, /matches\.length!==1/);
+});
