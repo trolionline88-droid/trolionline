@@ -23,9 +23,18 @@ test('does not map apex, external, nested, or malformed hosts', () => {
 });
 
 test('does not treat reserved service subdomains as stores', () => {
-  for (const label of ['www', 'mail', 'ftp', 'ns1', 'ns2', 'api', 'admin', 'app']) {
+  for (const label of ['www', 'mail', 'ftp', 'ns1', 'ns2', 'ns3', 'ns4', 'api', 'admin', 'app', 'seller', 'dashboard', 'login', 'signup', 'checkout', 'cart', 'pesanan', 'keranjang', 'auth', 'smtp', 'imap', 'pop', 'cpanel', 'webdisk', 'autoconfig', 'autodiscover', 'blog', 'docs', 'cdn']) {
     assert.equal(getStoreSlugFromHostname(label + '.trolionline.com'), null);
   }
+});
+
+test('seller signup rejects store names that normalize to reserved service subdomains',()=>{
+  const signup=read('app/daftar/page.tsx');
+  const domain=read('lib/domain-routing.mjs');
+  assert.match(signup,/isReservedStoreSlug\(normalizeStoreSlug\(form\.store\)\)/);
+  assert.match(domain,/export function normalizeStoreSlug/);
+  assert.match(domain,/export function isReservedStoreSlug/);
+  assert.equal(getStoreSlugFromHostname('admin.trolionline.com'),null);
 });
 
 test('recognizes only the www host for canonical redirect', () => {
