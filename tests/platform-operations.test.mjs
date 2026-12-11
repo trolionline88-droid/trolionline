@@ -737,3 +737,11 @@ test('seller store banner destinations reject script, protocol-relative and unsa
  assert.match(page,/isSafeStoreBannerTarget\(cleanTarget\)/);
  assert.match(page,/if\(uploadedPath\)await db\.storage\.from\('products'\)\.remove\(\[uploadedPath\]\)/);
 });
+
+
+test('seller store settings remove newly uploaded logo or banner files when a later upload or profile save fails',()=>{
+ const page=read('app/seller/pengaturan/page.tsx');
+ assert.match(page,/const uploadedPaths:string\\[\\]=\\[\\]/);
+ assert.match(page,/if\\(uploadedPaths\\.length\\)await db\\.storage\\.from\\('products'\\)\\.remove\\(uploadedPaths\\)/);
+ assert.match(page,/uploadedPaths\\.push\\(path\\)/);
+});
