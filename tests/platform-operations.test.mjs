@@ -525,3 +525,12 @@ test('Mengantar pickup retry reuses an existing provider pickup before creating 
   assert.match(route,/payload\._id = pickupAddressId/);
   assert.match(route,/agar tidak membuat alamat ganda/);
 });
+
+test('Mengantar pickup reconciliation normalizes Indonesian phone formats before matching existing pickups',()=>{
+  const route=read('app/api/admin/mengantar/address/route.ts');
+  assert.match(route,/const normalizePhone = \(value: string\)/);
+  assert.match(route,/digits\.startsWith\('62'\)/);
+  assert.match(route,/normalizePhone\(item\.PICKUP_PIC_PHONE \|\| ''\) === normalizePhone\(normalizedPhone\)/);
+  assert.match(route,/method: 'GET'/);
+  assert.match(route,/PICKUP_AUTOFILL === warehouse\.address_region_id/);
+});

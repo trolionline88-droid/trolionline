@@ -53,7 +53,11 @@ export async function POST(request: Request) {
     }
 
     const endpoint = new URL('https://api-public.mengantar.com/api/public/' + encodeURIComponent(apiKey) + '/address');
-    const normalizedPhone = warehouse.phone.replace(/\\D/g, '');
+    const normalizedPhone = warehouse.phone.replace(/\D/g, '');
+    const normalizePhone = (value: string) => {
+      const digits = value.replace(/\D/g, '');
+      return digits.startsWith('62') ? '0' + digits.slice(2) : digits;
+    };
     let pickupAddressId = warehouse.mengantar_address_id || '';
 
     // Recover a provider-side success before retrying. Mengantar creates a
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
         typeof item._id === 'string' &&
         item.PICKUP_AUTOFILL === warehouse.address_region_id &&
         (item.PICKUP_ADDRESS || '').trim().toLocaleLowerCase('id-ID') === warehouse.address.trim().toLocaleLowerCase('id-ID') &&
-        (item.PICKUP_PIC_PHONE || '').replace(/\\D/g, '') === normalizedPhone
+        normalizePhone(item.PICKUP_PIC_PHONE || '') === normalizePhone(normalizedPhone)
       );
       if (sameAddress?._id) pickupAddressId = sameAddress._id;
     }
