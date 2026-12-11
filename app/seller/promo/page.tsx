@@ -100,7 +100,7 @@ export default function SellerPromoPage() {
     <div className="mx-auto max-w-5xl px-5 py-8"><p className="text-xs font-extrabold tracking-widest text-blue-700">PROMO TOKO</p><h1 className="mt-2 text-3xl font-black">Diskon, Kupon, dan Promo Kilat</h1><p className="mt-2 max-w-2xl text-slate-600">Buat diskon produk, kupon, atau promo kilat dengan batas stok. Harga dan kuota diperiksa ulang oleh server saat pembeli memesan.</p>
       {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Buat promo baru</h2>
+        <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">{editingId?'Ubah promo':'Buat promo baru'}</h2>
           <form onSubmit={save} className="mt-4 space-y-3">
             <label className="block text-sm font-bold">Jenis promo<select value={kind} onChange={e=>setKind(e.target.value as 'kupon'|'diskon'|'flash_sale')} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"><option value="kupon">Kupon kode</option><option value="diskon">Diskon produk otomatis</option><option value="flash_sale">Promo kilat / Flash Sale</option></select></label>
             <label className="block text-sm font-bold">Nama promo<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>

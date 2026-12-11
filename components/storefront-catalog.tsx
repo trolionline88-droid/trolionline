@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import {useMemo,useState} from 'react';
 import CartButton from './cart-button';
+import { getCatalogCategories, matchesCatalogCategory } from '../lib/storefront/catalog';
 type Variant={id:string;name:string;price:number;stock:number;sku:string|null};
 type Product={id:string;resellerPrice:number|null;resellerMinQty:number|null;resellerTiers?:{min_qty:number;price:number}[];productType:'fisik'|'digital';name:string;category:string|null;description:string|null;price:number;stock:number;image_urls:string[];variants:Variant[];warehouseId?:string|null;warehouseName?:string|null;soldCount?:number};
 export default function StorefrontCatalog({products,storeSlug,storeName}:{products:Product[];storeSlug:string;storeName:string}){
  const [query,setQuery]=useState('');const [category,setCategory]=useState('Semua kategori');const [warehouse,setWarehouse]=useState('Semua gudang');const [sort,setSort]=useState('newest');const [selected,setSelected]=useState<Record<string,string>>({});
- const categories=useMemo(()=>['Semua kategori',...Array.from(new Set(products.map(p=>p.category?.trim()).filter((x):x is string=>Boolean(x))))],[products]);
+ const categories=useMemo(()=>getCatalogCategories(products),[products]);
  const warehouses=useMemo(()=>['Semua gudang',...Array.from(new Set(products.map(p=>p.warehouseName).filter((x):x is string=>Boolean(x))))],[products]);
- const filtered=useMemo(()=>{const rows=products.filter(p=>(category==='Semua kategori'||p.category===category)&&(warehouse==='Semua gudang'||p.warehouseName===warehouse)&&(!query.trim()||[p.name,p.description||'',p.category||''].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))));return rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:sort==='popular'?(b.soldCount||0)-(a.soldCount||0):0)},[products,category,warehouse,query,sort]);
+ const filtered=useMemo(()=>{const rows=products.filter(p=>matchesCatalogCategory(p.category,category)&&(warehouse==='Semua gudang'||p.warehouseName===warehouse)&&(!query.trim()||[p.name,p.description||'',p.category||''].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))));return rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:sort==='popular'?(b.soldCount||0)-(a.soldCount||0):0)},[products,category,warehouse,query,sort]);
  const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
  return <section className="mt-5">
   <div className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5">
