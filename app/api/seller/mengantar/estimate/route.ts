@@ -5,13 +5,13 @@ import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type Item={product_id?:string;quantity?:number;warehouse_id?:string|null;name?:string};
-type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean};
+type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean;cargo:boolean;minimumWeightCargo:number};
 const COURIERS=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
 function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);return {courier:COURIERS.get(raw.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true};})
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:COURIERS.get(base.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||(cargo?'Cargo':'')||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
   .filter(x=>!!x.courier&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 async function getContext(orderId:string,userId:string){
@@ -55,8 +55,8 @@ export async function GET(request:Request){
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk '+(ctx.productMap.get(String(item.product_id))?.name||'')+' harus diisi dalam gram.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
    const rates=await estimate(warehouse.address_region_id,ctx.order.buyer_address_region_id,kg,apiKey);
-   if(!rates.length)return NextResponse.json({error:'Tidak ada kurir NON-COD untuk gudang '+warehouse.name+'.'},{status:404});
-   groups.push({warehouseId,warehouse:warehouse.name,weightKg:kg,weightGrams:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),estimates:rates});
+   const available=rates.filter(rate=>!rate.cargo||kg>=Math.max(0,rate.minimumWeightCargo));\n   if(!available.length)return NextResponse.json({error:'Tidak ada layanan kurir NON-COD yang memenuhi berat minimum dari gudang '+warehouse.name+'.'},{status:404});
+   groups.push({warehouseId,warehouse:warehouse.name,weightKg:kg,weightGrams:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),estimates:available});
   }
   return NextResponse.json({data:groups},{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){console.error('Seller Mengantar estimate failed',error);return NextResponse.json({error:error instanceof Error?error.message:'Tarif Mengantar sedang tidak dapat dihubungi.'},{status:502});}
@@ -65,7 +65,7 @@ export async function POST(request:Request){
  try{
   const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
   const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
-  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string}>:[];
+  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string;cargo?:boolean}>:[];
   if(!/^[0-9a-f-]{36}$/i.test(orderId)||!selections.length||selections.some(x=>!x.warehouseId||!x.courier||typeof x.serviceCode!=='string')||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan kurir belum lengkap.'},{status:400});
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'Integrasi ongkir belum diaktifkan.'},{status:503});
   const ctx=await getContext(orderId,user.id);if('error'in ctx)return NextResponse.json({error:ctx.error},{status:ctx.status});
@@ -77,13 +77,13 @@ export async function POST(request:Request){
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk belum lengkap.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
    const rates=await estimate(warehouse.address_region_id!,ctx.order.buyer_address_region_id!,kg,apiKey);
-   const rate=rates.find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&x.serviceCode.toLowerCase()===(selection.serviceCode||'').toLowerCase());
+   const rate=rates.find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&x.serviceCode.toLowerCase()===(selection.serviceCode||'').toLowerCase()&&x.cargo===(selection.cargo===true)&&(!x.cargo||kg>=Math.max(0,x.minimumWeightCargo)));
    if(!rate)return NextResponse.json({error:'Pilihan kurir '+selection.courier+' sudah tidak tersedia. Muat ulang tarif.'},{status:409});
-   rows.push({order_id:orderId,warehouse_id:warehouseId,courier:rate.courier,service:rate.serviceCode||rate.service,shipping_cost:rate.price,weight_gram:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),request_state:'not_requested',updated_at:new Date().toISOString()});
+   rows.push({order_id:orderId,warehouse_id:warehouseId,courier:rate.courier,service:rate.serviceCode||rate.service,cargo:rate.cargo,shipping_cost:rate.price,weight_gram:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),request_state:'not_requested',updated_at:new Date().toISOString()});
   }
   const totalShipping=rows.reduce((n,x)=>n+x.shipping_cost,0);
   const {error:saveError}=await ctx.admin.from('order_shipments').upsert(rows,{onConflict:'order_id,warehouse_id'});
   if(saveError){console.error('Seller shipping quote save failed',saveError.message);return NextResponse.json({error:'Pilihan kurir belum berhasil disimpan.'},{status:500});}
-  return NextResponse.json({ok:true,totalShipping,groups:rows.map(x=>({warehouseId:x.warehouse_id,courier:x.courier,service:x.service,shippingCost:x.shipping_cost}))});
+  return NextResponse.json({ok:true,totalShipping,groups:rows.map(x=>({warehouseId:x.warehouse_id,courier:x.courier,service:x.service,shippingCost:x.shipping_cost,cargo:x.cargo}))});
  }catch(error){console.error('Seller Mengantar quote save failed',error);return NextResponse.json({error:'Ongkir belum berhasil disimpan.'},{status:502});}
 }
