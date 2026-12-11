@@ -648,3 +648,13 @@ test('seller can reopen an administrative-only warehouse address without a couri
  assert.match(page,/setRegion\(\{id:item\.address_region_id\|\|'',province:item\.province\|\|'',city:item\.city\|\|'',cityRaw:item\.city\|\|'',district:item\.district\|\|'',village:item\.village\|\|'',postalCode:item\.postal_code\|\|'',destinationCode:item\.destination_code\|\|'',originCode:item\.origin_code\|\|''/);
  assert.doesNotMatch(page,/setRegion\(item\.address_region_id\?/);
 });
+
+
+test('Mengantar pickup sync exposes bounded provider diagnostics without leaking credentials',()=>{
+ const route=read('app/api/admin/mengantar/address/route.ts');
+ assert.match(route,/function safeProviderMessage/);
+ assert.match(route,/replaceAll\(apiKey, '\[disembunyikan\]'\)/);
+ assert.match(route,/HTTP '\+listResponse\.status/);
+ assert.match(route,/HTTP '\+response\.status/);
+ assert.match(route,/\.json\(\)\.catch\(\(\) => null\)/);
+});
