@@ -701,3 +701,16 @@ test('address picker prevents parent selection races and avoids reinitializing p
  assert.match(picker,/const provincesLoaded=useRef\(false\)/);
  assert.match(picker,/if\(!value&&provincesLoaded\.current\)return/);
 });
+
+test('admin can explicitly sync an active dropship supplier pickup and sees provider failures',()=>{
+ const admin=read('components/admin-dropship-suppliers.tsx');
+ const endpoint=read('app/api/admin/mengantar/address/route.ts');
+ assert.match(admin,/async function syncPickup\(s:Supplier\)/);
+ assert.match(admin,/if\(!s\.is_active\)/);
+ assert.match(admin,/fetch\('\/api\/admin\/mengantar\/address'/);
+ assert.match(admin,/setSyncingSupplier\(s\.id\)/);
+ assert.match(admin,/payload\?\.error/);
+ assert.match(admin,/Sinkronkan pickup Mengantar/);
+ assert.match(endpoint,/current_user_is_admin/);
+ assert.match(endpoint,/warehouse\.owner_id !== user\.id/);
+});
