@@ -138,10 +138,13 @@ test('Mengantar NON-COD estimate keeps couriers even when COD is unsupported', (
 test('guest payment proof rejects oversized multipart bodies before parsing form data', () => {
   const route = read('app/api/pesanan/[code]/bukti/route.ts');
   const guard = route.indexOf("const contentLength = request.headers.get('content-length')");
-  const parse = route.indexOf('await request.formData()');
+  const parse = route.indexOf('await parseBoundedFormData(request)');
   assert.ok(guard >= 0, 'request size guard must be present');
   assert.ok(parse > guard, 'request size guard must run before multipart parsing');
   assert.match(route, /MAX_PAYMENT_PROOF_SIZE \+ 128 \* 1024/);
+  assert.match(route, /request\.body\?\.getReader\(\)/);
+  assert.match(route, /if \(total > maxBytes\)/);
+  assert.match(route, /return boundedRequest\.formData\(\)/);
   assert.ok(route.includes(String.raw`(!/^\d+$/.test(contentLength)`), 'content length must contain decimal digits only');
   assert.match(route, /status: 413/);
 });
