@@ -42,7 +42,10 @@ test('Mengantar village destination lookup runs fallback keywords concurrently w
   const route = read('app/api/alamat/resolve/route.ts');
   assert.match(route, /Promise\.all\(keywords\.map\(async keyword/);
   assert.match(route, /AbortSignal\.timeout\(7000\)/);
-  assert.match(route, /providerResults\.flat\(\)/);
+  assert.match(route, /providerResults\.flatMap\(result=>result\.rows\)/);
+  assert.match(route, /!providerResults\.some\(result=>result\.ok\)/);
+  assert.match(route, /status:502/);
+  assert.match(route, /Layanan tujuan Mengantar sedang tidak merespons/);
   assert.doesNotMatch(route, /for\(const keyword of keywords\)/);
   assert.match(route, /same\(item\.DISTRICT_NAME\|\|''\,district\.name\)/);
   assert.match(route, /same\(item\.SUBDISTRICT_NAME\|\|''\,leaf\.name\)/);
