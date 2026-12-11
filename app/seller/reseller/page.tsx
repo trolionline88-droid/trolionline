@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
+import { isValidResellerTiers } from '../../../lib/commerce/reseller-tiers';
 
 type Tier = { min_qty: number; price: number };
 type Product = { id: string; name: string; price: number; reseller_tiers: Tier[] | null; reseller_price?: number | null; reseller_min_qty?: number | null };
