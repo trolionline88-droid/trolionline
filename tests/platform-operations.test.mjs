@@ -341,10 +341,10 @@ test('the same hierarchical Mengantar address picker is used at signup, warehous
   const checkout = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
   assert.match(signup, /MengantarAddressPicker/);
   assert.ok(signup.includes('onChange={setPersonalRegion}'));
-  for (const page of [warehouses, checkout]) {
-    assert.match(page, /MengantarAddressPicker/);
-    assert.ok(page.includes('onChange={setRegion}'));
-  }
+  assert.match(warehouses, /MengantarAddressPicker/);
+  assert.ok(warehouses.includes('onChange={setRegion}'));
+  assert.match(checkout, /MengantarAddressPicker/);
+  assert.ok(checkout.includes('onChange={setRegion}'));
   assert.match(warehouses, /address_region_id/);
   assert.match(checkout, /buyerRegion/);
 });
