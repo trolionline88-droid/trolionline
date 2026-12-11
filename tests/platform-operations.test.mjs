@@ -564,3 +564,26 @@ test('address picker surfaces the resolver outage reason and keeps checkout bloc
   assert.match(picker,/setError\(reason\+/);
   assert.match(picker,/setResolvedRows\(\[\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(null\)/);
 });
+
+
+test('expired or inactive memberships are blocked across every public store entry point and checkout API',()=>{
+ const routes=[
+  'app/toko/[slug]/page.tsx',
+  'app/toko/[slug]/produk/[id]/page.tsx',
+  'app/toko/[slug]/promo/page.tsx',
+  'app/toko/[slug]/flash-sale/page.tsx',
+  'app/toko/[slug]/checkout/page.tsx'
+ ];
+ for(const path of routes){
+  const source=read(path);
+  assert.match(source,/membership_status/,path+' membership status');
+  assert.match(source,/membership_expires_at/,path+' expiry');
+  assert.match(source,/seller_status/,path+' seller activation');
+  assert.match(source,/new Date\([^)]*membership_expires_at\)[\s\S]*notFound\(\)/,path+' hides expired store');
+ }
+ const checkout=read('app/api/checkout/route.ts');
+ assert.match(checkout,/store\.seller_status!=='active'/);
+ assert.match(checkout,/store\.membership_status!=='active'/);
+ assert.match(checkout,/new Date\(store\.membership_expires_at\)<=new Date\(\)/);
+ assert.match(checkout,/status:404/);
+});
