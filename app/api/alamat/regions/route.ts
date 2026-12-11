@@ -24,11 +24,11 @@ export async function GET(request: Request) {
     let query = admin
       .from('indonesia_regions')
       .select('code,name,region_type')
-      .eq('level', level)
+      .eq('level',level)
       .order('name', { ascending: true })
       .limit(1000);
 
-    if (level > 1) query = query.eq('parent_code', parentCode);
+    if (level > 1) query = query.eq('parent_code',parentCode);
 
     const { data, error } = await query;
     if (error) {

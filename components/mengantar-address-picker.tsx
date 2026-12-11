@@ -114,19 +114,30 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
    const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
    const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
-   setResolvedRows(matches.length?matches:[fallback]);setPostals(codes);
-   if(codes.length===1){
+   if(!matches.length){
+    setResolvedRows([]);setPostals([]);setPostal('');onChange(null);
+    setError('Wilayah administratif tersedia, tetapi belum ditemukan pada katalog tujuan Mengantar. Alamat ini belum bisa dipakai untuk menghitung ongkir otomatis. Coba pilih kelurahan lain atau hubungi Super Admin untuk pemeriksaan cakupan Mengantar.');
+    return;
+   }
+   setResolvedRows(matches);setPostals(codes);
+   if(matches.length===1){
+    const exact=matches[0];
+    setPostal(exact.postalCode||'');
+    onChange(exact);
+   }else if(codes.length===1){
     setPostal(codes[0]);
     const exact=matches.find(x=>x.postalCode===codes[0]);
-    onChange(exact||{...fallback,postalCode:codes[0]});
+    if(exact)onChange(exact);
+    else onChange(null);
    }else{
-    onChange(fallback);
-    if(!codes.length)setError('Wilayah berhasil dipilih. Kode tujuan Mengantar belum tersedia; masukkan kode pos secara manual. Ongkir akan dikonfirmasi penjual.');
+    setPostal('');
+    onChange(null);
+    setError('Ada beberapa tujuan Mengantar untuk kelurahan ini. Pilih kode pos yang sesuai agar ongkir tidak salah.');
    }
   }catch(e){
    const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
-   setResolvedRows([fallback]);setPostals([]);onChange(fallback);
-   setError('Wilayah berhasil dipilih, tetapi layanan pencocokan Mengantar sedang tidak tersedia. Masukkan kode pos secara manual; ongkir akan dikonfirmasi penjual.');
+   setResolvedRows([]);setPostals([]);setPostal('');onChange(null);
+   setError('Wilayah administratif berhasil dipilih, tetapi katalog Mengantar belum dapat diperiksa. Alamat belum bisa dipakai untuk checkout fisik atau estimasi ongkir. Coba lagi saat layanan tersedia.');
   }finally{setLoading(false);}
  }
  function choosePostal(next:string){

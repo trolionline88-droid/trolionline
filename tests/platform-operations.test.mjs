@@ -48,6 +48,9 @@ test('region picker loads all official province options and exposes retry when t
   assert.match(route, /\.eq\('level',level\)/);
   assert.match(route, /\.eq\('parent_code',parentCode\)/);
   assert.match(route, /createAdminClient\(\)/);
+  assert.match(route, /params\.get\('parent_code'\)/);
+  assert.match(picker, /onChange\(null\)/);
+  assert.match(picker, /belum ditemukan pada katalog tujuan Mengantar/);
 });
 
 test('Mengantar webhook remains fail-closed until official signature contract is implemented', () => {
