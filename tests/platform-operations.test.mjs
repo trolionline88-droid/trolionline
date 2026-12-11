@@ -642,3 +642,9 @@ test('warehouse phone validation counts digits only and rejects non-numeric char
  const page=read('app/seller/gudang/page.tsx');
  assert.match(page,/draft\.phone\.replace\(\/\\D\/g,''\)\.length<8/);
 });
+
+test('seller can reopen an administrative-only warehouse address without a courier region ID',()=>{
+ const page=read('app/seller/gudang/page.tsx');
+ assert.match(page,/setRegion\(\{id:item\.address_region_id\|\|'',province:item\.province\|\|'',city:item\.city\|\|'',cityRaw:item\.city\|\|'',district:item\.district\|\|'',village:item\.village\|\|'',postalCode:item\.postal_code\|\|'',destinationCode:item\.destination_code\|\|'',originCode:item\.origin_code\|\|''/);
+ assert.doesNotMatch(page,/setRegion\(item\.address_region_id\?/);
+});
