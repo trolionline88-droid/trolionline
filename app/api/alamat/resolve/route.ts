@@ -30,21 +30,23 @@ export async function GET(request:Request){
   // Prefer narrow combinations first: a leaf name alone can match many regions nationwide
   // and may be truncated by the provider's search response before this city appears.
   const keywords=Array.from(new Set([leaf.name+' '+district.name,district.name+' '+city.name,leaf.name,city.name]));
-  const providerRows:ProviderRow[]=[];
-  for(const keyword of keywords){
+  // Search the provider's progressively broader keywords concurrently. Sequential
+  // fallbacks could consume 4 x 10 seconds and exceed a serverless route's runtime,
+  // leaving the buyer unable to finish selecting a village.
+  const providerResults=await Promise.all(keywords.map(async keyword=>{
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/address/search');
    endpoint.searchParams.set('keyword',keyword);
-   const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
-   if(!response.ok)continue;
-   const payload=await response.json() as {success?:boolean;data?:ProviderRow[]};
-   if(payload.success&&Array.isArray(payload.data))providerRows.push(...payload.data);
-   const matched=providerRows.filter(item=>
-    typeof item._id==='string'&&same(item.PROVINCE_NAME||'',province.name)&&
-    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)
-   );
-   if(matched.length)break;
-  }
+   try{
+    const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(7000)});
+    if(!response.ok)return [];
+    const payload=await response.json() as {success?:boolean;data?:ProviderRow[]};
+    return payload.success&&Array.isArray(payload.data)?payload.data:[];
+   }catch(error){
+    console.warn('Mengantar address keyword lookup failed',{keyword,error:error instanceof Error?error.message:'unknown'});
+    return [];
+   }
+  }));
+  const providerRows:ProviderRow[]=providerResults.flat();
   const seen=new Set<string>();
   const data=providerRows.filter(item=>{
    if(!item._id||seen.has(item._id))return false;
