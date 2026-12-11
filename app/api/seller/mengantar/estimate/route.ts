@@ -54,7 +54,7 @@ export async function GET(request:Request){
    if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau belum disinkronkan ke Mengantar.'},{status:409});
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk '+(ctx.productMap.get(String(item.product_id))?.name||'')+' harus diisi dalam gram.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
-   const rates=await estimate(warehouse.address_region_id,ctx.order.buyer_address_region_id,kg,apiKey);
+   const rates=await estimate(warehouse.mengantar_address_id,ctx.order.buyer_address_region_id,kg,apiKey);
    const available=rates.filter(rate=>!rate.cargo||kg>=Math.max(0,rate.minimumWeightCargo));
    if(!available.length)return NextResponse.json({error:'Tidak ada layanan kurir NON-COD yang memenuhi berat minimum dari gudang '+warehouse.name+'.'},{status:404});
    groups.push({warehouseId,warehouse:warehouse.name,weightKg:kg,weightGrams:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),estimates:available});
@@ -77,7 +77,7 @@ export async function POST(request:Request){
    if(!warehouse||!warehouse.is_active||!warehouse.address_region_id||!warehouse.mengantar_address_id)return NextResponse.json({error:'Gudang '+(warehouse?.name||'')+' belum aktif atau belum tersinkron ke Mengantar.'},{status:409});
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk belum lengkap.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
-   const rates=await estimate(warehouse.address_region_id!,ctx.order.buyer_address_region_id!,kg,apiKey);
+   const rates=await estimate(warehouse.mengantar_address_id!,ctx.order.buyer_address_region_id!,kg,apiKey);
    const rate=rates.find(x=>x.courier.toLowerCase()===selection.courier!.toLowerCase()&&x.serviceCode.toLowerCase()===(selection.serviceCode||'').toLowerCase()&&x.cargo===(selection.cargo===true)&&(!x.cargo||kg>=Math.max(0,x.minimumWeightCargo)));
    if(!rate)return NextResponse.json({error:'Pilihan kurir '+selection.courier+' sudah tidak tersedia. Muat ulang tarif.'},{status:409});
    rows.push({order_id:orderId,warehouse_id:warehouseId,courier:rate.courier,service:rate.serviceCode||rate.service,cargo:rate.cargo,shipping_cost:rate.price,weight_gram:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),request_state:'not_requested',updated_at:new Date().toISOString()});
