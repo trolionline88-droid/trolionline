@@ -47,7 +47,7 @@ export async function POST(request:Request){
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address,address_region_id,phone,pic_name,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang tidak ditemukan.'},{status:409});
   const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));
-  const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi,courier,service,shipping_cost').eq('order_id',order.id);
+  const {data:existingRows,error:existingError}=await admin.from('order_shipments').select('id,warehouse_id,request_state,resi,courier,service,shipping_cost,cargo').eq('order_id',order.id);
   if(existingError)return NextResponse.json({error:'Status pengiriman sebelumnya belum dapat diperiksa.'},{status:500});
   const existingMap=new Map((existingRows||[]).map(x=>[x.warehouse_id,x]));
   const phone=String(order.buyer_phone||'').replace(/[^0-9]/g,'');
