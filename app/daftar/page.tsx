@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '../../lib/supabase/browser';
 import {assertPasswordNotBreached,PasswordCheckError} from '../../lib/security/password-check';
+import {isReservedStoreSlug,normalizeStoreSlug} from '../../lib/domain-routing.mjs';
 import MengantarAddressPicker,{type AddressRegion} from '../../components/mengantar-address-picker';
 
 type RegistrationForm={store:string;fullName:string;phone:string;email:string;password:string;confirmPassword:string;personalAddress:string;businessName:string;businessType:string;bankName:string;bankAccountNumber:string;bankAccountName:string};
@@ -45,6 +46,7 @@ export default function DaftarPage(){
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setError('');setMessage('');
   const phone=toE164(form.phone);
+  if(isReservedStoreSlug(normalizeStoreSlug(form.store))){setError('Nama toko menghasilkan alamat subdomain yang dipakai sistem. Gunakan nama toko lain agar alamat toko dapat dibuka.');setBusy(false);return;}
   if(!personalRegion){setError('Lengkapi alamat pribadi sampai provinsi, kota/kabupaten, kecamatan, kelurahan/desa, dan kode pos.');setBusy(false);return;}
   if(!/^\+[1-9]\d{7,14}$/.test(phone)){setError('Masukkan nomor WhatsApp yang benar, misalnya 081234567890.');setBusy(false);return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())){setError('Masukkan alamat email yang valid.');setBusy(false);return;}
