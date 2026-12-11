@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../lib/commerce/payment-proof.ts';
 
 test('menerima signature JPG, PNG, WEBP, dan PDF yang benar', () => {
