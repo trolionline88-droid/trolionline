@@ -5,6 +5,45 @@ import { canSubmitOrderPaymentProof, detectPaymentProofFile, MAX_PAYMENT_PROOF_S
 
 export const runtime = 'nodejs';
 
+/**
+ * Enforce the multipart size limit while reading the stream, including requests
+ * without Content-Length. Checking File.size after formData() is too late to
+ * protect the function from an oversized chunked upload.
+ */
+async function parseBoundedFormData(request: Request): Promise<FormData | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const maxBytes = MAX_PAYMENT_PROOF_SIZE + 128 * 1024;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const boundedRequest = new Request(request.url, {
+    method: 'POST',
+    headers: request.headers,
+    body,
+  });
+  return boundedRequest.formData();
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   try {
@@ -13,7 +52,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
       return NextResponse.json({ error: 'Ukuran permintaan bukti transfer terlalu besar.' }, { status: 413 });
     }
-    const form = await request.formData();
+    const form = await parseBoundedFormData(request);
+    if (!form) return NextResponse.json({ error: 'Ukuran permintaan bukti transfer terlalu besar atau isi permintaan tidak dapat dibaca.' }, { status: 413 });
     const token = String(form.get('token') || '');
     const file = form.get('proof');
     const note = String(form.get('note') || '').trim().slice(0, 500);
