@@ -25,6 +25,7 @@
     "test:admin-export": "node --test tests/admin-export-security.test.mjs",
     "test:admin-member-audit": "node --test tests/admin-member-audit.test.mjs",
     "test:rls-table-grants": "node --test tests/rls-table-grants.test.mjs",
+    "test:membership": "node --test tests/membership-store-access.test.mjs tests/membership-payment-validation.test.mjs",
     "test:password-security": "node --test tests/pwned-password.test.mjs"
   },
   "dependencies": {
