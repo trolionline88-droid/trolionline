@@ -100,3 +100,13 @@ test('database rejects reserved store slugs even if a client bypasses signup val
   assert.match(migration,/revoke all on function private\.prevent_reserved_store_slug\(\) from public, anon, authenticated/i);
   for(const slug of ['admin','seller','checkout','api','www','mail','dashboard']) assert.ok(migration.includes("'" + slug + "'"));
 });
+
+
+test('database enforces case-insensitive uniqueness for store slugs and custom domains',()=>{
+  const migration=read('sql/20261212111500_enforce_case_insensitive_store_domain_uniqueness.sql');
+  assert.match(migration,/unique index if not exists profiles_store_slug_ci_unique_idx/i);
+  assert.match(migration,/lower\(store_slug\)/i);
+  assert.match(migration,/unique index if not exists profiles_custom_domain_unique_idx/i);
+  assert.match(migration,/lower\(custom_domain\)/i);
+  assert.match(migration,/domain_type = 'custom'/i);
+});
