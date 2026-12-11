@@ -306,7 +306,7 @@ test('seller can set multiple reseller quantity tiers and choose whether to disp
   assert.match(editor, /reseller_tiers: productType === 'fisik' \? parsedResellerTiers : null/);
   assert.match(editor, /show_reseller_price: productType === 'fisik' && parsedResellerTiers\.length > 0 && showResellerPrice/);
   assert.match(editor, /Tampilkan paket harga reseller di halaman toko online/);
-  assert.match(editor, /parsedResellerTiers\.some/);
+  assert.match(editor, /isValidResellerTiers\(parsedResellerTiers,parsedPrice\)/);
   assert.match(editor, /\+ Tambah paket/);
   assert.match(catalog, /resellerTiers/);
   assert.match(detail, /resellerTiers/);
