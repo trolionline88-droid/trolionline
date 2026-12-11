@@ -46,3 +46,9 @@ test('login applies durable identifier and IP throttles before password authenti
  assert.match(loginRateMigration,/set search_path = ''/);
  assert.match(loginRateMigration,/grant execute on function public/);
 });
+
+const adminClient=readFileSync('lib/supabase/admin.ts','utf8');
+test('service-role Supabase client module is explicitly server-only',()=>{
+  assert.match(adminClient,/^import ['"]server-only['"]/);
+  assert.doesNotMatch(adminClient,/['"]use client['"]/);
+});
