@@ -94,3 +94,13 @@ test('mixed physical and digital orders quote shipping only for physical product
   assert.match(route, /if\(grouped\.size===0\)return \{error:'Pesanan ini hanya berisi produk digital/);
   assert.match(route, /order\.status!=='awaiting_shipping_quote'/);
 });
+
+
+test('physical checkout accepts only database-verified administrative addresses when Mengantar has no destination mapping', () => {
+  assert.match(route, /buyerRegion\.id===''&&buyerRegion\.destinationCode===''&&buyerRegion\.originCode===''/);
+  assert.match(route, /from\('indonesia_regions'\)\.select\('code,name,level'\)\.in\('code',codes\)/);
+  assert.match(route, /chain\.length===4&&chain\.every\(Boolean\)/);
+  assert.match(route, /administrativeRegionValid=![\s\S]*clean\(chain\[3\]\?\.name\)===clean\(buyerRegion\.village\)/);
+  assert.match(route, /buyer_address_region_id:hasPhysical\?\(String\(buyerRegion!\.id\|\|''\)\|\|null\):null/);
+  assert.match(route, /addressRegionId:buyerRegion!\.id\|\|null/);
+});
