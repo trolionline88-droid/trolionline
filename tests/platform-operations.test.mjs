@@ -667,3 +667,14 @@ test('shipping confirmation counts quotes only for the exact warehouses represen
  assert.match(migration,/v_quoted_warehouses<>v_expected_warehouses or v_quoted_total<>p_shipping_cost/i);
  assert.match(migration,/join public\.warehouses w on w\.id=s\.warehouse_id and w\.owner_id=v_order\.store_id and w\.is_active=true/i);
 });
+
+
+test('Mengantar pickup sync rejects incomplete and contradictory warehouse postal data before contacting provider',()=>{
+ const route=read('app/api/admin/mengantar/address/route.ts');
+ assert.ok(route.includes('request.json().catch(() => null)'));
+ assert.ok(route.includes("const postalCode = String(warehouse.postal_code || '').trim()"));
+ assert.ok(route.includes('!/^\\d{5}$/.test(postalCode)'));
+ assert.ok(route.includes("addressPostalCodes.find((value) => value !== postalCode)"));
+ assert.ok(route.includes('berbeda dengan kode pos wilayah yang dipilih'));
+ assert.ok(route.indexOf('mismatchedPostalCode') < route.indexOf('const endpoint = new URL'));
+});

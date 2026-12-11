@@ -26,8 +26,8 @@ export async function POST(request: Request) {
     const { data: isAdmin, error: adminError } = await session.rpc('current_user_is_admin');
     const adminAccess = !adminError && isAdmin === true;
 
-    const body = await request.json();
-    const warehouseId = typeof body.warehouseId === 'string' ? body.warehouseId : '';
+    const body = await request.json().catch(() => null) as { warehouseId?: unknown } | null;
+    const warehouseId = typeof body?.warehouseId === 'string' ? body.warehouseId : '';
     if (!/^[0-9a-f-]{36}$/i.test(warehouseId)) return NextResponse.json({ error: 'Gudang tidak valid.' }, { status: 400 });
 
     const apiKey = process.env.MENGANTAR_API_KEY;
@@ -50,11 +50,19 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Masa keanggotaan seller tidak aktif. Perpanjang terlebih dahulu untuk menyinkronkan pickup.' }, { status: 403 });
       }
     }
+    const postalCode = String(warehouse.postal_code || '').trim();
+    const addressPostalCodes = [...(warehouse.address || '').matchAll(/(?:^|\D)(\d{5})(?=\D|$)/g)].map((match) => match[1]);
     if (!warehouse.is_active || !warehouse.address?.trim() || !warehouse.address_region_id ||
         !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id) ||
-        !warehouse.province || !warehouse.city || !warehouse.district || !warehouse.village ||
-        !warehouse.pic_name?.trim() || !warehouse.phone?.trim()) {
-      return NextResponse.json({ error: 'Lengkapi alamat jalan, pilih ulang wilayah tujuan Mengantar, isi provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
+        !warehouse.province?.trim() || !warehouse.city?.trim() || !warehouse.district?.trim() || !warehouse.village?.trim() ||
+        !/^\d{5}$/.test(postalCode) || !warehouse.pic_name?.trim() || !warehouse.phone?.trim()) {
+      return NextResponse.json({ error: 'Lengkapi alamat jalan, kode pos 5 angka, pilih wilayah tujuan Mengantar, isi provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
+    }
+    const mismatchedPostalCode = addressPostalCodes.find((value) => value !== postalCode);
+    if (mismatchedPostalCode) {
+      return NextResponse.json({
+        error: 'Kode pos pada alamat jalan (' + mismatchedPostalCode + ') berbeda dengan kode pos wilayah yang dipilih (' + postalCode + '). Perbaiki alamat gudang sebelum mendaftarkan pickup agar kurir tidak diarahkan ke wilayah yang salah.',
+      }, { status: 400 });
     }
 
     const endpoint = new URL('https://api-public.mengantar.com/api/public/' + encodeURIComponent(apiKey) + '/address');
