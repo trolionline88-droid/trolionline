@@ -33,7 +33,7 @@ export default function DaftarPage(){
    personal_district:personalRegion?.district||'',
    personal_village:personalRegion?.village||'',
    personal_postal_code:personalRegion?.postalCode||'',
-   personal_address_region_id:personalRegion?.id||'',
+   personal_address_region_id:personalRegion?.id||null,
    personal_destination_code:personalRegion?.destinationCode||'',
    business_name:form.businessName.trim(),
    business_type:form.businessType.trim(),
