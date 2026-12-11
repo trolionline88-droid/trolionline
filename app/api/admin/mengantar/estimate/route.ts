@@ -48,7 +48,7 @@ export async function GET(request:Request){
    let weightGrams=0;for(const item of groupItems){const grams=Number(productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(grams)||grams<=0)return NextResponse.json({error:'Berat produk '+(productMap.get(String(item.product_id))?.name||'')+' harus diisi dalam gram.'},{status:409});weightGrams+=grams*Number(item.quantity);}
    const weightKg=Math.max(0.1,Math.ceil(weightGrams/100)/10);
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
-   endpoint.searchParams.set('origin_id',warehouse.address_region_id);endpoint.searchParams.set('destination_id',order.buyer_address_region_id);endpoint.searchParams.set('courier','all');endpoint.searchParams.set('weight',String(weightKg));
+   endpoint.searchParams.set('origin_id',warehouse.mengantar_address_id);endpoint.searchParams.set('destination_id',order.buyer_address_region_id);endpoint.searchParams.set('courier','all');endpoint.searchParams.set('weight',String(weightKg));
    const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
    const payload=await response.json() as {success?:boolean;message?:string;data?:unknown};
    if(!response.ok||!payload.success||!payload.data)return NextResponse.json({error:'Tarif untuk gudang '+warehouse.name+' belum tersedia: '+(payload.message||'rute tidak dapat dihitung')},{status:502});
