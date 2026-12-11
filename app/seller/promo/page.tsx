@@ -39,6 +39,12 @@ export default function SellerPromoPage() {
   }
   useEffect(()=>{void load();},[]);
 
+  function resetForm(){
+    setKind('kupon');setName('');setCode('');setDiscountType('percent');setDiscountValue('10');
+    setMinimumOrder('0');setMaxDiscount('');setSelectedProducts([]);setStartsAt('');setEndsAt('');
+    setFlashStock('10');setEditingId(null);setError('');
+  }
+
   function toggleProduct(id:string){setSelectedProducts((old)=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
 
   async function save(e:React.FormEvent){
@@ -68,8 +74,8 @@ export default function SellerPromoPage() {
     const saveError=result.error;
     setBusy(false);
     if(saveError){setError(saveError.code==='23505'?'Kode kupon sudah digunakan di tokomu.':'Promo belum berhasil disimpan. Periksa data dan izin toko.');return;}
-    setName('');setCode('');setDiscountValue('10');setMinimumOrder('0');setMaxDiscount('');setSelectedProducts([]);setStartsAt('');setEndsAt('');setFlashStock('10');
-    setNotice(editingId?'Perubahan promo berhasil disimpan.':'Promo berhasil disimpan. Nilai promo akan divalidasi kembali saat checkout.');setEditingId(null);await load();
+    resetForm();
+    setNotice(editingId?'Perubahan promo berhasil disimpan.':'Promo berhasil disimpan. Nilai promo akan divalidasi kembali saat checkout.');await load();
   }
 
   function edit(promo:Promo){
@@ -104,7 +110,7 @@ export default function SellerPromoPage() {
             {kind==='kupon'&&<div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">Minimal belanja (Rp)<input type="number" min="0" value={minimumOrder} onChange={e=>setMinimumOrder(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">Maksimal potongan (Rp)<input type="number" min="1" value={maxDiscount} onChange={e=>setMaxDiscount(e.target.value)} placeholder="Opsional" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label></div>}
             <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">{kind==='flash_sale'?'Mulai promo kilat':'Mulai (opsional)'}<input type="datetime-local" required={kind==='flash_sale'} value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label><label className="block text-sm font-bold">{kind==='flash_sale'?'Berakhir promo kilat':'Berakhir (opsional)'}<input type="datetime-local" required={kind==='flash_sale'} value={endsAt} onChange={e=>setEndsAt(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label></div>
             {kind!=='kupon'&&<div><p className="mb-2 text-sm font-bold">Pilih produk yang mendapat promo</p><div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border p-3">{products.map(p=><label key={p.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedProducts.includes(p.id)} onChange={()=>toggleProduct(p.id)}/><span className="flex-1">{p.name}</span><span className="text-slate-500">{money(p.price)}</span></label>)}{!products.length&&<p className="text-sm text-slate-500">Tambahkan produk terlebih dahulu.</p>}</div></div>}
-            <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">{busy?'Menyimpan...':editingId?'Simpan perubahan':'Simpan promo'}</button>{editingId&&<button type="button" onClick={()=>{setEditingId(null);setName('');setCode('');setSelectedProducts([]);setStartsAt('');setEndsAt('');setNotice('Perubahan dibatalkan.');}} className="w-full rounded-xl border px-4 py-3 font-bold">Batalkan perubahan</button>}
+            <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-60">{busy?'Menyimpan...':editingId?'Simpan perubahan':'Simpan promo'}</button>{editingId&&<button type="button" onClick={()=>{resetForm();setNotice('Perubahan dibatalkan. Formulir dikembalikan ke pengaturan awal.');}} className="w-full rounded-xl border px-4 py-3 font-bold">Batalkan perubahan</button>}
           </form>
         </section>
         <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-black">Promo tokomu</h2><div className="mt-3 space-y-3">{promos.map(p=><article key={p.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-extrabold">{p.name}</p><p className="mt-1 text-sm text-slate-500">{p.kind==='kupon'?'Kupon':p.kind==='flash_sale'?'Promo kilat':'Diskon produk'} · {p.discount_type==='percent'?p.discount_value+'%':money(p.discount_value)}</p>{p.code&&<p className="mt-1 font-mono text-sm font-bold">{p.code}</p>}{p.kind==='flash_sale'&&<p className="mt-1 text-xs text-slate-500">Batas {p.flash_stock} unit · {p.flash_start?new Date(p.flash_start).toLocaleString('id-ID'):''} – {p.flash_end?new Date(p.flash_end).toLocaleString('id-ID'):''}</p>}</div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(p.is_active?'bg-green-50 text-green-700':'bg-slate-100 text-slate-600')}>{p.is_active?'Aktif':'Nonaktif'}</span></div><div className="mt-3 flex flex-wrap gap-2"><button onClick={()=>edit(p)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button><button onClick={()=>void toggle(p)} className="rounded-lg border px-3 py-2 text-sm font-bold">{p.is_active?'Nonaktifkan':'Aktifkan'}</button></div></article>)}{!promos.length&&<p className="py-8 text-sm text-slate-500">Belum ada promo yang dibuat.</p>}</div>

@@ -27,7 +27,8 @@
     "test:rls-table-grants": "node --test tests/rls-table-grants.test.mjs",
     "test:membership": "node --test tests/membership-store-access.test.mjs tests/membership-payment-validation.test.mjs",
     "test:password-security": "node --test tests/pwned-password.test.mjs",
-    "test:public-links": "node --test --experimental-strip-types tests/public-links.test.mjs"
+    "test:public-links": "node --test --experimental-strip-types tests/public-links.test.mjs",
+    "test:seller-promo-form": "node --test tests/seller-promo-form.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
