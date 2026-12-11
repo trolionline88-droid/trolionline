@@ -286,3 +286,15 @@ test('seller can set multiple reseller quantity tiers and choose whether to disp
   assert.match(migration, /CASE WHEN pr\.show_reseller_price THEN pr\.reseller_price ELSE NULL/);
   assert.match(migration, /CASE WHEN pr\.show_reseller_price THEN pr\.reseller_min_qty ELSE NULL/);
 });
+
+
+test('seller registration starts immediately with a 30-day free trial and no admin approval wording', () => {
+  const page = read('app/daftar/page.tsx');
+  const migration = read('supabase/migrations/20261211102505_activate_new_seller_and_start_30_day_trial.sql');
+  assert.match(page, /Akun langsung aktif setelah pendaftaran/);
+  assert.doesNotMatch(page, /tunggu pemeriksaan Super Admin|masa gratis 30 hari dimulai setelah pendaftaran disetujui/i);
+  assert.match(migration, /seller_status := 'active'/);
+  assert.match(migration, /membership_status := 'active'/);
+  assert.match(migration, /interval '30 days'/);
+  assert.match(migration, /'trial','subdomain','active'/);
+});
