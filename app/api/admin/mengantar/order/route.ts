@@ -62,7 +62,7 @@ export async function POST(request:Request){
    if(!Number.isSafeInteger(goodsValue)||goodsValue<=0)return NextResponse.json({error:'Nilai barang dari gudang '+warehouse.name+' tidak valid.'},{status:409});
    const weightKg=Math.max(0.1,Math.ceil(weightGrams/100)/10);
    const estimateUrl=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
-   estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
+   estimateUrl.searchParams.set('origin_id',warehouse.mengantar_address_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
    const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
    const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
    const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase())&&x.cargo===(selection.cargo===true)&&(!x.cargo||weightKg>=Math.max(0,x.minimumWeightCargo)));
