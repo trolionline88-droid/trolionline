@@ -52,7 +52,7 @@ export async function GET(request:Request){
    const response=await fetch(endpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
    const payload=await response.json() as {success?:boolean;message?:string;data?:unknown};
    if(!response.ok||!payload.success||!payload.data)return NextResponse.json({error:'Tarif untuk gudang '+warehouse.name+' belum tersedia: '+(payload.message||'rute tidak dapat dihitung')},{status:502});
-   const estimates=parseRates(payload);
+   const estimates=parseRates(payload).filter(rate=>!rate.cargo||weightKg>=Math.max(0,rate.minimumWeightCargo));
    if(!estimates.length)return NextResponse.json({error:'Tidak ada kurir NON-COD yang melayani rute dari gudang '+warehouse.name+' ke alamat pembeli.'},{status:404});
    const savedQuote=quoteMap.get(warehouseId);
    groups.push({warehouseId,warehouse:warehouse.name,weightKg,weightGrams,quantity:groupItems.reduce((sum,x)=>sum+Number(x.quantity),0),selectedCourier:savedQuote?.courier||null,selectedServiceCode:savedQuote?.service||null,selectedCargo:savedQuote?.cargo===true,quotedShippingCost:savedQuote?.shipping_cost??null,estimates});
