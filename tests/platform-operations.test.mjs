@@ -252,7 +252,8 @@ test('active seller signup policy supersedes the historical manual-approval work
   assert.match(page, /Akun langsung aktif setelah pendaftaran/);
   assert.match(migration, /seller_status := 'active'/);
   assert.match(migration, /membership_status := 'active'/);
-  assert.match(migration, /trial_ends_at := now\(\) \+ interval '30 days'/);
+  assert.match(migration, /membership_expires_at := now\(\) \+ interval '30 days'/);
+  assert.match(migration, /trial_ends_at := new\.membership_expires_at/);
   assert.doesNotMatch(migration, /seller_status := 'submitted'/);
 });
 
