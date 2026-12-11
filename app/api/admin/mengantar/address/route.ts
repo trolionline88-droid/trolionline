@@ -6,6 +6,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type MengantarAddressResponse = { success?: boolean; message?: string; data?: { _id?: string } };
+type MengantarSavedAddress = {
+  _id?: string;
+  PICKUP_AUTOFILL?: string;
+  PICKUP_ADDRESS?: string;
+  PICKUP_PIC_PHONE?: string;
+};
 
 export async function POST(request: Request) {
   try {
@@ -46,15 +52,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Lengkapi alamat jalan, pilih ulang wilayah tujuan Mengantar, isi provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
     }
 
-    const endpoint = new URL(`https://api-public.mengantar.com/api/public/${encodeURIComponent(apiKey)}/address`);
+    const endpoint = new URL('https://api-public.mengantar.com/api/public/' + encodeURIComponent(apiKey) + '/address');
+    const normalizedPhone = warehouse.phone.replace(/\\D/g, '');
+    let pickupAddressId = warehouse.mengantar_address_id || '';
+
+    // Recover a provider-side success before retrying. Mengantar creates a
+    // second pickup when _id is omitted, e.g. after a timeout before DB save.
+    if (!pickupAddressId) {
+      const listResponse = await fetch(endpoint, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      const saved = await listResponse.json() as { success?: boolean; message?: string; data?: MengantarSavedAddress[] };
+      if (!listResponse.ok || !saved.success || !Array.isArray(saved.data)) {
+        console.error('Mengantar pickup list lookup failed', { status: listResponse.status, message: saved.message });
+        return NextResponse.json({ error: 'Daftar pickup Mengantar belum dapat diperiksa. Sinkronisasi dihentikan agar tidak membuat alamat ganda.' }, { status: 502 });
+      }
+      const sameAddress = saved.data.find((item) =>
+        typeof item._id === 'string' &&
+        item.PICKUP_AUTOFILL === warehouse.address_region_id &&
+        (item.PICKUP_ADDRESS || '').trim().toLocaleLowerCase('id-ID') === warehouse.address.trim().toLocaleLowerCase('id-ID') &&
+        (item.PICKUP_PIC_PHONE || '').replace(/\\D/g, '') === normalizedPhone
+      );
+      if (sameAddress?._id) pickupAddressId = sameAddress._id;
+    }
+
     const payload: Record<string, string> = {
       PICKUP_AUTOFILL: warehouse.address_region_id,
       PICKUP_ADDRESS: warehouse.address,
-      PICKUP_PIC_PHONE: warehouse.phone.replace(/[^0-9+]/g, ''),
+      PICKUP_PIC_PHONE: normalizedPhone,
       PICKUP_PIC: warehouse.pic_name,
       PICKUP_NAME: warehouse.name,
     };
-    if (warehouse.mengantar_address_id) payload._id = warehouse.mengantar_address_id;
+    if (pickupAddressId) payload._id = pickupAddressId;
 
     const response = await fetch(endpoint, {
       method: 'POST',

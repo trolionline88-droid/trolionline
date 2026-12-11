@@ -514,3 +514,14 @@ test('Mengantar cargo selection uses provider cargo prices and passes cargo flag
   assert.match(sellerUI,/r\.cargo\?' Cargo':''/);
   assert.match(adminUI,/item\.cargo\?' Cargo':''/);
 });
+
+test('Mengantar pickup retry reuses an existing provider pickup before creating a new one',()=>{
+  const route=read('app/api/admin/mengantar/address/route.ts');
+  assert.match(route,/method: 'GET'/);
+  assert.match(route,/PICKUP_AUTOFILL === warehouse\.address_region_id/);
+  assert.match(route,/PICKUP_ADDRESS \|\| ''/);
+  assert.match(route,/PICKUP_PIC_PHONE \|\| ''/);
+  assert.match(route,/pickupAddressId = sameAddress\._id/);
+  assert.match(route,/payload\._id = pickupAddressId/);
+  assert.match(route,/agar tidak membuat alamat ganda/);
+});
