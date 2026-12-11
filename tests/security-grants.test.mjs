@@ -25,3 +25,10 @@ test('public RPC wrappers are invoker-only and privileged implementations stay p
   assert.match(wrapperMigration,/grant execute on function private\.seller_save_dropship_resi\(uuid,text\) to authenticated/i);
   assert.doesNotMatch(wrapperMigration,/create or replace function public\.(?:seller_save_dropship_resi|admin_review_seller_domain)[\s\S]*?security definer/i);
 });
+
+
+test('seller domain status trigger is not callable as an RPC by API roles and uses an empty search path',()=>{
+  const migration=readFileSync('supabase/migrations/20261211203000_harden_domain_status_trigger_function.sql','utf8');
+  assert.match(migration,/alter function private\.protect_seller_custom_domain_status\(\)\s+set search_path = ''/i);
+  assert.match(migration,/revoke all on function private\.protect_seller_custom_domain_status\(\)\s+from public, anon, authenticated/i);
+});
