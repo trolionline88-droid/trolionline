@@ -127,10 +127,13 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    if(!response.ok)throw new Error(payload.error||'Kode tujuan pengiriman belum dapat diperiksa.');
    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
    const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
-   const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
+   const fallback:AddressRegion={id:'',province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
    if(!matches.length){
-    setResolvedRows([]);setPostals([]);setPostal('');onChange(null);
-    setError('Wilayah administratif tersedia, tetapi belum ditemukan pada katalog tujuan Mengantar. Alamat ini belum bisa dipakai untuk menghitung ongkir otomatis. Coba pilih kelurahan lain atau hubungi Super Admin untuk pemeriksaan cakupan Mengantar.');
+    // Keep the valid administrative selection even when the courier catalog
+    // does not contain this village. Never fabricate a provider pickup ID.
+    setResolvedRows([fallback]);setPostals([]);setPostal('');
+    onChange(fallback);
+    setError('Alamat wilayah tersimpan, tetapi tujuan ini belum cocok dengan katalog Mengantar. Masukkan kode pos secara manual. Ongkir otomatis baru tersedia setelah tujuan pengiriman terverifikasi.');
     return;
    }
    setResolvedRows(matches);setPostals(codes);
@@ -149,9 +152,12 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
     setError('Ada beberapa tujuan Mengantar untuk kelurahan ini. Pilih kode pos yang sesuai agar ongkir tidak salah.');
    }
   }catch(e){
-   setResolvedRows([]);setPostals([]);setPostal('');onChange(null);
+   const fallback:AddressRegion={id:'',province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
+   // Provider outages must not erase the administrative address selection.
+   // Shipping remains fail-closed because destinationCode/originCode are empty.
+   setResolvedRows([fallback]);setPostals([]);setPostal('');onChange(fallback);
    const reason=e instanceof Error&&e.message?e.message:'Layanan tujuan Mengantar belum dapat diperiksa.';
-   setError(reason+' Alamat belum bisa dipakai untuk checkout fisik atau estimasi ongkir. Coba muat ulang saat layanan tersedia.');
+   setError(reason+' Alamat wilayah tetap dipilih. Masukkan kode pos manual; ongkir otomatis menunggu verifikasi tujuan Mengantar.');
   }finally{setLoading(false);}
  }
  function choosePostal(next:string){
