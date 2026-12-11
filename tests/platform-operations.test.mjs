@@ -330,7 +330,7 @@ test('seller dashboard automatically registers every active unsynced seller ware
 test('physical checkout rejects fabricated or incomplete destination IDs before creating an order', () => {
   const checkout = read('app/api/checkout/route.ts');
   assert.match(checkout, /buyerRegion\.id==='string'&&\/\^\[a-f0-9\]\{24\}\$\/i\.test\(buyerRegion\.id\)/);
-  assert.match(checkout, /\^\\\\d\{5\}\$/);
+  assert.match(checkout, /\^\\d\{5\}\$/);
   assert.match(checkout, /validBuyerRegion/);
   assert.match(checkout, /tujuan pengiriman Mengantar/);
 });
