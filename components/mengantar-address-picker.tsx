@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type AddressRegion = {
   id: string;
@@ -60,18 +60,24 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [provinceLoading,setProvinceLoading]=useState(true);
+ const provincesLoaded=useRef(false);
  const field='mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-normal text-slate-900 disabled:bg-slate-100 disabled:text-slate-500';
 
  useEffect(()=>{
+  if(!value&&provincesLoaded.current)return;
+  if(provincesLoaded.current&&!value?.id)return;
   let cancelled=false;
   async function init(){
    try{
+    setLoading(true);
     const p=await loadRegions(1);
     if(cancelled)return;
+    provincesLoaded.current=true;
     setProvinces(p);
     setError('');
     setProvinceLoading(false);
     if(!value)return;
+    setLoading(true);
     const selectedProvince=p.find(x=>sameRegionName(x.name,value.province));
     if(!selectedProvince)return;
     const c=await loadRegions(2,selectedProvince.code);
@@ -89,7 +95,8 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
     setVillages(v);
     setProvince(selectedProvince.name);setCity(selectedCity.name);setDistrict(selectedDistrict.name);setVillage(value.village);setPostal(value.postalCode);
     setResolvedRows([value]);setPostals(value.postalCode?[value.postalCode]:[]);
-   }catch(e){if(!cancelled){setError(e instanceof Error?e.message:'Daftar wilayah gagal dimuat.');setProvinceLoading(false);}}
+   }catch(e){if(!cancelled){setError(e instanceof Error?e.message:'Daftar wilayah gagal dimuat.');}}
+   finally{if(!cancelled){setLoading(false);setProvinceLoading(false);}}
   }
   void init();
   return()=>{cancelled=true;};
@@ -168,7 +175,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
  return <div className={className+' space-y-3'}>
   <p className="text-sm font-bold text-slate-800">Alamat wilayah</p>
   <label className="block text-sm font-semibold text-slate-700">Provinsi
-   <select required={required} disabled={provinceLoading} value={provinces.find(x=>x.name===province)?.code||''} onChange={e=>void chooseProvince(e.target.value)} className={field}><option value="">{provinceLoading?'Memuat provinsi...':'Pilih provinsi'}</option>{provinces.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
+   <select required={required} disabled={provinceLoading||loading} value={provinces.find(x=>x.name===province)?.code||''} onChange={e=>void chooseProvince(e.target.value)} className={field}><option value="">{provinceLoading?'Memuat provinsi...':'Pilih provinsi'}</option>{provinces.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kota/Kabupaten
    <select required={required} disabled={!province||loading||!cities.length} value={cities.find(x=>x.name===city)?.code||''} onChange={e=>void chooseCity(e.target.value)} className={field}><option value="">Pilih kota/kabupaten</option>{cities.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
