@@ -246,17 +246,14 @@ test('seller cannot activate a custom domain without Super Admin verification', 
 });
 
 
-test('seller registration remains pending until Super Admin approval', () => {
-  const migration = read('supabase/migrations/20261209130006_require_seller_approval_and_secure_domain_workflow.sql');
-  const admin = read('app/admin/actions.tsx');
-  const layout = read('app/seller/layout.tsx');
-  const status = read('app/status-pendaftaran/page.tsx');
-  assert.match(migration, /seller_status:='submitted'/);
-  assert.match(migration, /membership_status:='awaiting_payment'/);
-  assert.match(migration, /seller_approved_at:=null/);
-  assert.match(admin, /review\(detail.id,'approve'\)/);
-  assert.match(layout, /status-pendaftaran/);
-  assert.match(status, /Pendaftaran sedang diperiksa/);
+test('active seller signup policy supersedes the historical manual-approval workflow', () => {
+  const page = read('app/daftar/page.tsx');
+  const migration = read('supabase/migrations/20261211102505_activate_new_seller_and_start_30_day_trial.sql');
+  assert.match(page, /Akun langsung aktif setelah pendaftaran/);
+  assert.match(migration, /seller_status := 'active'/);
+  assert.match(migration, /membership_status := 'active'/);
+  assert.match(migration, /trial_ends_at := now\(\) \+ interval '30 days'/);
+  assert.doesNotMatch(migration, /seller_status := 'submitted'/);
 });
 
 test('seller domain requests and admin approvals use protected database RPCs', () => {
@@ -310,4 +307,20 @@ test('login accepts email or WhatsApp while resolving phone privately on the ser
   assert.match(route, /signInWithPassword\(\{email,password\}\)/);
   assert.doesNotMatch(route, /return NextResponse\.json\(\{[^}]*email:/);
   assert.match(route, /matches\.length!==1/);
+});
+
+
+test('seller dashboard automatically registers every active unsynced seller warehouse as a Mengantar pickup', () => {
+  const dashboard = read('app/seller/page.tsx');
+  const component = read('components/seller-pickup-auto-sync.tsx');
+  const endpoint = read('app/api/admin/mengantar/address/route.ts');
+  assert.match(dashboard, /<SellerPickupAutoSync \/>/);
+  assert.match(component, /\.eq\('owner_id',user\.id\)/);
+  assert.match(component, /\.eq\('is_active',true\)/);
+  assert.match(component, /\.is\('mengantar_address_id',null\)/);
+  assert.match(component, /\/api\/admin\/mengantar\/address/);
+  assert.match(endpoint, /warehouse\.owner_id !== user\.id/);
+  assert.match(endpoint, /membership_expires_at/);
+  assert.match(endpoint, /PICKUP_AUTOFILL/);
+  assert.match(endpoint, /mengantar_address_id: result\.data\._id/);
 });

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '../../lib/supabase/server';
+import SellerPickupAutoSync from '../../components/seller-pickup-auto-sync';
 
 export const dynamic='force-dynamic';
 type Product={id:string;name:string;price:number;stock:number|null;is_active:boolean};
@@ -46,6 +47,7 @@ export default async function SellerDashboard(){
     <div><p className="font-extrabold text-[#101d38]">{statusText}</p><p className="mt-1 text-sm text-slate-500">{membershipValid?'Keanggotaan aktif sampai '+new Date(profile.membership_expires_at as string).toLocaleDateString('id-ID'):trialValid?'Uji coba gratis aktif sampai '+new Date(profile.trial_ends_at as string).toLocaleDateString('id-ID'):'Masa aktif perlu diperpanjang.'}</p></div>
     {!membershipValid&&!trialValid&&<Link href="/seller/keanggotaan" className="rounded-lg bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800">Perpanjang Rp49.000</Link>}
    </section>
+   <SellerPickupAutoSync />
    {(productError||productSummaryError)&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Ringkasan produk belum dapat dimuat lengkap. Coba muat ulang halaman.</p>}
    {orderError&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Ringkasan pesanan belum dapat dimuat. Coba muat ulang halaman.</p>}
    <div className="mt-5 flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black text-[#101d38]">Ringkasan penjualan</h2><p className="text-xs text-slate-500">Periode bulan berjalan · berdasarkan pesanan yang pembayarannya terverifikasi</p></div><Link href="/seller/pesanan" className="text-sm font-bold text-[#c85b20]">Semua pesanan →</Link></div>
