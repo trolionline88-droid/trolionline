@@ -608,3 +608,11 @@ test('seller membership page shows a bounded history of previous payment submiss
  assert.match(page,/row\.status==='pending'/);
  assert.match(page,/row\.review_note/);
 });
+
+
+test('manual fallback postal code requires exactly five digits before a form can submit',()=>{
+ const picker=read('components/mengantar-address-picker.tsx');
+ assert.match(picker,/pattern="\[0-9\]\{5\}"/);
+ assert.match(picker,/Kode pos harus terdiri dari 5 angka/);
+ assert.match(picker,/maxLength=\{5\}/);
+});
