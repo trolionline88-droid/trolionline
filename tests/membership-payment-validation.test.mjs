@@ -8,7 +8,7 @@ test('membership payment inserts are validated against authenticated seller, cur
   const migration = read('supabase/migrations/20261212120000_validate_membership_payment_submission.sql');
   assert.match(migration, /auth\.uid\(\) is null or new\.seller_id is distinct from auth\.uid\(\)/);
   assert.match(migration, /new\.period_days is distinct from 30/);
-  assert.match(migration, /membership_promo_enabled then membership_price_promo else membership_price_regular/);
+  assert.match(migration, /membership_promo_enabled\\s+then membership_price_promo\\s+else membership_price_regular/);
   assert.match(migration, /new\.amount is distinct from v_expected_amount/);
   assert.match(migration, /new\.proof_url not like new\.seller_id::text \|\| '\/%'/);
   assert.match(migration, /before insert on public\.membership_payments/);
