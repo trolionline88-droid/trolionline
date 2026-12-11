@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
 import MengantarAddressPicker, { type AddressRegion } from '../../../components/mengantar-address-picker';
 
-type Warehouse = { id:string; name:string; code:string|null; address:string|null; province:string|null; city:string|null; district:string|null; village:string|null; postal_code:string|null; address_region_id:string|null; destination_code:string|null; origin_code:string|null; phone:string|null; pic_name:string|null; is_active:boolean; shipping_expedition:string|null; shipping_notes:string|null; cutoff_time:string|null };
+type Warehouse = { id:string; name:string; code:string|null; address:string|null; province:string|null; city:string|null; district:string|null; village:string|null; postal_code:string|null; address_region_id:string|null; destination_code:string|null; origin_code:string|null; mengantar_address_id:string|null; phone:string|null; pic_name:string|null; is_active:boolean; shipping_expedition:string|null; shipping_notes:string|null; cutoff_time:string|null };
 type Draft = { name:string; code:string; address:string; city:string; phone:string; pic_name:string; shipping_expedition:string; shipping_notes:string; cutoff_time:string };
 const empty:Draft={name:'',code:'',address:'',city:'',phone:'',pic_name:'',shipping_expedition:'',shipping_notes:'',cutoff_time:''};
 
@@ -18,6 +18,7 @@ export default function WarehousesPage(){
   const [expiresAt,setExpiresAt]=useState<string|null>(null);
   const [membershipStatus,setMembershipStatus]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
+  const [syncingWarehouse,setSyncingWarehouse]=useState<string|null>(null);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
 
@@ -27,7 +28,7 @@ export default function WarehousesPage(){
     if(!user)return;
     setUserId(user.id);
     const [{data:items},{data:profile}]=await Promise.all([
-      db.from('warehouses').select('id,name,code,address,province,city,district,village,postal_code,address_region_id,destination_code,origin_code,phone,pic_name,is_active,shipping_expedition,shipping_notes,cutoff_time').eq('owner_id',user.id).order('created_at',{ascending:true}),
+      db.from('warehouses').select('id,name,code,address,province,city,district,village,postal_code,address_region_id,destination_code,origin_code,mengantar_address_id,phone,pic_name,is_active,shipping_expedition,shipping_notes,cutoff_time').eq('owner_id',user.id).order('created_at',{ascending:true}),
       db.from('profiles').select('membership_status,membership_expires_at').eq('id',user.id).maybeSingle()
     ]);
     setRows((items||[]) as Warehouse[]);
@@ -48,12 +49,32 @@ export default function WarehousesPage(){
     const db=createClient();
     const payload={name:draft.name.trim(),code:draft.code.trim()||'GD-'+crypto.randomUUID().slice(0,6).toUpperCase(),address:draft.address.trim(),province:region?.province||'',city:region?.cityRaw||region?.city||'',district:region?.district||'',village:region?.village||'',postal_code:region?.postalCode||'',address_region_id:region?.id||null,destination_code:region?.destinationCode||null,origin_code:region?.originCode||null,phone:draft.phone.trim(),pic_name:draft.pic_name.trim(),shipping_expedition:draft.shipping_expedition.trim()||null,shipping_notes:draft.shipping_notes.trim()||null,cutoff_time:draft.cutoff_time||null};
     const result=editing
-      ? await db.from('warehouses').update(payload).eq('id',editing).eq('owner_id',userId)
-      : await db.from('warehouses').insert({...payload,owner_id:userId,kind:'gudang',is_active:true});
+      ? await db.from('warehouses').update(payload).eq('id',editing).eq('owner_id',userId).select('id').single()
+      : await db.from('warehouses').insert({...payload,owner_id:userId,kind:'gudang',is_active:true}).select('id').single();
+    if(result.error){setBusy(false);setError(result.error.message.includes('maximum 5')?'Maksimal lima gudang untuk satu akun.':result.error.message.includes('active membership')?'Masa keanggotaan tidak aktif. Perpanjang untuk melanjutkan.':'Data gudang belum berhasil disimpan. Periksa kembali lalu coba lagi.');return;}
+    let savedMessage=editing?'Perubahan gudang tersimpan.':'Gudang berhasil ditambahkan.';
+    try{
+      const syncResponse=await fetch('/api/admin/mengantar/address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:result.data.id})});
+      const syncData=await syncResponse.json();
+      if(!syncResponse.ok) savedMessage+=' Namun sinkronisasi pickup Mengantar belum berhasil: '+(syncData.error||'silakan coba lagi dari kartu gudang.');
+      else savedMessage+=' Alamat pickup juga berhasil disinkronkan ke Mengantar.';
+    }catch{
+      savedMessage+=' Namun koneksi sinkronisasi pickup Mengantar gagal. Silakan coba lagi dari kartu gudang.';
+    }
     setBusy(false);
-    if(result.error){setError(result.error.message.includes('maximum 5')?'Maksimal lima gudang untuk satu akun.':result.error.message.includes('active membership')?'Masa keanggotaan tidak aktif. Perpanjang untuk melanjutkan.':'Data gudang belum berhasil disimpan. Periksa kembali lalu coba lagi.');return;}
-    setMessage(editing?'Perubahan gudang tersimpan.':'Gudang berhasil ditambahkan.');
+    setMessage(savedMessage);
     reset();await load();
+  }
+  async function syncPickup(id:string){
+    setSyncingWarehouse(id);setError('');setMessage('');
+    try{
+      const response=await fetch('/api/admin/mengantar/address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:id})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Alamat pickup belum berhasil disinkronkan.');
+      setMessage('Alamat pickup berhasil disinkronkan ke Mengantar.');
+      await load();
+    }catch(e){setError(e instanceof Error?e.message:'Sinkronisasi pickup gagal. Silakan coba kembali.');}
+    finally{setSyncingWarehouse(null);}
   }
   async function setWarehouseActive(id:string,next:boolean){
     setError('');setMessage('');
@@ -114,7 +135,7 @@ export default function WarehousesPage(){
             {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
             <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
             {item.shipping_expedition&&<p className="mt-2 text-xs text-slate-600">Ekspedisi: {item.shipping_expedition}</p>}{item.cutoff_time&&<p className="text-xs text-slate-600">Jam cutoff: {item.cutoff_time.slice(0,5)}</p>}{item.shipping_notes&&<p className="mt-1 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Catatan: {item.shipping_notes}</p>}
-            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||'',shipping_expedition:item.shipping_expedition||'',shipping_notes:item.shipping_notes||'',cutoff_time:item.cutoff_time?.slice(0,5)||''});setRegion(item.address_region_id?{id:item.address_region_id,province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')}:null);}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button onClick={()=>void setWarehouseActive(item.id,!item.is_active)} className={item.is_active?'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700':'rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700'}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></div>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||'',shipping_expedition:item.shipping_expedition||'',shipping_notes:item.shipping_notes||'',cutoff_time:item.cutoff_time?.slice(0,5)||''});setRegion(item.address_region_id?{id:item.address_region_id,province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')}:null);}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={!item.is_active||syncingWarehouse===item.id} onClick={()=>void syncPickup(item.id)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-700 disabled:opacity-40">{syncingWarehouse===item.id?'Menyinkronkan...':item.mengantar_address_id?'Sinkronkan ulang pickup':'Sinkronkan pickup Mengantar'}</button><button onClick={()=>void setWarehouseActive(item.id,!item.is_active)} className={item.is_active?'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700':'rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700'}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></div>
           </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
         </section>
       </div>
