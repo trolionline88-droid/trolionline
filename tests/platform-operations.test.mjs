@@ -616,3 +616,10 @@ test('manual fallback postal code requires exactly five digits before a form can
  assert.match(picker,/Kode pos harus terdiri dari 5 angka/);
  assert.match(picker,/maxLength=\{5\}/);
 });
+
+
+test('seller signup stores a missing courier mapping as null rather than an empty provider ID',()=>{
+ const signup=read('app/daftar/page.tsx');
+ assert.match(signup,/personal_address_region_id:personalRegion\?\.id\|\|null/);
+ assert.doesNotMatch(signup,/personal_address_region_id:personalRegion\?\.id\|\|''/);
+});
