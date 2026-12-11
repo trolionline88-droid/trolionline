@@ -741,7 +741,7 @@ test('seller store banner destinations reject script, protocol-relative and unsa
 
 test('seller store settings remove newly uploaded logo or banner files when a later upload or profile save fails',()=>{
  const page=read('app/seller/pengaturan/page.tsx');
- assert.match(page,/const uploadedPaths:string\\[\\]=\\[\\]/);
- assert.match(page,/if\\(uploadedPaths\\.length\\)await db\\.storage\\.from\\('products'\\)\\.remove\\(uploadedPaths\\)/);
- assert.match(page,/uploadedPaths\\.push\\(path\\)/);
+ assert.ok(page.includes('const uploadedPaths:string[]=[]'));
+ assert.ok(page.includes("if(uploadedPaths.length)await db.storage.from('products').remove(uploadedPaths)"));
+ assert.ok(page.includes('uploadedPaths.push(path)'));
 });
