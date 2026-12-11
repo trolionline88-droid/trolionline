@@ -29,3 +29,13 @@ test('pembeli dapat mengirim ulang bukti setelah penjual menolak bukti sebelumny
   assert.equal(canSubmitOrderPaymentProof({ status: 'processing', payment_status: 'verified' }), false);
   assert.equal(canSubmitOrderPaymentProof({ status: 'cancelled', payment_status: 'rejected' }), false);
 });
+
+
+test('payment proof endpoint bounds streamed multipart body before parsing form data',()=>{
+  const route=readFileSync('app/api/pesanan/[code]/bukti/route.ts','utf8');
+  assert.match(route,/request\.body\?\.getReader\(\)/);
+  assert.match(route,/const maxBytes = MAX_PAYMENT_PROOF_SIZE \+ 128 \* 1024/);
+  assert.match(route,/if \(total > maxBytes\)/);
+  assert.ok(route.indexOf('if (total > maxBytes)') < route.indexOf('return boundedRequest.formData()'));
+  assert.match(route,/if \(!form\).*status: 413/);
+});
