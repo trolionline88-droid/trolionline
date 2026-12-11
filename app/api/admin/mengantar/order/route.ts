@@ -6,12 +6,12 @@ export const dynamic='force-dynamic';
 const SUPPORTED_COURIERS=new Set(['jne','sicepat','sap','idexpress','jt','ninja','lion','anteraja']);
 const validCourierCode=(value:string)=>SUPPORTED_COURIERS.has(value.toLowerCase());
 type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
-type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean};
+type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean;cargo:boolean;minimumWeightCargo:number};
 function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>({courier:String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true}))
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:base,service:String(v.service||v.service_name||v.SERVICE_NAME||(cargo?'Cargo':'')||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
   // unsupported_cod is only a COD restriction. TROLIONLINE submits NON-COD orders.
   .filter(x=>SUPPORTED_COURIERS.has(x.courier.toLowerCase())&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
@@ -24,7 +24,7 @@ export async function POST(request:Request){
   const volume=['volumeTruck','volumeMobil','volumeMotor'].includes(body.volume)?body.volume:'volumeMotor';
   if(!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Pesanan tidak valid.'},{status:400});
   if(pickupType==='scheduledPickup'&&!timeId)return NextResponse.json({error:'Pilih jadwal pickup yang tersedia terlebih dahulu.'},{status:400});
-  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string}>:[];
+  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string;cargo?:boolean}>:[];
   if(!selections.length)return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang.'},{status:400});
   if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string')||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
   const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string}>;
@@ -65,7 +65,7 @@ export async function POST(request:Request){
    estimateUrl.searchParams.set('origin_id',warehouse.address_region_id);estimateUrl.searchParams.set('destination_id',order.buyer_address_region_id);estimateUrl.searchParams.set('courier','all');estimateUrl.searchParams.set('weight',String(weightKg));
    const estimateResponse=await fetch(estimateUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
    const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
-   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase()));
+   const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase())&&x.cargo===(selection.cargo===true)&&(!x.cargo||weightKg>=Math.max(0,x.minimumWeightCargo)));
    if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
    prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
   }
@@ -76,7 +76,7 @@ export async function POST(request:Request){
    for(const group of prepared){
     const saved=existingMap.get(group.warehouseId);
     if(!saved||!saved.courier||saved.courier.toLowerCase()!==group.selection.courier.toLowerCase()||
-       (saved.service||'')!==((group.rate.serviceCode||group.rate.service)||'')||
+       (saved.service||'')!==((group.rate.serviceCode||group.rate.service)||'')||Boolean((saved as any).cargo)!==group.rate.cargo||
        Number(saved.shipping_cost)!==group.rate.price){
      return NextResponse.json({error:'Tarif atau pilihan kurir gudang '+group.warehouse.name+' berbeda dari ongkir yang disetujui pembeli. Jangan buat resi dengan biaya berbeda; periksa pesanan dan lakukan konfirmasi ulang.'},{status:409});
     }
@@ -108,14 +108,14 @@ export async function POST(request:Request){
    if(existing&&['created','created_unpaid'].includes(existing.request_state)){results.push({warehouse:group.warehouse.name,status:existing.request_state,trackingNumber:existing.resi});continue;}
    let shipmentId:string;
    if(existing){
-    const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
+    const {data:claim,error:childClaimError}=await admin.from('order_shipments').update({request_state:'submitting',courier:group.selection.courier,service:group.selection.serviceCode,cargo:group.rate.cargo,weight_gram:group.weightGrams,quantity:group.quantity,updated_at:new Date().toISOString()}).eq('id',existing.id).in('request_state',['failed','not_requested']).select('id').maybeSingle();
     if(childClaimError||!claim){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Gudang '+group.warehouse.name+' sedang diproses oleh permintaan lain.'},{status:409});}shipmentId=claim.id;
    }else{
-    const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
+    const {data:created,error:insertError}=await admin.from('order_shipments').insert({order_id:order.id,warehouse_id:group.warehouseId,courier:group.selection.courier,service:group.selection.serviceCode,request_state:'submitting',cargo:group.rate.cargo,weight_gram:group.weightGrams,quantity:group.quantity}).select('id').single();
     if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
    }
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order');
-   const providerOrder={courier:group.selection.courier,pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
+   const providerOrder={courier:group.selection.courier,...(group.rate.cargo?{cargo:true}:{}),pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
    const response=await fetch(endpoint,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(providerOrder),cache:'no-store',signal:AbortSignal.timeout(25000)});
    const result=await response.json() as {success?:boolean;message?:string;data?:Array<Record<string,unknown>>;batch_id?:string};
    const first=Array.isArray(result.data)?result.data[0]:undefined;
