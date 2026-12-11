@@ -91,3 +91,12 @@ test('custom domains cannot collide with another seller or claim the platform do
   assert.match(seller,/validDomain\(normalized\)/);
   assert.match(seller,/\.trolionline\.com/);
 });
+
+
+test('database rejects reserved store slugs even if a client bypasses signup validation',()=>{
+  const migration=read('sql/20261212110000_prevent_reserved_store_slugs.sql');
+  assert.match(migration,/before insert or update of store_slug on public\.profiles/i);
+  assert.match(migration,/store slug is reserved/i);
+  assert.match(migration,/revoke all on function private\.prevent_reserved_store_slug\(\) from public, anon, authenticated/i);
+  for(const slug of ['admin','seller','checkout','api','www','mail','dashboard']) assert.ok(migration.includes("'" + slug + "'"));
+});
