@@ -77,6 +77,15 @@ test('Seller tracking is scoped to the authenticated seller store', () => {
   assert.match(route, /Cache-Control':'private, no-store/);
 });
 
+test('Admin Mengantar estimates and shipment booking use registered pickup IDs as origins', () => {
+  const estimate = read('app/api/admin/mengantar/estimate/route.ts');
+  const booking = read('app/api/admin/mengantar/order/route.ts');
+  assert.match(estimate, /endpoint\.searchParams\.set\('origin_id',warehouse\.mengantar_address_id\)/);
+  assert.match(booking, /estimateUrl\.searchParams\.set\('origin_id',warehouse\.mengantar_address_id\)/);
+  assert.doesNotMatch(estimate, /origin_id',warehouse\.address_region_id/);
+  assert.doesNotMatch(booking, /origin_id',warehouse\.address_region_id/);
+});
+
 test('multi-warehouse rate estimates require Admin, verified payment and active synced warehouses', () => {
   const route = read('app/api/admin/mengantar/estimate/route.ts');
   assert.match(route, /current_user_is_admin/);
