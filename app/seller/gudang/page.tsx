@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
 import MengantarAddressPicker, { type AddressRegion } from '../../../components/mengantar-address-picker';
+import {findAddressPostalCodeMismatch} from '../../../lib/mengantar/address-validation';
 
 type Warehouse = { id:string; name:string; code:string|null; address:string|null; province:string|null; city:string|null; district:string|null; village:string|null; postal_code:string|null; address_region_id:string|null; destination_code:string|null; origin_code:string|null; mengantar_address_id:string|null; phone:string|null; pic_name:string|null; is_active:boolean; shipping_expedition:string|null; shipping_notes:string|null; cutoff_time:string|null };
 type Draft = { name:string; code:string; address:string; city:string; phone:string; pic_name:string; shipping_expedition:string; shipping_notes:string; cutoff_time:string };
@@ -42,6 +43,8 @@ export default function WarehousesPage(){
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!userId)return;
     if(!region){setError('Pilih wilayah gudang dari hasil pencarian agar provinsi, kota, kecamatan, kelurahan, dan kode pos tersimpan dengan benar.');return;}
+    const conflictingPostal=findAddressPostalCodeMismatch(draft.address,region.postalCode);
+    if(conflictingPostal){setError('Kode pos pada alamat jalan ('+conflictingPostal+') berbeda dengan kode pos wilayah yang dipilih ('+region.postalCode+'). Perbaiki alamat gudang sebelum menyimpan.');return;}
     if(!draft.address.trim()||!draft.phone.trim()||!draft.pic_name.trim()){setError('Lengkapi alamat jalan, nomor telepon, dan nama penanggung jawab gudang.');return;}
     if(draft.phone.replace(/\D/g,'').length<8){setError('Nomor telepon gudang minimal 8 angka.');return;}
     if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
@@ -97,6 +100,7 @@ export default function WarehousesPage(){
     setMessage(next?'Gudang berhasil diaktifkan kembali.':'Gudang dinonaktifkan. Data dan riwayatnya tetap tersimpan.');
   }
   const active=membershipStatus==='active'&&!!expiresAt&&new Date(expiresAt)>new Date();
+  const conflictingAddressPostal=findAddressPostalCodeMismatch(draft.address,region?.postalCode);
   return <main className="min-h-screen bg-slate-50">
     <header className="border-b bg-white"><div className="mx-auto max-w-5xl px-4 py-3"><Link href="/seller" className="font-bold text-[#14213d]">← Dashboard Mitra</Link></div></header>
     <div className="mx-auto max-w-5xl px-4 py-6">
@@ -117,6 +121,7 @@ export default function WarehousesPage(){
             <label className="block text-xs font-bold">Kode gudang (otomatis jika dikosongkan)<input maxLength={30} value={draft.code} onChange={e=>change('code',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="GDU-01"/></label>
             <label className="block text-xs font-bold">Alamat<input required maxLength={300} value={draft.address} onChange={e=>change('address',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal" placeholder="Alamat gudang"/></label>
             <MengantarAddressPicker key={editing||'new'} value={region} onChange={setRegion} required />
+            {conflictingAddressPostal&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-800">Kode pos di alamat jalan ({conflictingAddressPostal}) berbeda dengan kode pos wilayah terpilih ({region?.postalCode}). Perbaiki alamat sebelum menyimpan atau menyinkronkan pickup.</p>}
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-bold">Nomor telepon<input required type="tel" maxLength={20} value={draft.phone} onChange={e=>change('phone',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>
               <label className="block text-xs font-bold">Penanggung jawab<input required maxLength={100} value={draft.pic_name} onChange={e=>change('pic_name',e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"/></label>

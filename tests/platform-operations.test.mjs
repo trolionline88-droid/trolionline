@@ -678,3 +678,16 @@ test('Mengantar pickup sync rejects incomplete and contradictory warehouse posta
  assert.ok(route.includes('berbeda dengan kode pos wilayah yang dipilih'));
  assert.ok(route.indexOf('mismatchedPostalCode') < route.indexOf('const endpoint = new URL'));
 });
+
+
+test('admin supplier and seller warehouse forms warn and block conflicting address postal codes',()=>{
+ const helper=read('lib/mengantar/address-validation.ts');
+ const admin=read('components/admin-dropship-suppliers.tsx');
+ const seller=read('app/seller/gudang/page.tsx');
+ assert.match(helper,/function findAddressPostalCodeMismatch/);
+ for(const source of [admin,seller]){
+  assert.match(source,/findAddressPostalCodeMismatch/);
+  assert.match(source,/role="alert"/);
+  assert.match(source,/Perbaiki alamat/);
+ }
+});
