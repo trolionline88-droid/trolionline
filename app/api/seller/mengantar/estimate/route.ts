@@ -55,7 +55,8 @@ export async function GET(request:Request){
    let grams=0;for(const item of items){const weight=Number(ctx.productMap.get(String(item.product_id))?.weight_gram||0);if(!Number.isSafeInteger(weight)||weight<=0)return NextResponse.json({error:'Berat produk '+(ctx.productMap.get(String(item.product_id))?.name||'')+' harus diisi dalam gram.'},{status:409});grams+=weight*Number(item.quantity);}
    const kg=Math.max(.1,Math.ceil(grams/100)/10);
    const rates=await estimate(warehouse.address_region_id,ctx.order.buyer_address_region_id,kg,apiKey);
-   const available=rates.filter(rate=>!rate.cargo||kg>=Math.max(0,rate.minimumWeightCargo));\n   if(!available.length)return NextResponse.json({error:'Tidak ada layanan kurir NON-COD yang memenuhi berat minimum dari gudang '+warehouse.name+'.'},{status:404});
+   const available=rates.filter(rate=>!rate.cargo||kg>=Math.max(0,rate.minimumWeightCargo));
+   if(!available.length)return NextResponse.json({error:'Tidak ada layanan kurir NON-COD yang memenuhi berat minimum dari gudang '+warehouse.name+'.'},{status:404});
    groups.push({warehouseId,warehouse:warehouse.name,weightKg:kg,weightGrams:grams,quantity:items.reduce((n,x)=>n+Number(x.quantity),0),estimates:available});
   }
   return NextResponse.json({data:groups},{headers:{'Cache-Control':'private, no-store'}});
