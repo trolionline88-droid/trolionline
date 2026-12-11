@@ -66,7 +66,9 @@ test('region picker loads all official province options and exposes retry when t
   assert.match(route, /createAdminClient\(\)/);
   assert.match(route, /params\.get\('parent_code'\)/);
   assert.match(picker, /onChange\(null\)/);
-  assert.match(picker, /Alamat wilayah tersimpan, tetapi tujuan ini belum cocok dengan katalog Mengantar/);\n  assert.match(picker, /id:'',province,city,cityRaw:city,district,village:selected.name/);\n  assert.match(picker, /setResolvedRows\(\[fallback\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(fallback\)/);
+  assert.match(picker, /Alamat wilayah tersimpan, tetapi tujuan ini belum cocok dengan katalog Mengantar/);
+  assert.match(picker, /id:'',province,city,cityRaw:city,district,village:selected.name/);
+  assert.match(picker, /setResolvedRows\(\[fallback\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(fallback\)/);
 });
 
 test('Mengantar webhook remains fail-closed until official signature contract is implemented', () => {
@@ -568,7 +570,8 @@ test('address picker surfaces the resolver outage reason and keeps checkout bloc
   const picker=read('components/mengantar-address-picker.tsx');
   assert.match(picker,/const reason=e instanceof Error&&e\.message\?e\.message/);
   assert.match(picker,/setError\(reason\+/);
-  assert.match(picker,/Provider outages must not erase the administrative address selection/);\n  assert.match(picker,/setResolvedRows\(\[fallback\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(fallback\)/);
+  assert.match(picker,/Provider outages must not erase the administrative address selection/);
+  assert.match(picker,/setResolvedRows\(\[fallback\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(fallback\)/);
 });
 
 
