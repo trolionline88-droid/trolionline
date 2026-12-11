@@ -38,7 +38,7 @@ export async function GET(request:Request){
   const warehouseIds=[...grouped.keys()];
   const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
-  const {data:quotedRows,error:quotedError}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,request_state').eq('order_id',order.id);
+  const {data:quotedRows,error:quotedError}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,request_state,cargo').eq('order_id',order.id);
   if(quotedError)return NextResponse.json({error:'Pilihan kurir yang disimpan penjual belum dapat dimuat.'},{status:500});
   const quoteMap=new Map((quotedRows||[]).map(x=>[x.warehouse_id,x]));
   const warehouseMap=new Map(warehouses.map(x=>[x.id,x]));const groups=[];
