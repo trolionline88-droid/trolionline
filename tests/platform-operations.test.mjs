@@ -55,6 +55,9 @@ test('region picker loads all official province options and exposes retry when t
   const picker = read('components/mengantar-address-picker.tsx');
   const route = read('app/api/alamat/regions/route.ts');
   assert.match(picker, /loadRegions\(1\)/);
+  assert.match(picker, /AbortSignal\.timeout\(10000\)/);
+  assert.match(picker, /attempt<2/);
+  assert.match(picker, /response\.status>=500&&attempt===0/);
   assert.match(picker, /payload\.data\.length===0/);
   assert.match(picker, /Coba muat ulang pilihan wilayah/);
   assert.match(picker, /disabled=\{provinceLoading\}/);
