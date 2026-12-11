@@ -727,3 +727,13 @@ test('seller reseller tiers enforce strictly descending unit prices as minimum q
  assert.match(page,/isValidResellerTiers\(tiers, selected\.price\)/);
  assert.match(product,/isValidResellerTiers\(parsedResellerTiers,parsedPrice\)/);
 });
+
+
+test('seller store banner destinations reject script, protocol-relative and unsafe schemes and clean failed uploads',()=>{
+ const helper=read('lib/commerce/store-banner.ts');
+ const page=read('app/seller/banner/page.tsx');
+ assert.match(helper,/url\.protocol === 'https:'/);
+ assert.match(helper,/!target\.startsWith\('\/\/'\)/);
+ assert.match(page,/isSafeStoreBannerTarget\(cleanTarget\)/);
+ assert.match(page,/if\(uploadedPath\)await db\.storage\.from\('products'\)\.remove\(\[uploadedPath\]\)/);
+});
