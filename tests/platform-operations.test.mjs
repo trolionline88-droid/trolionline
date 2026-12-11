@@ -60,7 +60,7 @@ test('region picker loads all official province options and exposes retry when t
   assert.match(picker, /response\.status>=500&&attempt===0/);
   assert.match(picker, /payload\.data\.length===0/);
   assert.match(picker, /Coba muat ulang pilihan wilayah/);
-  assert.match(picker, /disabled=\{provinceLoading\}/);
+  assert.match(picker, /disabled=\{provinceLoading\|\|loading\}/);
   assert.match(route, /\.eq\('level',level\)/);
   assert.match(route, /\.eq\('parent_code',parentCode\)/);
   assert.match(route, /createAdminClient\(\)/);
