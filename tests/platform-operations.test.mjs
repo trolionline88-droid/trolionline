@@ -325,3 +325,24 @@ test('seller dashboard automatically registers every active unsynced seller ware
   assert.match(endpoint, /PICKUP_AUTOFILL/);
   assert.match(endpoint, /mengantar_address_id: result\.data\._id/);
 });
+
+
+test('physical checkout rejects fabricated or incomplete destination IDs before creating an order', () => {
+  const checkout = read('app/api/checkout/route.ts');
+  assert.match(checkout, /buyerRegion\.id==='string'&&\/\^\[a-f0-9\]\{24\}\$\/i\.test\(buyerRegion\.id\)/);
+  assert.match(checkout, /\^\\\\d\{5\}\$/);
+  assert.match(checkout, /validBuyerRegion/);
+  assert.match(checkout, /tujuan pengiriman Mengantar/);
+});
+
+test('the same hierarchical Mengantar address picker is used at signup, warehouse editing, and buyer checkout', () => {
+  const signup = read('app/daftar/page.tsx');
+  const warehouses = read('app/seller/gudang/page.tsx');
+  const checkout = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
+  for (const page of [signup, warehouses, checkout]) {
+    assert.match(page, /MengantarAddressPicker/);
+    assert.match(page, /onChange=\{setRegion\}/);
+  }
+  assert.match(warehouses, /address_region_id/);
+  assert.match(checkout, /buyerRegion/);
+});
