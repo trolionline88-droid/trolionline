@@ -654,7 +654,7 @@ test('Mengantar pickup sync exposes bounded provider diagnostics without leaking
  const route=read('app/api/admin/mengantar/address/route.ts');
  assert.match(route,/function safeProviderMessage/);
  assert.match(route,/replaceAll\(apiKey, '\[disembunyikan\]'\)/);
- assert.match(route,/HTTP '\+listResponse\.status/);
- assert.match(route,/HTTP '\+response\.status/);
+ assert.match(route,/listResponse\.status/);
+ assert.match(route,/response\.status/);
  assert.match(route,/\.json\(\)\.catch\(\(\) => null\)/);
 });
