@@ -43,7 +43,7 @@ export default function WarehousesPage(){
     e.preventDefault();if(!userId)return;
     if(!region){setError('Pilih wilayah gudang dari hasil pencarian agar provinsi, kota, kecamatan, kelurahan, dan kode pos tersimpan dengan benar.');return;}
     if(!draft.address.trim()||!draft.phone.trim()||!draft.pic_name.trim()){setError('Lengkapi alamat jalan, nomor telepon, dan nama penanggung jawab gudang.');return;}
-    if(draft.phone.replace(/\\D/g,'').length<8){setError('Nomor telepon gudang minimal 8 angka.');return;}
+    if(draft.phone.replace(/\D/g,'').length<8){setError('Nomor telepon gudang minimal 8 angka.');return;}
     if(membershipStatus!=='active'||!expiresAt||new Date(expiresAt)<=new Date()){setError('Masa keanggotaan tidak aktif. Perpanjang terlebih dahulu untuk mengelola gudang.');return;}
     setBusy(true);setError('');setMessage('');
     const db=createClient();
