@@ -339,9 +339,11 @@ test('the same hierarchical Mengantar address picker is used at signup, warehous
   const signup = read('app/daftar/page.tsx');
   const warehouses = read('app/seller/gudang/page.tsx');
   const checkout = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
-  for (const page of [signup, warehouses, checkout]) {
+  assert.match(signup, /MengantarAddressPicker/);
+  assert.match(signup, /onChange=\\{setPersonalRegion\\}/);
+  for (const page of [warehouses, checkout]) {
     assert.match(page, /MengantarAddressPicker/);
-    assert.match(page, /onChange=\{setRegion\}/);
+    assert.match(page, /onChange=\\{setRegion\\}/);
   }
   assert.match(warehouses, /address_region_id/);
   assert.match(checkout, /buyerRegion/);
