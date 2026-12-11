@@ -16,3 +16,14 @@ test('a partial failure remains retryable after other warehouse batches are paid
   assert.equal(parentState([{request_state:'created'},{request_state:'created'}], true, false), 'created');
   assert.equal(parentState([{request_state:'created_unpaid'},{request_state:'created'}], false, false), 'created_unpaid');
 });
+
+
+test('cargo service selection is stored per warehouse and defaults safely for existing shipment rows', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261211213000_add_mengantar_cargo_shipment_option.sql', import.meta.url), 'utf8');
+  const booking = await readFile(new URL('../app/api/admin/mengantar/order/route.ts', import.meta.url), 'utf8');
+  const seller = await readFile(new URL('../app/api/seller/mengantar/estimate/route.ts', import.meta.url), 'utf8');
+  assert.match(migration, /add column if not exists cargo boolean not null default false/i);
+  assert.match(booking, /cargo:group\.rate\.cargo/);
+  assert.match(booking, /group\.rate\.cargo\?\{cargo:true\}:\{\}/);
+  assert.match(seller, /cargo:rate\.cargo/);
+});
