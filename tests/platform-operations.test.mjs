@@ -745,3 +745,13 @@ test('seller store settings remove newly uploaded logo or banner files when a la
  assert.ok(page.includes("if(uploadedPaths.length)await db.storage.from('products').remove(uploadedPaths)"));
  assert.ok(page.includes('uploadedPaths.push(path)'));
 });
+
+
+test('public storefront sanitizes legacy banner, social and marketplace destinations before rendering links',()=>{
+ const page=read('app/toko/[slug]/page.tsx');
+ const helper=read('lib/commerce/store-banner.ts');
+ assert.match(page,/isSafeStoreBannerTarget\(b\.target_url\)/);
+ assert.match(page,/social\.filter\(x=>x\.url&&isSafeExternalHttpsUrl\(x\.url\)\)/);
+ assert.match(page,/marketplace\.filter\(x=>x\.url&&isSafeExternalHttpsUrl\(x\.url\)\)/);
+ assert.match(helper,/url\.protocol === 'https:'/);
+});
