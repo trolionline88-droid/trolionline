@@ -68,7 +68,7 @@ export default function DaftarPage(){
    if(data.session){
     router.replace('/seller');router.refresh();return;
    }
-   setMessage('Pendaftaran berhasil dikirim. Silakan konfirmasi email, lalu tunggu pemeriksaan Super Admin. Kamu dapat masuk untuk melihat status pendaftaran. Masa gratis 30 hari dimulai setelah pendaftaran disetujui.');
+   setMessage('Pendaftaran berhasil. Akun seller langsung diaktifkan dan masa gratis 30 hari sudah dimulai. Jika konfirmasi email diperlukan, buka tautan yang kami kirim ke email Anda sebelum masuk.');
   }catch(caught){
    setError(caught instanceof PasswordCheckError?caught.message:'Layanan pendaftaran belum siap. Coba kembali beberapa saat lagi.');
   }finally{setBusy(false);}
@@ -82,7 +82,7 @@ export default function DaftarPage(){
   <p className="mt-8 text-xs font-extrabold tracking-widest text-blue-600">PENDAFTARAN MITRA</p>
   <h1 className="mt-2 text-3xl font-black">Buat akun dan toko online</h1>
   <p className="mt-2 text-sm text-slate-600">Daftar menggunakan email. Nomor WhatsApp hanya digunakan sebagai kontak, jadi tidak perlu kode verifikasi WhatsApp.</p>
-  <p className="mt-3 rounded-xl bg-orange-50 p-3 text-sm font-semibold leading-6 text-orange-900">Pendaftaran akan diperiksa oleh Super Admin. Setelah disetujui, masa gratis 30 hari langsung dimulai. Jika konfirmasi akun diperlukan, tautannya akan dikirim ke email.</p>
+  <p className="mt-3 rounded-xl bg-orange-50 p-3 text-sm font-semibold leading-6 text-orange-900">Akun langsung aktif setelah pendaftaran. Gratis 30 hari sejak mendaftar, tanpa menunggu persetujuan Admin. Konfirmasi email mungkin diperlukan untuk masuk.</p>
   <form onSubmit={submit} className="mt-7 space-y-6">
    <section className="space-y-3"><h2 className="font-extrabold">Data pemilik</h2>{field('fullName','Nama lengkap sesuai rekening','Nama lengkap')}{field('email','Alamat email aktif','nama@email.com','email')}{field('phone','Nomor WhatsApp untuk kontak','08xxxxxxxxxx','tel')}{passwordField('password','Kata sandi',showPassword,()=>setShowPassword(v=>!v))}{passwordField('confirmPassword','Ulangi kata sandi',showConfirm,()=>setShowConfirm(v=>!v))}</section>
    <section className="space-y-3 border-t pt-5"><h2 className="font-extrabold">Alamat pribadi</h2>{field('personalAddress','Alamat jalan, nomor rumah, RT/RW, patokan','Contoh: Jl. Merdeka No. 10, RT 01/RW 02')}<MengantarAddressPicker required value={personalRegion} onChange={setPersonalRegion}/></section>
