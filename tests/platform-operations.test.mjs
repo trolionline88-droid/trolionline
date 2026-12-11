@@ -714,3 +714,12 @@ test('admin can explicitly sync an active dropship supplier pickup and sees prov
  assert.match(endpoint,/current_user_is_admin/);
  assert.match(endpoint,/warehouse\.owner_id !== user\.id/);
 });
+
+
+test('seller reseller tier quantity limit matches the shared validator',()=>{
+ const page=read('app/seller/reseller/page.tsx');
+ const helper=read('lib/commerce/reseller-tiers.ts');
+ assert.match(page,/q > 10000/);
+ assert.match(page,/max="10000"/);
+ assert.match(helper,/tier\.min_qty > 10000/);
+});

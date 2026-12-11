@@ -51,7 +51,7 @@ export default function SellerResellerPage() {
     if (!selected) return;
     const q = Number(minQty);
     const p = Number(tierPrice);
-    if (!Number.isInteger(q) || q < 2 || q > 100000 || !Number.isSafeInteger(p) || p < 1 || p >= selected.price) {
+    if (!Number.isInteger(q) || q < 2 || q > 10000 || !Number.isSafeInteger(p) || p < 1 || p >= selected.price) {
       setError('Jumlah minimal harus 2 atau lebih. Harga grosir harus positif dan lebih rendah dari harga normal.');
       return;
     }
@@ -100,7 +100,7 @@ export default function SellerResellerPage() {
           {!selected ? <p className="mt-4 text-sm text-slate-500">Pilih produk untuk mengatur harga grosir.</p> : <>
             <p className="mt-1 text-sm text-slate-500">{selected.name} · Harga normal {money(selected.price)}</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <label className="text-sm font-bold">Minimal beli<input type="number" min="2" max="100000" value={minQty} onChange={(e)=>setMinQty(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
+              <label className="text-sm font-bold">Minimal beli<input type="number" min="2" max="10000" value={minQty} onChange={(e)=>setMinQty(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
               <label className="text-sm font-bold">Harga per produk (Rp)<input type="number" min="1" max={selected.price-1} value={tierPrice} onChange={(e)=>setTierPrice(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
             </div>
             <button type="button" onClick={addTier} className="mt-3 w-full rounded-xl border px-4 py-3 font-bold">Tambah tingkat harga</button>

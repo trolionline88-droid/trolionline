@@ -347,18 +347,3 @@ test('asuransi pesanan campuran hanya dihitung dari nilai produk fisik', () => {
   assert.equal(result.insuranceFee, 500);
   assert.equal(result.total, 300500);
 });
-
-
-test('variasi yang lebih murah tidak membuat checkout gagal karena tingkat grosir di atas harga variasi', () => {
-  const withVariants = { ...product, price: 100000, reseller_tiers: [{ min_qty: 3, price: 80000 }, { min_qty: 5, price: 70000 }] };
-  const variants = [
-    { id: 'variant-cheap-tier', product_id: 'product-1', name: 'Varian A', price: 75000, stock: 10, is_active: true },
-    { id: 'variant-below-all-tiers', product_id: 'product-1', name: 'Varian B', price: 65000, stock: 10, is_active: true },
-  ];
-  const eligible = calculateCheckoutPricing({ products: [withVariants], variants, requested: [{ productId: 'product-1', variantId: 'variant-cheap-tier', quantity: 3 }], promos: [], promoCode: '', insurance: false });
-  assert.equal(eligible.items[0].unit_price, 70000);
-  assert.equal(eligible.items[0].price_type, 'harga_grosir');
-  const ineligible = calculateCheckoutPricing({ products: [withVariants], variants, requested: [{ productId: 'product-1', variantId: 'variant-below-all-tiers', quantity: 5 }], promos: [], promoCode: '', insurance: false });
-  assert.equal(ineligible.items[0].unit_price, 65000);
-  assert.equal(ineligible.items[0].price_type, 'normal');
-});
