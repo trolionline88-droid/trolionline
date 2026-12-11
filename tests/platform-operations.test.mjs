@@ -478,3 +478,13 @@ test('H05-H06 buyer proof upload is validated and Admin membership review record
   assert.match(review,/Verifikasi pembayaran/);
   assert.match(review,/Tolak pembayaran/);
 });
+
+
+test('seller cannot confirm a manipulated shipping total without complete matching per-warehouse Mengantar quotes',()=>{
+  const migration=read('supabase/migrations/20261211210000_validate_saved_warehouse_shipping_quotes.sql');
+  assert.match(migration,/count\(distinct coalesce\(nullif\(item->>'warehouse_id',''\)::uuid,p\.warehouse_id\)\)/i);
+  assert.match(migration,/from public\.order_shipments s[\s\S]*?join public\.warehouses w[\s\S]*?w\.owner_id=v_order\.store_id and w\.is_active=true/i);
+  assert.match(migration,/s\.request_state='not_requested'[\s\S]*?s\.shipping_cost>0[\s\S]*?nullif\(trim\(s\.courier\),' '\) is not null/i);
+  assert.match(migration,/v_quoted_warehouses<>v_expected_warehouses or v_quoted_total<>p_shipping_cost/i);
+  assert.match(migration,/shipping quotes are incomplete or total does not match saved warehouse quotes/i);
+});
