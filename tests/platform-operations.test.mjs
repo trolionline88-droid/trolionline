@@ -556,3 +556,11 @@ test('Mengantar pickup reconciliation normalizes Indonesian phone formats before
   assert.match(route,/method: 'GET'/);
   assert.match(route,/PICKUP_AUTOFILL === warehouse\.address_region_id/);
 });
+
+
+test('address picker surfaces the resolver outage reason and keeps checkout blocked on lookup failure',()=>{
+  const picker=read('components/mengantar-address-picker.tsx');
+  assert.match(picker,/const reason=e instanceof Error&&e\.message\?e\.message/);
+  assert.match(picker,/setError\(reason\+/);
+  assert.match(picker,/setResolvedRows\(\[\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(null\)/);
+});
