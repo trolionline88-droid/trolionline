@@ -135,9 +135,9 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
     setError('Ada beberapa tujuan Mengantar untuk kelurahan ini. Pilih kode pos yang sesuai agar ongkir tidak salah.');
    }
   }catch(e){
-   const fallback:AddressRegion={id:selected.code,province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
    setResolvedRows([]);setPostals([]);setPostal('');onChange(null);
-   setError('Wilayah administratif berhasil dipilih, tetapi katalog Mengantar belum dapat diperiksa. Alamat belum bisa dipakai untuk checkout fisik atau estimasi ongkir. Coba lagi saat layanan tersedia.');
+   const reason=e instanceof Error&&e.message?e.message:'Layanan tujuan Mengantar belum dapat diperiksa.';
+   setError(reason+' Alamat belum bisa dipakai untuk checkout fisik atau estimasi ongkir. Coba muat ulang saat layanan tersedia.');
   }finally{setLoading(false);}
  }
  function choosePostal(next:string){
