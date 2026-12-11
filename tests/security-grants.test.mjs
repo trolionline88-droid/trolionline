@@ -32,3 +32,17 @@ test('seller domain status trigger is not callable as an RPC by API roles and us
   assert.match(migration,/alter function private\.protect_seller_custom_domain_status\(\)\s+set search_path = ''/i);
   assert.match(migration,/revoke all on function private\.protect_seller_custom_domain_status\(\)\s+from public, anon, authenticated/i);
 });
+
+const loginRoute=readFileSync('app/api/auth/login/route.ts','utf8');
+const loginRateMigration=readFileSync('supabase/migrations/20261211230000_add_durable_login_rate_limiting.sql','utf8');
+test('login applies durable identifier and IP throttles before password authentication',()=>{
+ assert.match(loginRoute,/consume_login_rate_limit/);
+ assert.match(loginRoute,/p_limit:8/);
+ assert.match(loginRoute,/p_limit:30/);
+ assert.match(loginRoute,/status:429/);
+ assert.match(loginRoute,/Retry-After/);
+ assert.ok(loginRoute.indexOf('consume_login_rate_limit')<loginRoute.indexOf('signInWithPassword'));
+ assert.match(loginRateMigration,/auth_login_rate_limits/);
+ assert.match(loginRateMigration,/set search_path = ''/);
+ assert.match(loginRateMigration,/grant execute on function public/);
+});

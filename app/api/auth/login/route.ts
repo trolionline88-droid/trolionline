@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {createHash} from 'node:crypto';
 import {createClient} from '../../../../lib/supabase/server';
 import {createAdminClient} from '../../../../lib/supabase/admin';
 
@@ -24,13 +25,21 @@ export async function POST(request:Request){
   const identifier=typeof body.identifier==='string'?body.identifier.trim():'';
   const password=typeof body.password==='string'?body.password:'';
   if(!identifier||password.length<8||password.length>256)return NextResponse.json({error:'Email/WhatsApp atau kata sandi belum sesuai.'},{status:400,headers:{'Cache-Control':'no-store'}});
+  const admin=createAdminClient();
+  const ip=request.headers.get('x-real-ip')||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
+  const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
+  const [identifierLimit,ipLimit]=await Promise.all([
+   admin.rpc('consume_login_rate_limit',{p_key:'login:identifier:'+digest(identifier.toLowerCase()),p_limit:8}),
+   admin.rpc('consume_login_rate_limit',{p_key:'login:ip:'+digest(ip),p_limit:30}),
+  ]);
+  if(identifierLimit.error||ipLimit.error)return NextResponse.json({error:'Layanan masuk sementara tidak tersedia.'},{status:503,headers:{'Cache-Control':'no-store'}});
+  if(identifierLimit.data!==true||ipLimit.data!==true)return NextResponse.json({error:'Terlalu banyak percobaan masuk. Coba kembali dalam 15 menit.'},{status:429,headers:{'Cache-Control':'no-store','Retry-After':'900'}});
   let email='';
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){
    email=identifier.toLowerCase();
   }else{
    const variants=phoneVariants(identifier);
    if(!variants.length)return NextResponse.json({error:'Email/WhatsApp atau kata sandi belum sesuai.'},{status:401,headers:{'Cache-Control':'no-store'}});
-   const admin=createAdminClient();
    const {data:matches,error:lookupError}=await admin.from('profiles').select('email').in('phone',variants).limit(2);
    if(lookupError||!matches||matches.length!==1||typeof matches[0].email!=='string'){
     return NextResponse.json({error:'Email/WhatsApp atau kata sandi belum sesuai.'},{status:401,headers:{'Cache-Control':'no-store'}});
