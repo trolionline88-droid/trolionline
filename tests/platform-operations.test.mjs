@@ -623,3 +623,11 @@ test('seller signup stores a missing courier mapping as null rather than an empt
  assert.match(signup,/personal_address_region_id:personalRegion\?\.id\|\|null/);
  assert.doesNotMatch(signup,/personal_address_region_id:personalRegion\?\.id\|\|''/);
 });
+
+
+test('invalid marketplace links are rejected before any product image upload',()=>{
+ const page=read('app/seller/produk/page.tsx');
+ const validation=page.indexOf('const cleanedMarketplaceLinks');
+ const upload=page.indexOf('db.storage.from(\'products\').upload(path, photo');
+ assert.ok(validation>=0&&upload>=0&&validation<upload,'validate external links before creating storage objects');
+});
