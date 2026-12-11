@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     level < 1 ||
     level > 4 ||
     (level === 1 && parentCode !== '') ||
-    (level > 1 && !/^\\d{2}(?:\\.\\d{2}){0,2}$/.test(parentCode))
+    (level > 1 && !/^\d{2}(?:\.\d{2}){0,2}$/.test(parentCode))
   ) {
     return NextResponse.json({ error: 'Tingkat atau induk wilayah tidak valid.' }, { status: 400 });
   }
