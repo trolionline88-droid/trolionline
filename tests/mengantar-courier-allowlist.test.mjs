@@ -24,7 +24,7 @@ test('NON-COD rate selection keeps couriers that only reject COD', () => {
 });
 
 
-test('Mengantar cargo service variants are normalized to supported base couriers and retained only above provider minimum weight',()=>{
+test('Mengantar cargo service variants are normalized to supported base couriers and retained only above provider minimum weight',async()=>{
   for (const path of [
     'app/api/seller/mengantar/estimate/route.ts',
     'app/api/admin/mengantar/estimate/route.ts',
