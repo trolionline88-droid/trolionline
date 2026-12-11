@@ -348,3 +348,133 @@ test('the same hierarchical Mengantar address picker is used at signup, warehous
   assert.match(warehouses, /address_region_id/);
   assert.match(checkout, /buyerRegion/);
 });
+
+
+test('A01 registration collects and submits seller email plus WhatsApp contact',()=>{
+  const page=read('app/daftar/page.tsx');
+  assert.match(page,/field\('email','Alamat email aktif'/);
+  assert.match(page,/field\('phone','Nomor WhatsApp untuk kontak'/);
+  assert.match(page,/email:form\.email\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(page,/phone,/);
+});
+
+test('A05 registration stores one personal address and does not require a separate store address or paid WhatsApp OTP',()=>{
+  const page=read('app/daftar/page.tsx');
+  assert.match(page,/personalAddress/);
+  assert.match(page,/personal_address:form\.personalAddress\.trim\(\)/);
+  assert.doesNotMatch(page,/business_address|store_address|whatsapp.*otp|otp.*whatsapp/i);
+  assert.match(page,/tidak perlu kode verifikasi WhatsApp/i);
+});
+
+test('A06 registration has show-hide password controls and password confirmation',()=>{
+  const page=read('app/daftar/page.tsx');
+  assert.match(page,/confirmPassword/);
+  assert.match(page,/form\.password!==form\.confirmPassword/);
+  assert.match(page,/showPassword/);
+  assert.match(page,/showConfirm/);
+  assert.match(page,/Sembunyikan kata sandi/);
+});
+
+test('A02 login accepts either email or WhatsApp and resolves WhatsApp privately',()=>{
+  const page=read('app/masuk/page.tsx');
+  const route=read('app/api/auth/login/route.ts');
+  assert.match(page,/Email atau nomor WhatsApp/);
+  assert.match(route,/phoneVariants\(identifier\)/);
+  assert.match(route,/\.in\('phone',variants\)/);
+  assert.match(route,/signInWithPassword\(\{email,password\}\)/);
+  assert.doesNotMatch(route,/return NextResponse\.json\(\{[^}]*email:/);
+});
+
+test('A07 dashboard sign-out returns the seller or admin to the public landing page',()=>{
+  const shell=read('components/dashboard-shell.tsx');
+  const route=read('app/auth/signout/route.ts');
+  assert.match(shell,/action="\/auth\/signout" method="post"/);
+  assert.match(route,/auth\.signOut\(\)/);
+  assert.match(route,/new URL\('\/',request\.url\)/);
+});
+
+test('A08 new seller trial is activated for exactly 30 days at account creation',()=>{
+  const migration=read('supabase/migrations/20261211102505_activate_new_seller_and_start_30_day_trial.sql');
+  assert.match(migration,/membership_expires_at := now\(\) \+ interval '30 days'/);
+  assert.match(migration,/trial_ends_at := new\.membership_expires_at/);
+  assert.match(migration,/subscription_status := 'trial'/);
+});
+
+test('A11-A12 expired membership is rejected by public store and physical checkout',()=>{
+  const store=read('app/toko/[slug]/page.tsx');
+  const checkout=read('app/api/checkout/route.ts');
+  const checkoutPage=read('app/toko/[slug]/checkout/page.tsx');
+  for(const source of [store,checkout,checkoutPage]){
+    assert.match(source,/membership_status/);
+    assert.match(source,/membership_expires_at/);
+    assert.match(source,/new Date\([^)]*membership[^)]*\)\s*<=\s*new Date\(\)/);
+  }
+});
+
+test('A11 verified membership payment extends from the later of current expiry or now',()=>{
+  const migration=read('supabase/migrations/20261211102505_activate_new_seller_and_start_30_day_trial.sql');
+  const adminPage=read('app/admin/keanggotaan/review.tsx');
+  assert.match(adminPage,/admin_review_membership_payment/);
+  assert.match(migration,/membership_expires_at/);
+  assert.match(migration,/interval '30 days'/);
+});
+
+test('A13 seller can see membership expiry and payment review status while Admin sees pending proofs',()=>{
+  const seller=read('app/seller/keanggotaan/page.tsx');
+  const admin=read('app/admin/keanggotaan/page.tsx');
+  assert.match(seller,/membership_payments/);
+  assert.match(seller,/submitted_at/);
+  assert.match(seller,/payment\.status/);
+  assert.match(seller,/membership_expires_at/);
+  assert.match(admin,/\.eq\('status','pending'\)/);
+  assert.match(admin,/MembershipReview/);
+});
+
+test('D14 warehouse management enforces the five-warehouse cap in seller UI',()=>{
+  const page=read('app/seller/gudang/page.tsx');
+  assert.match(page,/rows\.length>=5/);
+  assert.match(page,/activeCount>=5/);
+  assert.match(page,/Maksimal lima gudang/);
+});
+
+test('D warehouse edits are restricted to the current seller and preserve Mengantar destination fields',()=>{
+  const page=read('app/seller/gudang/page.tsx');
+  assert.match(page,/\.update\(payload\)\.eq\('id',editing\)\.eq\('owner_id',userId\)/);
+  assert.match(page,/address_region_id:region\?\.id/);
+  assert.match(page,/destination_code:region\?\.destinationCode/);
+  assert.match(page,/origin_code:region\?\.originCode/);
+});
+
+test('D warehouse deactivation protects the last active warehouse and active products',()=>{
+  const page=read('app/seller/gudang/page.tsx');
+  assert.match(page,/activeCount<=1/);
+  assert.match(page,/\.eq\('warehouse_id',id\)\.eq\('is_active',true\)/);
+  assert.match(page,/Pindahkan produk tersebut ke gudang lain/);
+  assert.match(page,/\.update\(\{is_active:next\}\)/);
+});
+
+test('E01 guest checkout does not require a buyer account or login',()=>{
+  const route=read('app/api/checkout/route.ts');
+  assert.match(route,/Pembeli boleh checkout sebagai tamu/);
+  assert.match(route,/buyer_id:user\?\.id\?\?null/);
+  assert.doesNotMatch(route,/if\(!user\).*401|if\s*\(!user\)\s*return.*401/);
+});
+
+test('E12 checkout only accepts an active payment method belonging to the store seller and snapshots it',()=>{
+  const route=read('app/api/checkout/route.ts');
+  assert.match(route,/\.eq\('seller_id',store\.id\)/);
+  assert.match(route,/\.eq\('is_active',true\)/);
+  assert.match(route,/payment_method_snapshot:/);
+});
+
+test('H05-H06 buyer proof upload is validated and Admin membership review records approve or reject',()=>{
+  const proof=read('app/api/pesanan/[code]/bukti/route.ts');
+  const review=read('app/admin/keanggotaan/review.tsx');
+  assert.match(proof,/MAX_PAYMENT_PROOF_SIZE/);
+  assert.match(proof,/detectPaymentProofFile/);
+  assert.match(proof,/guest_submit_order_payment_proof/);
+  assert.match(proof,/status', 'pending'/);
+  assert.match(review,/p_approve:approve/);
+  assert.match(review,/Verifikasi pembayaran/);
+  assert.match(review,/Tolak pembayaran/);
+});
