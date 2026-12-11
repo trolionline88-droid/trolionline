@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
+import { isValidResellerTiers } from '../../../lib/commerce/reseller-tiers';
 
 type Tier = { min_qty: number; price: number };
 type Product = { id: string; name: string; price: number; reseller_tiers: Tier[] | null; reseller_price?: number | null; reseller_min_qty?: number | null };
@@ -57,7 +58,9 @@ export default function SellerResellerPage() {
     }
     if (tiers.some((t) => t.min_qty === q)) { setError('Jumlah minimal tersebut sudah digunakan.'); return; }
     if (tiers.length >= 10) { setError('Maksimal 10 tingkat harga untuk satu produk.'); return; }
-    setTiers([...tiers, { min_qty: q, price: p }].sort((a,b) => a.min_qty-b.min_qty));
+    const candidate = [...tiers, { min_qty: q, price: p }].sort((a,b) => a.min_qty-b.min_qty);
+    if (!isValidResellerTiers(candidate, selected.price)) { setError('Harga per pcs harus semakin murah ketika jumlah minimal pembelian meningkat.'); return; }
+    setTiers(candidate);
     setMinQty('3');
     setTierPrice('');
     setError('');
@@ -68,7 +71,7 @@ export default function SellerResellerPage() {
     const db = createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) { setError('Silakan masuk kembali.'); return; }
-    if (tiers.length > 10 || tiers.some((t) => !Number.isInteger(t.min_qty) || t.min_qty < 2 || !Number.isSafeInteger(t.price) || t.price < 1 || t.price >= selected.price) || new Set(tiers.map((t) => t.min_qty)).size !== tiers.length) {
+    if (!isValidResellerTiers(tiers, selected.price)) {
       setError('Periksa kembali jumlah minimal dan harga setiap tingkat.'); return;
     }
     setBusy(true); setError(''); setNotice('');

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
+import { isValidResellerTiers } from '../../../lib/commerce/reseller-tiers';
 
 type Product = {
   id: string;
@@ -150,7 +151,7 @@ export default function ProductsPage() {
     const parsedSoldCount = Number(soldCount);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
-        (productType==='fisik' && (parsedResellerTiers.length>10 || parsedResellerTiers.some((t,i)=>!Number.isSafeInteger(t.min_qty)||t.min_qty<2||t.min_qty>10000||!Number.isSafeInteger(t.price)||t.price<1||t.price>=parsedPrice||(i>0&&(t.min_qty<=parsedResellerTiers[i-1].min_qty||t.price>=parsedResellerTiers[i-1].price))))) ||
+        (productType==='fisik' && !isValidResellerTiers(parsedResellerTiers,parsedPrice)) ||
         !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         (productType === 'fisik' && (!Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId)) ||
         (productType === 'digital' && !/^https?:\/\//i.test(digitalLink.trim()))) {

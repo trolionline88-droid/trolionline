@@ -714,3 +714,16 @@ test('admin can explicitly sync an active dropship supplier pickup and sees prov
  assert.match(endpoint,/current_user_is_admin/);
  assert.match(endpoint,/warehouse\.owner_id !== user\.id/);
 });
+
+
+test('seller reseller tiers enforce strictly descending unit prices as minimum quantities increase',()=>{
+ const helper=read('lib/commerce/reseller-tiers.ts');
+ const page=read('app/seller/reseller/page.tsx');
+ const product=read('app/seller/produk/page.tsx');
+ assert.match(helper,/function isValidResellerTiers/);
+ assert.match(helper,/tier\.price >= previousPrice/);
+ assert.match(helper,/tier\.min_qty <= previousQuantity/);
+ assert.match(page,/isValidResellerTiers\(candidate, selected\.price\)/);
+ assert.match(page,/isValidResellerTiers\(tiers, selected\.price\)/);
+ assert.match(product,/isValidResellerTiers\(parsedResellerTiers,parsedPrice\)/);
+});
