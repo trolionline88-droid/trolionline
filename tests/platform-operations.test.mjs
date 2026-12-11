@@ -658,3 +658,12 @@ test('Mengantar pickup sync exposes bounded provider diagnostics without leaking
  assert.match(route,/response\.status/);
  assert.match(route,/\.json\(\)\.catch\(\(\) => null\)/);
 });
+
+
+test('shipping confirmation counts quotes only for the exact warehouses represented by physical order items',()=>{
+ const migration=read('supabase/migrations/20261212110000_validate_exact_warehouse_shipping_quote_set.sql');
+ assert.match(migration,/s\.warehouse_id in \([\s\S]*?select distinct coalesce\(nullif\(item->>'warehouse_id',''\)::uuid,p\.warehouse_id\)/i);
+ assert.match(migration,/s\.request_state='not_requested'/);
+ assert.match(migration,/v_quoted_warehouses<>v_expected_warehouses or v_quoted_total<>p_shipping_cost/i);
+ assert.match(migration,/join public\.warehouses w on w\.id=s\.warehouse_id and w\.owner_id=v_order\.store_id and w\.is_active=true/i);
+});
