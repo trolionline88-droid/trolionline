@@ -15,7 +15,7 @@ export function isSafeStoreBannerTarget(value: string): boolean {
 export function isSafeExternalHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value.trim());
-    return url.protocol === 'https:' && Boolean(url.hostname) && !/[\\\\\\u0000-\\u001f\\u007f]/.test(value);
+    return url.protocol === 'https:' && Boolean(url.hostname) && !/[\\\\\u0000-\u001f\u007f]/.test(value);
   } catch {
     return false;
   }
