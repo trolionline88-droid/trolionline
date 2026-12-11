@@ -178,6 +178,9 @@ export default function ProductsPage() {
       return;
     }
 
+    const cleanedMarketplaceLinks = marketplaceLinks.map(x=>({name:x.name.trim(),url:x.url.trim(),active:x.active})).filter(x=>x.name||x.url);
+    if(cleanedMarketplaceLinks.length>10||cleanedMarketplaceLinks.some(x=>!x.name||x.name.length>40||!/^https:\/\//i.test(x.url)||x.url.length>500)){setError('Tautan marketplace harus memiliki nama dan alamat HTTPS yang benar. Maksimal 10 tautan.');setBusy(false);return;}
+
     let imageUrls = (editing?.image_urls || []).filter(url => !removedPhotos.includes(url));
     const uploadedPaths: string[] = [];
     for (const photo of photos) {
@@ -194,8 +197,6 @@ export default function ProductsPage() {
       imageUrls = [...imageUrls, publicData.publicUrl];
     }
 
-    const cleanedMarketplaceLinks = marketplaceLinks.map(x=>({name:x.name.trim(),url:x.url.trim(),active:x.active})).filter(x=>x.name||x.url);
-    if(cleanedMarketplaceLinks.length>10||cleanedMarketplaceLinks.some(x=>!x.name||x.name.length>40||!/^https:\/\//i.test(x.url)||x.url.length>500)){setError('Tautan marketplace harus memiliki nama dan alamat HTTPS yang benar. Maksimal 10 tautan.');setBusy(false);return;}
     const values = {
       type: productType,
       marketplace_links: cleanedMarketplaceLinks,
