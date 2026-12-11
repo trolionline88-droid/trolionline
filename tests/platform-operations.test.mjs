@@ -587,3 +587,15 @@ test('expired or inactive memberships are blocked across every public store entr
  assert.match(checkout,/new Date\(store\.membership_expires_at\)<=new Date\(\)/);
  assert.match(checkout,/status:404/);
 });
+
+
+test('seller membership page shows a bounded history of previous payment submissions and review outcomes',()=>{
+ const page=read('app/seller/keanggotaan/page.tsx');
+ assert.match(page,/membership_payments'\)\.select\('id,amount,period_days,status,submitted_at,reviewed_at,review_note'\)/);
+ assert.match(page,/\.limit\(50\)/);
+ assert.match(page,/setHistory\(rows\)/);
+ assert.match(page,/Riwayat pembayaran keanggotaan/);
+ assert.match(page,/row\.status==='verified'/);
+ assert.match(page,/row\.status==='pending'/);
+ assert.match(page,/row\.review_note/);
+});
