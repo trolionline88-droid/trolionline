@@ -357,11 +357,16 @@ test('seller dashboard automatically registers every active unsynced seller ware
 });
 
 
-test('physical checkout rejects fabricated or incomplete destination IDs before creating an order', () => {
+test('physical checkout accepts only provider IDs or database-verified administrative addresses before creating an order', () => {
   const checkout = read('app/api/checkout/route.ts');
-  assert.match(checkout, /buyerRegion\.id==='string'&&\/\^\[a-f0-9\]\{24\}\$\/i\.test\(buyerRegion\.id\)/);
-  assert.match(checkout, /\^\\d\{5\}\$/);
+  assert.match(checkout, /providerRegionValid=regionNamesValid&&typeof buyerRegion\?\.id==='string'&&\/\^\[a-f0-9\]\{24\}\$\/i\.test\(buyerRegion\.id\)/);
+  assert.match(checkout, /buyerRegion\.id===''&&buyerRegion\.destinationCode===''&&buyerRegion\.originCode===''/);
+  assert.match(checkout, /from\('indonesia_regions'\)\.select\('code,name,level'\)\.in\('code',codes\)/);
+  assert.match(checkout, /chain\.every\(\(row,i\)=>row\?\.level===i\+1\)/);
   assert.match(checkout, /validBuyerRegion/);
+  assert.match(checkout, /buyer_address_region_id:hasPhysical\?\(String\(buyerRegion!\.id\|\|''\)\|\|null\):null/);
+  assert.match(checkout, /addressRegionId:buyerRegion!\.id\|\|null/);
+  assert.match(checkout, /\^\\d\{5\}\$/);
   assert.match(checkout, /tujuan pengiriman Mengantar/);
 });
 
