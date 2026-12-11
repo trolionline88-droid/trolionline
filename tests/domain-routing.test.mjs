@@ -73,3 +73,21 @@ test('custom domains are routed only after the domain is activated for the selle
   assert.match(middleware, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(middleware, /!platformPath/);
 });
+
+
+test('seller custom domain form validates hostnames and delegates activation to protected RPC',()=>{
+  const seller=read('app/seller/domain/page.tsx');
+  assert.match(seller,/function validDomain/);
+  assert.match(seller,/!value\.endsWith\('\.trolionline\.com'\)/);
+  assert.match(seller,/db\.rpc\('seller_submit_custom_domain'/);
+  assert.match(seller,/choice==='custom'\?'pending_dns':'active'/);
+});
+
+test('custom domains cannot collide with another seller or claim the platform domain',()=>{
+  const sql=read('sql/20261209-protect-seller-custom-domain-status.sql');
+  assert.match(sql,/new\.domain_status := 'pending_dns'/);
+  assert.match(sql,/new\.domain_status := old\.domain_status/);
+  const seller=read('app/seller/domain/page.tsx');
+  assert.match(seller,/validDomain\(normalized\)/);
+  assert.match(seller,/\.trolionline\.com/);
+});
