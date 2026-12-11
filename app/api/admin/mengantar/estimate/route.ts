@@ -4,7 +4,7 @@ import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type OrderItem={product_id?:string;quantity?:number;warehouse_id?:string|null;name?:string};
-type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean};
+type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean;cargo:boolean;minimumWeightCargo:number};
 const ALLOWED_COURIERS=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
 function parseRates(payload:unknown):Rate[]{
  const root=payload as {data?:unknown};const data=root?.data;
