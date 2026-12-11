@@ -755,3 +755,11 @@ test('public storefront sanitizes legacy banner, social and marketplace destinat
  assert.match(page,/marketplace\.filter\(x=>x\.url&&isSafeExternalHttpsUrl\(x\.url\)\)/);
  assert.match(helper,/url\.protocol === 'https:'/);
 });
+
+
+test('seller payment method removes a newly uploaded QRIS image when the payment method save fails',()=>{
+ const page=read('app/seller/pembayaran/page.tsx');
+ assert.ok(page.includes('let imageUrl=image||null;let uploadedPath:string|null=null'));
+ assert.ok(page.includes('uploadedPath=path'));
+ assert.ok(page.includes("if(uploadedPath)await db.storage.from('products').remove([uploadedPath])"));
+});
