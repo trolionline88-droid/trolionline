@@ -38,6 +38,16 @@ test('address lookup validates keyword, deduplicates region IDs and preserves al
   assert.match(route, /Cache-Control/);
 });
 
+test('Mengantar village destination lookup runs fallback keywords concurrently with bounded timeouts', () => {
+  const route = read('app/api/alamat/resolve/route.ts');
+  assert.match(route, /Promise\.all\(keywords\.map\(async keyword/);
+  assert.match(route, /AbortSignal\.timeout\(7000\)/);
+  assert.match(route, /providerResults\.flat\(\)/);
+  assert.doesNotMatch(route, /for\(const keyword of keywords\)/);
+  assert.match(route, /same\(item\.DISTRICT_NAME\|\|''\,district\.name\)/);
+  assert.match(route, /same\(item\.SUBDISTRICT_NAME\|\|''\,leaf\.name\)/);
+});
+
 test('region picker loads all official province options and exposes retry when the list is unavailable', () => {
   const picker = read('components/mengantar-address-picker.tsx');
   const route = read('app/api/alamat/regions/route.ts');
