@@ -691,3 +691,13 @@ test('admin supplier and seller warehouse forms warn and block conflicting addre
   assert.match(source,/Perbaiki alamat/);
  }
 });
+
+
+test('address picker prevents parent selection races and avoids reinitializing province loading after a user selection',()=>{
+ const picker=read('components/mengantar-address-picker.tsx');
+ assert.match(picker,/disabled=\{provinceLoading\|\|loading\}/);
+ assert.match(picker,/setLoading\(true\);\s*const selectedProvince/);
+ assert.match(picker,/finally\{if\(!cancelled\)\{setLoading\(false\);setProvinceLoading\(false\);\}\}/);
+ assert.match(picker,/const provincesLoaded=useRef\(false\)/);
+ assert.match(picker,/if\(!value&&provincesLoaded\.current\)return/);
+});
