@@ -367,7 +367,7 @@ test('physical checkout accepts only provider IDs or database-verified administr
   assert.match(checkout, /buyer_address_region_id:hasPhysical\?\(String\(buyerRegion!\.id\|\|''\)\|\|null\):null/);
   assert.match(checkout, /addressRegionId:buyerRegion!\.id\|\|null/);
   assert.match(checkout, /\^\\d\{5\}\$/);
-  assert.match(checkout, /tujuan pengiriman Mengantar/);
+  assert.match(checkout, /tujuan belum cocok dengan katalog Mengantar/);
 });
 
 test('the same hierarchical Mengantar address picker is used at signup, warehouse editing, and buyer checkout', () => {
