@@ -45,3 +45,10 @@ test('Mengantar cargo service variants are normalized to supported base couriers
   assert.match(booking, /\.\.\.\(group\.rate\.cargo\?\{cargo:true\}:\{\}\)/);
   assert.match(booking, /cargo:group\.rate\.cargo/);
 });
+
+test('seller shipping estimates and revalidation use the registered Mengantar pickup id as origin', async () => {
+  const seller = await readFile(new URL('../app/api/seller/mengantar/estimate/route.ts', import.meta.url), 'utf8');
+  assert.match(seller, /estimate\(warehouse\.mengantar_address_id,ctx\.order\.buyer_address_region_id,kg,apiKey\)/);
+  assert.match(seller, /estimate\(warehouse\.mengantar_address_id!,ctx\.order\.buyer_address_region_id!,kg,apiKey\)/);
+  assert.doesNotMatch(seller, /estimate\(warehouse\.address_region_id!?\s*,ctx\.order\.buyer_address_region_id/);
+});
