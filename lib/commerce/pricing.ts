@@ -127,7 +127,7 @@ export function calculateCheckoutPricing(input: {
           const min_qty = Number(raw.min_qty);
           const price = Number(raw.price);
           return Number.isInteger(min_qty) && min_qty >= 2 &&
-            Number.isSafeInteger(price) && price > 0 && price < basePrice
+            Number.isSafeInteger(price) && price > 0 && price < Number(product.price)
             ? { min_qty, price }
             : null;
         }).filter((tier): tier is { min_qty: number; price: number } => tier !== null)
@@ -139,7 +139,12 @@ export function calculateCheckoutPricing(input: {
           (tier.min_qty <= tiers[index - 1].min_qty || tier.price >= tiers[index - 1].price)))) {
       throw new CheckoutPricingError('INVALID_PRICE');
     }
-    const selectedTier = [...tiers].reverse().find((tier) => requestedItem.quantity >= tier.min_qty);
+    // A tier is defined against the product's regular price. A cheaper variant may
+    // not qualify for that tier; skip only the incompatible tier instead of
+    // rejecting the entire checkout or charging above the variant price.
+    const selectedTier = [...tiers].reverse().find((tier) =>
+      requestedItem.quantity >= tier.min_qty && tier.price < basePrice
+    );
     const legacyMin = Number(product.reseller_min_qty || 5);
     const legacyPrice = Number(product.reseller_price || 0);
     const useLegacy = !selectedTier && Number.isInteger(legacyMin) && legacyMin >= 2 &&

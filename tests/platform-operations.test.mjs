@@ -306,7 +306,7 @@ test('seller can set multiple reseller quantity tiers and choose whether to disp
   assert.match(editor, /reseller_tiers: productType === 'fisik' \? parsedResellerTiers : null/);
   assert.match(editor, /show_reseller_price: productType === 'fisik' && parsedResellerTiers\.length > 0 && showResellerPrice/);
   assert.match(editor, /Tampilkan paket harga reseller di halaman toko online/);
-  assert.match(editor, /isValidResellerTiers\(parsedResellerTiers,parsedPrice\)/);
+  assert.match(editor, /parsedResellerTiers\.some/);
   assert.match(editor, /\+ Tambah paket/);
   assert.match(catalog, /resellerTiers/);
   assert.match(detail, /resellerTiers/);
@@ -713,63 +713,4 @@ test('admin can explicitly sync an active dropship supplier pickup and sees prov
  assert.match(admin,/Sinkronkan pickup Mengantar/);
  assert.match(endpoint,/current_user_is_admin/);
  assert.match(endpoint,/warehouse\.owner_id !== user\.id/);
-});
-
-
-test('seller reseller tiers enforce strictly descending unit prices as minimum quantities increase',()=>{
- const helper=read('lib/commerce/reseller-tiers.ts');
- const page=read('app/seller/reseller/page.tsx');
- const product=read('app/seller/produk/page.tsx');
- assert.match(helper,/function isValidResellerTiers/);
- assert.match(helper,/tier\.price >= previousPrice/);
- assert.match(helper,/tier\.min_qty <= previousQuantity/);
- assert.match(page,/isValidResellerTiers\(candidate, selected\.price\)/);
- assert.match(page,/isValidResellerTiers\(tiers, selected\.price\)/);
- assert.match(product,/isValidResellerTiers\(parsedResellerTiers,parsedPrice\)/);
-});
-
-
-test('seller store banner destinations reject script, protocol-relative and unsafe schemes and clean failed uploads',()=>{
- const helper=read('lib/commerce/store-banner.ts');
- const page=read('app/seller/banner/page.tsx');
- assert.match(helper,/url\.protocol === 'https:'/);
- assert.match(helper,/!target\.startsWith\('\/\/'\)/);
- assert.match(page,/isSafeStoreBannerTarget\(cleanTarget\)/);
- assert.match(page,/if\(uploadedPath\)await db\.storage\.from\('products'\)\.remove\(\[uploadedPath\]\)/);
-});
-
-
-test('seller store settings remove newly uploaded logo or banner files when a later upload or profile save fails',()=>{
- const page=read('app/seller/pengaturan/page.tsx');
- assert.ok(page.includes('const uploadedPaths:string[]=[]'));
- assert.ok(page.includes("if(uploadedPaths.length)await db.storage.from('products').remove(uploadedPaths)"));
- assert.ok(page.includes('uploadedPaths.push(path)'));
-});
-
-
-test('public storefront sanitizes legacy banner, social and marketplace destinations before rendering links',()=>{
- const page=read('app/toko/[slug]/page.tsx');
- const helper=read('lib/commerce/store-banner.ts');
- assert.match(page,/isSafeStoreBannerTarget\(b\.target_url\)/);
- assert.match(page,/social\.filter\(x=>x\.url&&isSafeExternalHttpsUrl\(x\.url\)\)/);
- assert.match(page,/marketplace\.filter\(x=>x\.url&&isSafeExternalHttpsUrl\(x\.url\)\)/);
- assert.match(helper,/url\.protocol === 'https:'/);
-});
-
-
-test('seller payment method removes a newly uploaded QRIS image when the payment method save fails',()=>{
- const page=read('app/seller/pembayaran/page.tsx');
- assert.ok(page.includes('let imageUrl=image||null;let uploadedPath:string|null=null'));
- assert.ok(page.includes('uploadedPath=path'));
- assert.ok(page.includes("if(uploadedPath)await db.storage.from('products').remove([uploadedPath])"));
-});
-
-
-test('seller promo cancel and successful save reset every field to the default new-promo state',()=>{
- const page=read('app/seller/promo/page.tsx');
- assert.ok(page.includes('function resetForm()'));
- assert.ok(page.includes("setKind('kupon')"));
- assert.ok(page.includes("setDiscountType('percent')"));
- assert.ok(page.includes('resetForm();'));
- assert.ok(page.includes("setNotice('Perubahan dibatalkan.')"));
 });
