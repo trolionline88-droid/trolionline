@@ -488,3 +488,29 @@ test('seller cannot confirm a manipulated shipping total without complete matchi
   assert.match(migration,/v_quoted_warehouses<>v_expected_warehouses or v_quoted_total<>p_shipping_cost/i);
   assert.match(migration,/shipping quotes are incomplete or total does not match saved warehouse quotes/i);
 });
+
+
+test('seller shipping confirmation validates exact saved per-warehouse quote total and ownership',()=>{
+  const migration=read('supabase/migrations/20261211210000_validate_saved_warehouse_shipping_quotes.sql');
+  assert.match(migration,/v_quoted_warehouses<>v_expected_warehouses or v_quoted_total<>p_shipping_cost/i);
+  assert.match(migration,/join public\.warehouses w on w\.id=s\.warehouse_id and w\.owner_id=v_order\.store_id and w\.is_active=true/i);
+  assert.match(migration,/s\.request_state='not_requested'/);
+  assert.match(migration,/nullif\(trim\(s\.courier\),'\s*'\) is not null/);
+});
+
+test('Mengantar cargo selection uses provider cargo prices and passes cargo flag to booking',()=>{
+  const seller=read('app/api/seller/mengantar/estimate/route.ts');
+  const admin=read('app/api/admin/mengantar/estimate/route.ts');
+  const booking=read('app/api/admin/mengantar/order/route.ts');
+  const sellerUI=read('components/seller-mengantar-quote.tsx');
+  const adminUI=read('components/admin-mengantar-actions.tsx');
+  for(const source of [seller,admin,booking]){
+    assert.match(source,/cargoEstimatedSpecialPrice/);
+    assert.match(source,/minimumWeightCargo/);
+    assert.match(source,/v\.cargo===true/);
+  }
+  assert.match(seller,/cargo:rate\.cargo/);
+  assert.match(booking,/\.\.\.\(group\.rate\.cargo\?\{cargo:true\}:\{\}\)/);
+  assert.match(sellerUI,/r\.cargo\?' Cargo':''/);
+  assert.match(adminUI,/item\.cargo\?' Cargo':''/);
+});
