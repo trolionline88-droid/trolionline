@@ -4,16 +4,16 @@ import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const SUPPORTED_COURIERS=new Set(['jne','sicepat','sap','idexpress','jt','ninja','lion','anteraja']);
-const validCourierCode=(value:string)=>SUPPORTED_COURIERS.has(value.toLowerCase());
+const validCourierCode=(value:string)=>/^[a-z0-9][a-z0-9_-]{1,39}$/i.test(value)&&!value.toLowerCase().endsWith('cargo');
 type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
 type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean;unsupportedPickup:boolean;unsupportedOrigin:boolean;cargo:boolean;minimumWeightCargo:number};
 function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:base,service:String(v.service||v.service_name||v.SERVICE_NAME||(cargo?'Cargo':'')||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:base,service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||v.service_code||(cargo?'Cargo':'')),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
   // unsupported_cod is only a COD restriction. TROLIONLINE submits NON-COD orders.
-  .filter(x=>SUPPORTED_COURIERS.has(x.courier.toLowerCase())&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
+  .filter(x=>!!x.courier&&x.courier!=='UNKNOWN'&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function POST(request:Request){
  try{
