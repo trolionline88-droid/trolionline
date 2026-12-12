@@ -740,3 +740,15 @@ test('Mengantar drop-off is limited to the courier drop-off locations explicitly
  assert.match(ui,/DROP_OFF_COURIERS=new Set\(\['jne','sicepat'\]\)/);
  assert.match(ui,/JNE \(cabang\/perwakilan\) dan SiCepat \(gerai\/SiCepat Point\)/);
 });
+
+test('a uniquely resolved Mengantar postal code is visibly auto-filled and read-only',()=>{
+ const picker=read('components/mengantar-address-picker.tsx');
+ assert.match(picker,/postals\.length===1\s*\?\s*<input[^>]*readOnly value=\{postals\[0\]\}/);
+ assert.match(picker,/Kode pos terisi otomatis dari data tujuan pengiriman/);
+ assert.match(picker,/postals\.length>1\s*\?\s*<select/);
+});
+
+test('seller warehouse form no longer exposes or submits an order cutoff time',()=>{
+ const page=read('app/seller/gudang/page.tsx');
+ assert.doesNotMatch(page,/cutoff_time|Jam cutoff|Jam operasional/);
+});
