@@ -29,7 +29,8 @@
     "test:password-security": "node --test tests/pwned-password.test.mjs",
     "test:public-links": "node --test --experimental-strip-types tests/public-links.test.mjs",
     "test:seller-promo-form": "node --test tests/seller-promo-form.test.mjs",
-    "test:storefront-catalog": "node --test --experimental-strip-types tests/storefront-catalog.test.mjs"
+    "test:storefront-catalog": "node --test --experimental-strip-types tests/storefront-catalog.test.mjs",
+    "test:banner-storage": "node --test --experimental-strip-types tests/banner-storage.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
