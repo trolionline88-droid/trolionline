@@ -5,13 +5,12 @@ import { readFile } from 'node:fs/promises';
 const route = await readFile(new URL('../app/api/admin/mengantar/order/route.ts', import.meta.url), 'utf8');
 const estimate = await readFile(new URL('../app/api/admin/mengantar/estimate/route.ts', import.meta.url), 'utf8');
 
-test('shipment creation only accepts couriers supported by Mengantar', () => {
-  for (const code of ['jne','sicepat','sap','idexpress','jt','ninja','lion','anteraja']) {
-    assert.ok(route.includes("'" + code + "'"));
-    assert.ok(estimate.includes("['" + code + "'"));
-  }
-  assert.match(route, /SUPPORTED_COURIERS\.has\(value\.toLowerCase\(\)\)/);
-  assert.match(route, /SUPPORTED_COURIERS\.has\(x\.courier\.toLowerCase\(\)\)/);
+test('shipment creation accepts valid provider courier codes without a stale static allowlist', () => {
+  assert.match(route, /const validCourierCode=\(value:string\)=>\/\^\[a-z0-9\]\[a-z0-9_-\]\{1,39\}\$\/i\.test\(value\)/);
+  assert.doesNotMatch(route, /SUPPORTED_COURIERS\.has/);
+  assert.match(route, /!validCourierCode\(x\.courier\)/);
+  assert.match(estimate, /ALLOWED_COURIERS\.get\(base\.toLowerCase\(\)\)\|\|base\.toUpperCase\(\)/);
+  assert.match(estimate, /x\.courier!=='UNKNOWN'/);
 });
 
 test('NON-COD rate selection keeps couriers that only reject COD', () => {
