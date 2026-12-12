@@ -49,6 +49,7 @@ jobs:
       - run: npm run test:admin-notifications
       - run: npm run test:rls-table-grants
       - run: npm run test:membership
+      - run: npm run test:membership-proof-upload
       - name: Test platform operations, address lookup and tracking guards
         run: node --test tests/platform-operations.test.mjs
       - run: npm run typecheck

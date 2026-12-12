@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { createClient } from '../../../../../lib/supabase/server';
-import { createAdminClient } from '../../../../../lib/supabase/admin';
-import { detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../../../../../lib/commerce/payment-proof';
+import { createClient } from '../../../../lib/supabase/server';
+import { createAdminClient } from '../../../../lib/supabase/admin';
+import { detectPaymentProofFile, MAX_PAYMENT_PROOF_SIZE } from '../../../../lib/commerce/payment-proof';
 
 export const runtime = 'nodejs';
 
