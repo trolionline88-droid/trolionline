@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
 import { isValidResellerTiers } from '../../../lib/commerce/reseller-tiers';
+import { getOwnedProductStoragePath } from '../../../lib/storefront/product-storage';
 
 type Product = {
   id: string;
@@ -241,8 +242,10 @@ export default function ProductsPage() {
     }
 
     if (removedPhotos.length) {
-      const marker = '/storage/v1/object/public/products/';
-      const paths = removedPhotos.flatMap(url => { const index = url.indexOf(marker); return index >= 0 ? [decodeURIComponent(url.slice(index + marker.length))] : []; });
+      const paths = removedPhotos.flatMap(url => {
+        const path = getOwnedProductStoragePath(url, user.id);
+        return path ? [path] : [];
+      });
       if (paths.length) await db.storage.from('products').remove(paths);
     }
     setNotice(editing ? 'Perubahan produk berhasil disimpan.' : 'Produk disimpan sebagai draf.');
@@ -273,10 +276,9 @@ export default function ProductsPage() {
       setBusy(false);
       return;
     }
-    const imagePaths = (product.image_urls || []).flatMap((url) => {
-      const marker = '/storage/v1/object/public/products/';
-      const index = url.indexOf(marker);
-      return index >= 0 ? [decodeURIComponent(url.slice(index + marker.length))] : [];
+    const imagePaths = (product.image_urls || []).flatMap(url => {
+      const path = getOwnedProductStoragePath(url, user.id);
+      return path ? [path] : [];
     });
     if (imagePaths.length) await db.storage.from('products').remove(imagePaths);
     setNotice('Produk berhasil dihapus dari katalog.');
