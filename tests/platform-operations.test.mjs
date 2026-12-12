@@ -726,7 +726,7 @@ test('seller reseller tier quantity limit matches the shared validator',()=>{
 
 test('Mengantar pickup address creation, reuse, and edits follow the documented HTTP methods',()=>{
  const route=read('app/api/admin/mengantar/address/route.ts');
-  assert.match(route,/method: 'PUT'[\s\S]*?updateEndpoint/);
+  assert.match(route,/const updateEndpoint[\s\S]*?method: 'PUT'/);
   assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
   assert.match(route,/method: 'POST'[\s\S]*?JSON\.stringify\(payload\)/);
   assert.match(route,/pickupAddressId = sameAddress\._id/);
