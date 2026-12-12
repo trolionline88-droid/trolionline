@@ -732,3 +732,11 @@ test('Mengantar pickup address creation, reuse, and edits follow the documented 
   assert.match(route,/pickupAddressId = sameAddress\._id/);
   assert.match(route,/method: 'PUT'/);
 });
+
+test('Mengantar drop-off is limited to the courier drop-off locations explicitly documented by the provider',()=>{
+ const route=read('app/api/admin/mengantar/order/route.ts');
+ const ui=read('components/admin-mengantar-actions.tsx');
+ assert.match(route,/DROP_OFF_COURIERS=new Set\(\['jne','sicepat'\]\)/);
+ assert.match(ui,/DROP_OFF_COURIERS=new Set\(\['jne','sicepat'\]\)/);
+ assert.match(ui,/JNE \(cabang\/perwakilan\) dan SiCepat \(gerai\/SiCepat Point\)/);
+});
