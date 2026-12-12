@@ -20,7 +20,7 @@ export default function SellerPickupAutoSync(){
     .select('id,name')
     .eq('owner_id',user.id)
     .eq('is_active',true)
-    .is('mengantar_address_id',null)
+    .or('mengantar_address_id.is.null,mengantar_address_id.eq.')
     .order('created_at',{ascending:true})
     .limit(5);
    if(lookupError)throw new Error('Daftar gudang belum dapat diperiksa. Buka menu Gudang Saya untuk mencoba kembali.');
@@ -37,13 +37,13 @@ export default function SellerPickupAutoSync(){
       cache:'no-store',
      });
      const result=await response.json();
-     if(!response.ok)failed.push(warehouse.name+': '+(result.error||'belum berhasil'));
-     else synced++;
+     if(!response.ok||result.ok!==true||result.pickupAddressRegistered!==true||typeof result.pickupAddressId!=='string'||!result.pickupAddressId){failed.push(warehouse.name+': '+(result.error||'ID pickup tidak dikembalikan atau belum tersimpan'));
+     }else synced++;
     }catch{
      failed.push(warehouse.name+': koneksi ke layanan pickup gagal');
     }
    }
-   if(synced)setMessage(synced+' alamat gudang berhasil disiapkan untuk pengiriman Mengantar.');
+   if(synced)setMessage(synced+' alamat gudang berhasil didaftarkan. ID pickup Mengantar sudah diterima dan disimpan di TROLIONLINE.');
    if(failed.length)setError('Sinkronisasi pickup belum berhasil untuk '+failed.join('; ')+'. Periksa data gudang lalu tekan coba lagi.');
   }catch(e){
    setError(e instanceof Error?e.message:'Sinkronisasi pickup belum berhasil.');
