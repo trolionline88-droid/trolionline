@@ -23,7 +23,7 @@ export default function AdminMengantarActions({orderId,canCreate,hasTracking,can
  useEffect(()=>{if(canCreate)void loadEstimates();},[canCreate,orderId]);
  async function create(){
   if(!groups.length||groups.some(group=>{const rate=group.estimates[selected[group.warehouseId]];return !rate||(pickupType==='dropOff'?!canDropOff(rate):!canPickup(rate));})){setError('Pilih layanan kurir untuk setiap gudang terlebih dahulu.');return;}
-  const shipments=groups.map(group=>{const rate=group.estimates[selected[group.warehouseId]];return {warehouseId:group.warehouseId,courier:rate.courier,serviceCode:rate.serviceCode,cargo:rate.cargo};});
+  const shipments: Array<{warehouseId:string;courier:string;serviceCode:string;cargo:boolean;timeId?:string}>=groups.map(group=>{const rate=group.estimates[selected[group.warehouseId]];return {warehouseId:group.warehouseId,courier:rate.courier,serviceCode:rate.serviceCode,cargo:rate.cargo};});
   if(pickupType==='scheduledPickup'&&groups.some(group=>!pickupDates[group.warehouseId]||!pickupTimes[group.warehouseId])){setError('Pilih tanggal dan jam pickup untuk setiap gudang.');return;}
   const summary=groups.map(group=>{const rate=group.estimates[selected[group.warehouseId]];return group.warehouse+': '+rate.courier+' '+rate.service+' ('+money(rate.price)+')';}).join('\n');
   if(!window.confirm('Buat pengiriman nyata melalui saldo akun Mengantar untuk semua gudang berikut?\n\n'+summary+'\n\nPastikan saldo mencukupi.'))return;
