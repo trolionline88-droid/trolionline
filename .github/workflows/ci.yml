@@ -60,3 +60,35 @@ jobs:
       - name: Install browser engines for responsive checks
         run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:responsive
+
+  production-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wait for and verify public Production pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          urls=("https://trolionline.com/" "https://trolionline.com/masuk" "https://trolionline.com/daftar")
+          for url in "${urls[@]}"; do
+            success=0
+            for attempt in $(seq 1 30); do
+              body="$(mktemp)"
+              status="$(curl --silent --show-error --location --max-time 15 --output "$body" --write-out '%{http_code}' "$url" || true)"
+              if [[ "$status" == "200" ]] && grep -qi 'TROLIONLINE\|troli' "$body"; then
+                echo "PASS $url HTTP $status"
+                success=1
+                rm -f "$body"
+                break
+              fi
+              rm -f "$body"
+              echo "Waiting for Production route: $url (attempt $attempt, HTTP ${status:-no-response})"
+              sleep 10
+            done
+            if [[ "$success" != "1" ]]; then
+              echo "Production smoke test failed: $url"
+              exit 1
+            fi
+          done
