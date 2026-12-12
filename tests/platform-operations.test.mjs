@@ -723,3 +723,12 @@ test('seller reseller tier quantity limit matches the shared validator',()=>{
  assert.match(page,/max="10000"/);
  assert.match(helper,/tier\.min_qty > 10000/);
 });
+
+test('Mengantar pickup address creation, reuse, and edits follow the documented HTTP methods',()=>{
+ const route=read('app/api/admin/mengantar/address/route.ts');
+ assert.match(route,/method: 'PUT'[\\s\\S]*?updateEndpoint/);
+ assert.match(route,/new URL\\(endpoint\\.toString\\(\\) \+ '\\/' \+ encodeURIComponent\\(pickupAddressId\\)\\)/);
+ assert.match(route,/method: 'POST'[\\s\\S]*?JSON\\.stringify\\(payload\\)/);
+ assert.match(route,/pickupAddressId = sameAddress\\._id/);
+ assert.doesNotMatch(route,/payload\\._id = pickupAddressId/);
+});
