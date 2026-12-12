@@ -128,7 +128,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Alamat berhasil didaftarkan, tetapi ID pickup belum tersimpan di TROLIONLINE.' }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, warehouseId, pickupAddressRegistered: true });
+    return NextResponse.json({ ok: true, warehouseId, pickupAddressRegistered: true, pickupAddressId: result.data._id });
   } catch (error) {
     console.error('Mengantar pickup address registration error', error);
     return NextResponse.json({ error: 'Layanan pendaftaran alamat pickup sedang bermasalah.' }, { status: 502 });
