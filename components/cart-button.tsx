@@ -1,15 +1,15 @@
 'use client';
 import {useState} from 'react';
-type CartLine={productId:string;variantId?:string|null;variantName?:string|null;name:string;price:number;image:string|null;storeSlug:string;storeName:string;quantity:number};
+import {parseCart,normalizeCartLines,type CartLine} from '../lib/storefront/cart';
 const KEY='trolionline-cart-v1';
 export default function CartButton({item}:{item:Omit<CartLine,'quantity'>}){
  const [added,setAdded]=useState(false);
  function add(){
   try{
-   const raw=localStorage.getItem(KEY);const lines:CartLine[]=raw?JSON.parse(raw):[];
-   const existing=lines.find(line=>line.productId===item.productId&&(line.variantId||null)===(item.variantId||null));
+   const lines=parseCart(localStorage.getItem(KEY));
+   const existing=lines.find(line=>line.productId===item.productId&&(line.variantId||null)===(item.variantId||null)&&line.storeSlug===item.storeSlug);
    if(existing)existing.quantity=Math.min(100,existing.quantity+1);else lines.push({...item,quantity:1});
-   localStorage.setItem(KEY,JSON.stringify(lines));setAdded(true);window.setTimeout(()=>setAdded(false),1800);
+   localStorage.setItem(KEY,JSON.stringify(normalizeCartLines(lines)));setAdded(true);window.setTimeout(()=>setAdded(false),1800);
   }catch{setAdded(false);}
  }
  const checkout='/toko/'+item.storeSlug+'/checkout?product='+encodeURIComponent(item.productId)+(item.variantId?'&variant='+encodeURIComponent(item.variantId):'');

@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:seller-promo-form
       - run: npm run test:storefront-catalog
       - run: npm run test:banner-storage
+      - run: npm run test:cart-normalization
       - run: npm run test:proof
       - run: npm run test:password-security
       - run: npm run test:domain-routing
