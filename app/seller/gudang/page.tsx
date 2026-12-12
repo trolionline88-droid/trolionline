@@ -59,8 +59,8 @@ export default function WarehousesPage(){
     try{
       const syncResponse=await fetch('/api/admin/mengantar/address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:result.data.id})});
       const syncData=await syncResponse.json();
-      if(!syncResponse.ok) savedMessage+=' Namun sinkronisasi pickup Mengantar belum berhasil: '+(syncData.error||'silakan coba lagi dari kartu gudang.');
-      else savedMessage+=' Alamat pickup juga berhasil disinkronkan ke Mengantar.';
+      if(!syncResponse.ok||syncData.ok!==true||syncData.pickupAddressRegistered!==true||typeof syncData.pickupAddressId!=='string'||!syncData.pickupAddressId) savedMessage+=' Namun ID pickup Mengantar belum berhasil diterima dan disimpan: '+(syncData.error||'silakan coba lagi dari kartu gudang.');
+      else savedMessage+=' Alamat pickup berhasil didaftarkan. ID pickup: '+syncData.pickupAddressId;
     }catch{
       savedMessage+=' Namun koneksi sinkronisasi pickup Mengantar gagal. Silakan coba lagi dari kartu gudang.';
     }
@@ -73,8 +73,8 @@ export default function WarehousesPage(){
     try{
       const response=await fetch('/api/admin/mengantar/address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:id})});
       const data=await response.json();
-      if(!response.ok)throw new Error(data.error||'Alamat pickup belum berhasil disinkronkan.');
-      setMessage('Alamat pickup berhasil disinkronkan ke Mengantar.');
+      if(!response.ok||data.ok!==true||data.pickupAddressRegistered!==true||typeof data.pickupAddressId!=='string'||!data.pickupAddressId)throw new Error(data.error||'ID pickup belum diterima atau tersimpan.');
+      setMessage('Alamat pickup berhasil disinkronkan. ID Mengantar: '+data.pickupAddressId);
       await load();
     }catch(e){setError(e instanceof Error?e.message:'Sinkronisasi pickup gagal. Silakan coba kembali.');}
     finally{setSyncingWarehouse(null);}
