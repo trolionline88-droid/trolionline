@@ -342,7 +342,7 @@ test('login accepts email or WhatsApp while resolving phone privately on the ser
 
 
 test('seller dashboard automatically registers every active unsynced seller warehouse as a Mengantar pickup', () => {
-  const dashboard = read('app/seller/page.tsx');
+  const dashboard = read('app/seller/layout.tsx');
   const component = read('components/seller-pickup-auto-sync.tsx');
   const endpoint = read('app/api/admin/mengantar/address/route.ts');
   assert.match(dashboard, /<SellerPickupAutoSync \/>/);
