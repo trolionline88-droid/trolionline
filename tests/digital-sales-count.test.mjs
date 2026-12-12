@@ -10,7 +10,8 @@ test('mixed legacy orders count digital sales only in the shared digital-sales b
   assert.ok(legacyStart >= 0 && legacyEnd > legacyStart);
   const legacyBlock = migration.slice(legacyStart, legacyEnd);
   assert.match(legacyBlock, /Digital sales are counted once/);
-  assert.doesNotMatch(legacyBlock, /set sold_count=coalesce\(sold_count,0\)\+\(v_item->>'quantity'\)/);
+  const digitalBranch = legacyBlock.slice(legacyBlock.indexOf('then'), legacyBlock.indexOf("elsif nullif(v_item->>'variant_id'"));
+  assert.doesNotMatch(digitalBranch, /set sold_count=/);
   const digitalBlock = migration.slice(legacyEnd);
   assert.match(digitalBlock, /set sold_count=coalesce\(sold_count,0\)\+v_digital_item\.quantity/);
   assert.equal((digitalBlock.match(/set sold_count=coalesce\(sold_count,0\)\+v_digital_item\.quantity/g) || []).length, 1);
