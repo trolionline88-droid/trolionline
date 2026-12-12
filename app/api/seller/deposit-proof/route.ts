@@ -47,6 +47,9 @@ export async function POST(request: Request) {
   const form = await parseBoundedFormData(request);
   if (!form) return NextResponse.json({ error: 'Ukuran permintaan bukti setoran terlalu besar atau isi permintaan tidak dapat dibaca.' }, { status: 413 });
 
+  const { data: profile } = await session.from('profiles').select('id,store_name').eq('id', user.id).maybeSingle();
+  if (!profile?.store_name) return NextResponse.json({ error: 'Akun seller tidak ditemukan.' }, { status: 403 });
+
   const amount = Number(form.get('amount'));
   const purpose = String(form.get('purpose') || '');
   const file = form.get('proof');
