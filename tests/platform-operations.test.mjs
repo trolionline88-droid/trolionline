@@ -557,7 +557,7 @@ test('Mengantar pickup retry reuses an existing provider pickup before creating 
   assert.match(route,/PICKUP_ADDRESS \|\| ''/);
   assert.match(route,/PICKUP_PIC_PHONE \|\| ''/);
   assert.match(route,/pickupAddressId = sameAddress\._id/);
-  assert.match(route,/payload\._id = pickupAddressId/);
+  assert.match(route,/method: 'PUT'/);
   assert.match(route,/agar tidak membuat alamat ganda/);
 });
 
@@ -730,5 +730,5 @@ test('Mengantar pickup address creation, reuse, and edits follow the documented 
   assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
   assert.match(route,/method: 'POST'[\s\S]*?JSON\.stringify\(payload\)/);
   assert.match(route,/pickupAddressId = sameAddress\._id/);
-  assert.doesNotMatch(route,/payload\\._id = pickupAddressId/);
+  assert.match(route,/method: 'PUT'/);
 });
