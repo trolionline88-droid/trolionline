@@ -21,3 +21,11 @@ test('private order response protection covers only order pages and their proof 
   assert.equal(isPrivate('/toko/contoh'), false);
   assert.equal(isPrivate('/seller/pesanan'), false);
 });
+
+
+test('www canonical redirects preserve private-order response protections', () => {
+  const redirectStart = middleware.indexOf('if (isWwwHostname(hostname, PLATFORM_DOMAIN))');
+  const redirectEnd = middleware.indexOf('\n  }', redirectStart);
+  const redirectBlock = middleware.slice(redirectStart, redirectEnd);
+  assert.ok(redirectBlock.includes('securePrivateOrderResponse(NextResponse.redirect(canonicalUrl, 308))'));
+});

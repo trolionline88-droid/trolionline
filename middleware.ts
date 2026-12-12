@@ -11,11 +11,22 @@ const PLATFORM_DOMAIN = 'trolionline.com';
 
 export async function middleware(request: NextRequest) {
   const hostname = request.nextUrl.hostname.toLowerCase();
+  const path = request.nextUrl.pathname;
+  const isPrivateOrderRoute = path === '/pesanan' || path.startsWith('/pesanan/') || path.startsWith('/api/pesanan/');
+  const securePrivateOrderResponse = (target: NextResponse) => {
+    if (isPrivateOrderRoute) {
+      target.headers.set('Cache-Control', 'private, no-store, max-age=0');
+      target.headers.set('Pragma', 'no-cache');
+      target.headers.set('Referrer-Policy', 'no-referrer');
+      target.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+    return target;
+  };
 
   if (isWwwHostname(hostname, PLATFORM_DOMAIN)) {
     const canonicalUrl = request.nextUrl.clone();
     canonicalUrl.hostname = PLATFORM_DOMAIN;
-    return NextResponse.redirect(canonicalUrl, 308);
+    return securePrivateOrderResponse(NextResponse.redirect(canonicalUrl, 308));
   }
 
   let storeSlug = getStoreSlugFromHostname(hostname, PLATFORM_DOMAIN);
@@ -51,17 +62,6 @@ export async function middleware(request: NextRequest) {
   }
 
   let response = NextResponse.next({ request });
-  const path = request.nextUrl.pathname;
-  const isPrivateOrderRoute = path === '/pesanan' || path.startsWith('/pesanan/') || path.startsWith('/api/pesanan/');
-  const securePrivateOrderResponse = (target: NextResponse) => {
-    if (isPrivateOrderRoute) {
-      target.headers.set('Cache-Control', 'private, no-store, max-age=0');
-      target.headers.set('Pragma', 'no-cache');
-      target.headers.set('Referrer-Policy', 'no-referrer');
-      target.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-    }
-    return target;
-  };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return securePrivateOrderResponse(response);
