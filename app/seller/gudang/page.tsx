@@ -29,7 +29,7 @@ export default function WarehousesPage(){
     if(!user)return;
     setUserId(user.id);
     const [{data:items},{data:profile}]=await Promise.all([
-      db.from('warehouses').select('id,name,code,address,province,city,district,village,postal_code,address_region_id,destination_code,origin_code,mengantar_address_id,phone,pic_name,is_active).eq('owner_id',user.id).order('created_at',{ascending:true}),
+      db.from('warehouses').select('id,name,code,address,province,city,district,village,postal_code,address_region_id,destination_code,origin_code,mengantar_address_id,phone,pic_name,is_active').eq('owner_id',user.id).order('created_at',{ascending:true}),
       db.from('profiles').select('membership_status,membership_expires_at').eq('id',user.id).maybeSingle()
     ]);
     setRows((items||[]) as Warehouse[]);
