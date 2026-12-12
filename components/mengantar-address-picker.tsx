@@ -172,7 +172,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
   const selected=resolvedRows.find(x=>x.postalCode===next);
   if(selected){onChange(selected);return;}
   const base=resolvedRows[0];
-  if(base&&base.id===''&&/^\\d{5}$/.test(next)&&base.regionCode){
+  if(base&&base.id===''&&/^\d{5}$/.test(next)&&base.regionCode){
    setLoading(true);
    try{
     const response=await fetch('/api/alamat/resolve?code='+encodeURIComponent(base.regionCode)+'&postalCode='+encodeURIComponent(next),{cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -210,7 +210,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    <select required={required} disabled={!district||loading||!villages.length} value={villages.find(x=>sameRegionName(x.name,village))?.code||''} onChange={e=>void chooseVillage(e.target.value)} className={field}><option value="">Pilih kelurahan/desa</option>{villages.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select>
   </label>
   <label className="block text-sm font-semibold text-slate-700">Kode Pos
-   {postals.length ? <select required={required} disabled={!village||loading} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select> : <input required={required} disabled={!village||loading} inputMode="numeric" pattern="[0-9]{5}" title="Kode pos harus terdiri dari 5 angka." maxLength={5} value={postal} onChange={e=>{const next=e.target.value.replace(/\D/g,'').slice(0,5);setPostal(next);const base=resolvedRows[0];if(base)onChange({...base,postalCode:next});}} placeholder="Masukkan 5 digit kode pos" className={field}/>}
+   {postals.length ? <select required={required} disabled={!village||loading} value={postal} onChange={e=>choosePostal(e.target.value)} className={field}><option value="">Pilih kode pos</option>{postals.map(x=><option key={x} value={x}>{x}</option>)}</select> : <input required={required} disabled={!village||loading} inputMode="numeric" pattern="[0-9]{5}" title="Kode pos harus terdiri dari 5 angka." maxLength={5} value={postal} onChange={e=>{const next=e.target.value.replace(/\D/g,'').slice(0,5);void choosePostal(next);}} placeholder="Masukkan 5 digit kode pos" className={field}/>}
   </label>
   {loading&&<p role="status" className="text-xs text-slate-500">Memuat pilihan wilayah dan mencocokkan tujuan pengiriman...</p>}
   {error&&<button type="button" disabled={loading||provinceLoading} onClick={()=>{setError('');if(!provinces.length){setProvinceLoading(true);void loadRegions(1).then(setProvinces).catch(e=>setError(e instanceof Error?e.message:'Daftar provinsi gagal dimuat.')).finally(()=>setProvinceLoading(false));return;}if(province&&!cities.length){const selected=provinces.find(x=>x.name===province);if(selected)void chooseProvince(selected.code);return;}if(city&&!districts.length){const selected=cities.find(x=>x.name===city);if(selected)void chooseCity(selected.code);return;}if(district&&!villages.length){const selected=districts.find(x=>x.name===district);if(selected)void chooseDistrict(selected.code);return;}if(village){const selected=villages.find(x=>sameRegionName(x.name,village));if(selected)void chooseVillage(selected.code);}}} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 disabled:opacity-50">Coba muat ulang pilihan wilayah</button>}
