@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       .eq('id', warehouseId).maybeSingle();
     if (lookupError) {
       console.error('Mengantar warehouse lookup failed', { code: lookupError.code, message: lookupError.message });
-      return NextResponse.json({ error: 'Database gagal membaca data gudang. Silakan coba kembali; jika berulang, hubungi admin.' }, { status: 500 });
+      return NextResponse.json({ error: 'Database gagal membaca data gudang (kode ' + (lookupError.code || 'tanpa-kode') + '). Silakan coba kembali; jika berulang, hubungi admin.' }, { status: 500 });
     }
     if (!warehouse) {
       console.warn('Mengantar warehouse lookup returned no row', { warehouseId });
