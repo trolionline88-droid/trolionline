@@ -21,7 +21,8 @@ test('drops malformed, unsafe, and incomplete cart records', () => {
     { ...valid, image: 'javascript:alert(1)' },
   ]);
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].image, null);
+  assert.equal(rows[0].image, valid.image);
+  assert.equal(normalizeCartLines([{ ...valid, image: 'javascript:alert(1)' }])[0].image, null);
 });
 
 test('merges duplicate product variants in the same store but keeps other stores separate', () => {

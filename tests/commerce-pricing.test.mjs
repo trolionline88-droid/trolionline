@@ -347,3 +347,18 @@ test('asuransi pesanan campuran hanya dihitung dari nilai produk fisik', () => {
   assert.equal(result.insuranceFee, 500);
   assert.equal(result.total, 300500);
 });
+
+test('checkout menolak produk tersembunyi dan variasi nonaktif', () => {
+  assert.throws(() => calculateCheckoutPricing({
+    products: [{ ...product, is_active: false }],
+    requested: [{ productId: 'product-1', quantity: 1 }],
+    promos: [], promoCode: '', insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'PRODUCT_UNAVAILABLE');
+
+  assert.throws(() => calculateCheckoutPricing({
+    products: [product],
+    variants: [{ id: 'variant-hidden', product_id: 'product-1', name: 'Ukuran M', price: 100000, stock: 5, is_active: false }],
+    requested: [{ productId: 'product-1', variantId: 'variant-hidden', quantity: 1 }],
+    promos: [], promoCode: '', insurance: false,
+  }), (error) => error instanceof CheckoutPricingError && error.code === 'PRODUCT_UNAVAILABLE');
+});
