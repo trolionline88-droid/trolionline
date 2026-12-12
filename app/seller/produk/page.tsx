@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/browser';
 import { isValidResellerTiers } from '../../../lib/commerce/reseller-tiers';
 import { getOwnedProductStoragePath } from '../../../lib/storefront/product-storage';
+import { getProductPublishError } from '../../../lib/storefront/product-publishing';
 
 type Product = {
   id: string;
@@ -291,6 +292,16 @@ export default function ProductsPage() {
       return;
     }
     const nextActive = !product.is_active;
+    if (nextActive) {
+      const publishError = getProductPublishError(
+        product,
+        warehouses.filter(warehouse => warehouse.is_active).map(warehouse => warehouse.id),
+      );
+      if (publishError) {
+        setError(publishError);
+        return;
+      }
+    }
     const { error } = await db.from('products')
       .update({ is_active: nextActive, published_at: nextActive ? new Date().toISOString() : null })
       .eq('id', product.id)
