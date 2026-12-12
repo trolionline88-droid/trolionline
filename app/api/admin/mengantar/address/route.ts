@@ -79,10 +79,34 @@ export async function POST(request: Request) {
       return digits.startsWith('62') ? '0' + digits.slice(2) : digits;
     };
     let pickupAddressId = warehouse.mengantar_address_id || '';
+    const payload: Record<string, string> = {
+      PICKUP_AUTOFILL: warehouse.address_region_id,
+      PICKUP_ADDRESS: warehouse.address,
+      PICKUP_PIC_PHONE: normalizedPhone,
+      PICKUP_PIC: warehouse.pic_name,
+      PICKUP_NAME: warehouse.name,
+    };
 
-    // Recover a provider-side success before retrying. Mengantar creates a
-    // second pickup when _id is omitted, e.g. after a timeout before DB save.
-    if (!pickupAddressId) {
+    // The provider documents POST /address for creation and PUT /address/{id}
+    // for edits. Never send an existing _id to POST: recover an exact match
+    // from the address list, or update the known address with PUT.
+    if (pickupAddressId) {
+      const updateEndpoint = new URL(endpoint.toString() + '/' + encodeURIComponent(pickupAddressId));
+      const updateResponse = await fetch(updateEndpoint, {
+        method: 'PUT',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      const updated = await updateResponse.json().catch(() => null) as MengantarAddressResponse | null;
+      if (!updateResponse.ok || !updated?.success) {
+        const providerMessage = safeProviderMessage(updated?.message, apiKey);
+        console.error('Mengantar pickup address update failed', { status: updateResponse.status, message: providerMessage || 'invalid provider response' });
+        return NextResponse.json({ error: 'Pembaruan alamat pickup Mengantar gagal (HTTP ' + updateResponse.status + '). ' + (providerMessage || 'Respons layanan tidak valid.') }, { status: 502 });
+      }
+      pickupAddressId = typeof updated.data?._id === 'string' ? updated.data._id : pickupAddressId;
+    } else {
       const listResponse = await fetch(endpoint, {
         method: 'GET',
         headers: { Accept: 'application/json' },
@@ -101,41 +125,39 @@ export async function POST(request: Request) {
         (item.PICKUP_ADDRESS || '').trim().toLocaleLowerCase('id-ID') === warehouse.address.trim().toLocaleLowerCase('id-ID') &&
         normalizePhone(item.PICKUP_PIC_PHONE || '') === normalizePhone(normalizedPhone)
       );
-      if (sameAddress?._id) pickupAddressId = sameAddress._id;
+      if (sameAddress?._id) {
+        // Reuse an exact existing provider address; do not create a duplicate.
+        pickupAddressId = sameAddress._id;
+      } else {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000),
+        });
+        const result = await response.json().catch(() => null) as MengantarAddressResponse | null;
+        if (!response.ok || !result?.success || typeof result.data?._id !== 'string') {
+          const providerMessage = safeProviderMessage(result?.message, apiKey);
+          console.error('Mengantar pickup address registration failed', { status: response.status, message: providerMessage || 'invalid provider response' });
+          return NextResponse.json({ error: 'Pendaftaran pickup Mengantar gagal (HTTP ' + response.status + '). ' + (providerMessage || 'Respons layanan tidak valid.') }, { status: 502 });
+        }
+        pickupAddressId = result.data._id;
+      }
     }
-
-    const payload: Record<string, string> = {
-      PICKUP_AUTOFILL: warehouse.address_region_id,
-      PICKUP_ADDRESS: warehouse.address,
-      PICKUP_PIC_PHONE: normalizedPhone,
-      PICKUP_PIC: warehouse.pic_name,
-      PICKUP_NAME: warehouse.name,
-    };
-    if (pickupAddressId) payload._id = pickupAddressId;
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15000),
-    });
-    const result = await response.json().catch(() => null) as MengantarAddressResponse | null;
-    if (!response.ok || !result?.success || typeof result.data?._id !== 'string') {
-      const providerMessage = safeProviderMessage(result?.message, apiKey);
-      console.error('Mengantar pickup address registration failed', { status: response.status, message: providerMessage || 'invalid provider response' });
-      return NextResponse.json({ error: 'Pendaftaran pickup Mengantar gagal (HTTP ' + response.status + '). ' + (providerMessage || 'Respons layanan tidak valid.') }, { status: 502 });
+    if (!pickupAddressId) {
+      return NextResponse.json({ error: 'Mengantar tidak mengembalikan ID alamat pickup yang valid.' }, { status: 502 });
     }
 
     const { error: saveError } = await admin.from('warehouses')
-      .update({ mengantar_address_id: result.data._id })
+      .update({ mengantar_address_id: pickupAddressId })
       .eq('id', warehouse.id);
     if (saveError) {
       console.error('Mengantar pickup address id save failed', saveError.message);
       return NextResponse.json({ error: 'Alamat berhasil didaftarkan, tetapi ID pickup belum tersimpan di TROLIONLINE.' }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, warehouseId, pickupAddressRegistered: true, pickupAddressId: result.data._id });
+    return NextResponse.json({ ok: true, warehouseId, pickupAddressRegistered: true, pickupAddressId });
   } catch (error) {
     console.error('Mengantar pickup address registration error', error);
     return NextResponse.json({ error: 'Layanan pendaftaran alamat pickup sedang bermasalah.' }, { status: 502 });
