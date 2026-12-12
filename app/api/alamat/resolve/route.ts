@@ -14,7 +14,10 @@ const stripPrefix=(value:string)=>value.replace(/^(kota|kabupaten|kab\.?|kabupat
 const same=(a:string|undefined,b:string)=>!!a&&(norm(a)===norm(b)||norm(stripPrefix(a))===norm(stripPrefix(b)));
 
 export async function GET(request:Request){
- const code=new URL(request.url).searchParams.get('code')||'';
+ const params=new URL(request.url).searchParams;
+ const code=params.get('code')||'';
+ const postalCode=params.get('postalCode')||'';
+ if(postalCode&&!/^\d{5}$/.test(postalCode))return NextResponse.json({error:'Kode pos harus terdiri dari lima angka.'},{status:400});
  if(!/^\d{2}(?:\.\d{2}){1,3}$/.test(code))return NextResponse.json({error:'Kode kelurahan/desa tidak valid.'},{status:400});
  const apiKey=process.env.MENGANTAR_API_KEY;
  if(!apiKey)return NextResponse.json({error:'Pencocokan tujuan Mengantar belum diaktifkan.'},{status:503});
@@ -29,7 +32,7 @@ export async function GET(request:Request){
 
   // Prefer narrow combinations first: a leaf name alone can match many regions nationwide
   // and may be truncated by the provider's search response before this city appears.
-  const keywords=Array.from(new Set([leaf.name+' '+district.name,district.name+' '+city.name,leaf.name,city.name]));
+  const keywords=Array.from(new Set([leaf.name+' '+district.name,district.name+' '+city.name,leaf.name,city.name,...(postalCode?[postalCode,postalCode+' '+city.name]:[])]));
   // Search the provider's progressively broader keywords concurrently. Sequential
   // fallbacks could consume 4 x 10 seconds and exceed a serverless route's runtime,
   // leaving the buyer unable to finish selecting a village.
@@ -58,7 +61,7 @@ export async function GET(request:Request){
    if(!item._id||seen.has(item._id))return false;
    const match=same(item.PROVINCE_NAME||'',province.name)&&
     [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name);
+    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode);
    if(match)seen.add(item._id);
    return match;
   }).map(item=>({
