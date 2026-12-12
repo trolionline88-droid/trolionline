@@ -20,14 +20,14 @@ export async function POST(request:Request){
   const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return NextResponse.json({error:'Silakan masuk terlebih dahulu.'},{status:401});
   const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
   const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
-  const pickupType=body.pickupType==='scheduledPickup'?'scheduledPickup':'dropOff';const timeId=typeof body.timeId==='string'?body.timeId:'';
+  const pickupType=body.pickupType==='scheduledPickup'?'scheduledPickup':'dropOff';
   const volume=['volumeTruck','volumeMobil','volumeMotor'].includes(body.volume)?body.volume:'volumeMotor';
   if(!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Pesanan tidak valid.'},{status:400});
-  if(pickupType==='scheduledPickup'&&!timeId)return NextResponse.json({error:'Pilih jadwal pickup yang tersedia terlebih dahulu.'},{status:400});
-  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string;cargo?:boolean}>:[];
+  
+  const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string;cargo?:boolean;timeId?:string}>:[];
   if(!selections.length)return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang.'},{status:400});
-  if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string')||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
-  const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string;cargo?:boolean}>;
+  if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string'||(pickupType==='scheduledPickup'&&(typeof x.timeId!=='string'||!x.timeId)))||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
+  const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string;cargo?:boolean;timeId?:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
   const admin=createAdminClient();
   const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
@@ -115,7 +115,7 @@ export async function POST(request:Request){
     if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
    }
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order');
-   const providerOrder={courier:group.selection.courier,...(group.rate.cargo?{cargo:true}:{}),pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
+   const providerOrder={courier:group.selection.courier,...(group.rate.cargo?{cargo:true}:{}),pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:group.selection.timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity}]};
    const response=await fetch(endpoint,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(providerOrder),cache:'no-store',signal:AbortSignal.timeout(25000)});
    const result=await response.json() as {success?:boolean;message?:string;data?:Array<Record<string,unknown>>;batch_id?:string};
    const first=Array.isArray(result.data)?result.data[0]:undefined;
