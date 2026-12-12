@@ -14,7 +14,7 @@ function parseRates(payload:unknown):Rate[]{
  return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:ALLOWED_COURIERS.get(base.toLowerCase())||base.toUpperCase(),service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||v.service_code||(cargo?'Cargo':'')),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
  // This platform currently creates NON-COD shipments (buyers transfer to the seller).
  // unsupported_cod only disables COD; it must not hide a courier that accepts NON-COD.
- .filter(x=>!!x.courier&&x.courier!=='UNKNOWN'&&!x.unsupported&&!x.unsupportedPickup&&!x.unsupportedOrigin&&Number.isFinite(x.price)&&x.price>0);
+ .filter(x=>!!x.courier&&x.courier!=='UNKNOWN'&&!x.unsupported&&!x.unsupportedOrigin&&Number.isFinite(x.price)&&x.price>0);
 }
 export async function GET(request:Request){
  try{
