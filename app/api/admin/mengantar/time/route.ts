@@ -19,10 +19,10 @@ export async function POST(request:Request){
   if(!/^[0-9a-f-]{36}$/i.test(warehouseId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||! /^(09|1[0-8]):00$/.test(time)){
    return NextResponse.json({error:'Gudang, tanggal, atau jam pickup tidak valid.'},{status:400});
   }
-  // Mengantar expects a date in MM-DD-YYYY format and rejects slots less than 90 minutes ahead.
+  // Mengantar expects a date in MM-DD-YYYY format and rejects slots less than 2 hours ahead.
   const pickupAt=new Date(date+'T'+time+':00+07:00');
-  if(!Number.isFinite(pickupAt.getTime())||pickupAt.getTime()<Date.now()+90*60*1000){
-   return NextResponse.json({error:'Jadwal pickup minimal 90 menit dari sekarang. Muat ulang pilihan jadwal.'},{status:400});
+  if(!Number.isFinite(pickupAt.getTime())||pickupAt.getTime()<Date.now()+2*60*60*1000){
+   return NextResponse.json({error:'Jadwal pickup minimal 2 jam dari sekarang. Muat ulang pilihan jadwal.'},{status:400});
   }
   const apiKey=process.env.MENGANTAR_API_KEY;
   if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
