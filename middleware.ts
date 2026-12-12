@@ -52,7 +52,7 @@ export async function middleware(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
-  const isPrivateOrderRoute = /^\\/(?:pesanan(?:\\/|$)|api\\/pesanan(?:\\/|$))/.test(path);
+  const isPrivateOrderRoute = path === '/pesanan' || path.startsWith('/pesanan/') || path.startsWith('/api/pesanan/');
   const securePrivateOrderResponse = (target: NextResponse) => {
     if (isPrivateOrderRoute) {
       target.headers.set('Cache-Control', 'private, no-store, max-age=0');
