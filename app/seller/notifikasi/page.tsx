@@ -5,7 +5,7 @@ export const dynamic='force-dynamic';
 export default async function SellerNotifications(){const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect('/masuk');
 const [{data:orders,error:orderError},{data:products,error:productError},{data:profile,error:profileError}]=await Promise.all([
  db.from('orders').select('id,code,status,payment_status,total,created_at').eq('store_id',user.id).not('status','in','(completed,cancelled)').order('created_at',{ascending:false}).limit(30),
- db.from('products').select('id,name,stock,is_active').eq('owner_id',user.id).eq('is_active',true).lte('stock',5).order('stock',{ascending:true}).limit(30),
+ db.from('products').select('id,name,stock,is_active,type').eq('owner_id',user.id).eq('type','fisik').eq('is_active',true).lte('stock',5).order('stock',{ascending:true}).limit(30),
  db.from('profiles').select('membership_status,membership_expires_at,trial_ends_at').eq('id',user.id).maybeSingle()
 ]);
 const rows:{title:string;detail:string;date:string;href:string;level:string}[]=[];
