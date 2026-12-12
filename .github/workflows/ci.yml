@@ -46,6 +46,7 @@ jobs:
       - run: npm run test:admin-multidropship
       - run: npm run test:admin-export
       - run: npm run test:admin-member-audit
+      - run: npm run test:admin-notifications
       - run: npm run test:rls-table-grants
       - run: npm run test:membership
       - name: Test platform operations, address lookup and tracking guards
