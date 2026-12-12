@@ -36,7 +36,8 @@
     "test:digital-sales-count": "node --test tests/digital-sales-count.test.mjs",
     "test:seller-notifications": "node --test tests/seller-notifications.test.mjs",
     "test:admin-notifications": "node --test tests/admin-notifications.test.mjs",
-    "test:membership-proof-upload": "node --test tests/membership-proof-upload.test.mjs"
+    "test:membership-proof-upload": "node --test tests/membership-proof-upload.test.mjs",
+    "test:seller-deposit-proof-upload": "node --test tests/seller-deposit-proof-upload.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
