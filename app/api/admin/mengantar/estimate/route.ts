@@ -4,14 +4,14 @@ import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type OrderItem={product_id?:string;quantity?:number;warehouse_id?:string|null;name?:string};
-type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean;cargo:boolean;minimumWeightCargo:number};
+type Rate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;unsupportedCod:boolean;unsupported:boolean;unsupportedPickup:boolean;unsupportedOrigin:boolean;cargo:boolean;minimumWeightCargo:number};
 const ALLOWED_COURIERS=new Map([['jne','JNE'],['sicepat','SiCepat'],['sap','Sap'],['idexpress','iDexpress'],['jt','JT'],['ninja','Ninja'],['lion','lion'],['anteraja','anteraja']]);
 function parseRates(payload:unknown):Rate[]{
  const root=payload as {data?:unknown};const data=root?.data;
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:ALLOWED_COURIERS.get(base.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||(cargo?'Cargo':'')||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:ALLOWED_COURIERS.get(base.toLowerCase())||'',service:String(v.service||v.service_name||v.SERVICE_NAME||(cargo?'Cargo':'')||v.SERVICE_CODE||''),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),estimatedDate:String(v.estimatedDate||v.estimate_delivery||''),unsupportedCod:v.unsupported_cod===true,unsupported:v.unsupported===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
  // This platform currently creates NON-COD shipments (buyers transfer to the seller).
  // unsupported_cod only disables COD; it must not hide a courier that accepts NON-COD.
  .filter(x=>!!x.courier&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
@@ -32,7 +32,6 @@ export async function GET(request:Request){
   if(productError||!products||products.length!==productIds.length)return NextResponse.json({error:'Data produk atau berat barang belum lengkap.'},{status:409});
   const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,OrderItem[]>();
   for(const item of items){const product=productMap.get(String(item.product_id));if(product?.type==='digital')continue;const warehouseId=item.warehouse_id||product?.warehouse_id;if(!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
-  if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
   if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
   if(!order.buyer_address_region_id)return NextResponse.json({error:'Wilayah tujuan pembeli belum lengkap.'},{status:409});
   const warehouseIds=[...grouped.keys()];
