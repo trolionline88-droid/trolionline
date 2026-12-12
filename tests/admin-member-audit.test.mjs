@@ -8,8 +8,8 @@ test('member audit trigger function is internal only',()=>{assert.match(sql,/rev
 const adminPage=readFileSync(new URL('../app/admin/page.tsx',import.meta.url),'utf8');
 const adminActions=readFileSync(new URL('../app/admin/actions.tsx',import.meta.url),'utf8');
 test('admin dashboard loads the seller store slug required by the member detail store link',()=>{
- assert.match(adminPage,/type SellerRecord=\\{[^}]*store_slug:string\\|null/);
- assert.match(adminPage,/select\\('id,store_name,store_slug,email,phone,seller_status/);
- assert.match(adminActions,/detail\\.store_slug&&/);
- assert.match(adminActions,/href=\\{\\'\\/toko\\/\\'.*detail\\.store_slug/);
+ assert.match(adminPage,/type SellerRecord=\{[^}]*store_slug:string\|null/);
+ assert.match(adminPage,/select\('id,store_name,store_slug,email,phone,seller_status/);
+ assert.match(adminActions,/detail\.store_slug&&/);
+ assert.match(adminActions,/href=\{\'\/toko\/\'.*detail\.store_slug/);
 });
