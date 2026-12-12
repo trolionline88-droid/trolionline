@@ -425,7 +425,7 @@ test('A07 dashboard sign-out returns the seller or admin to the public landing p
   const route=read('app/auth/signout/route.ts');
   assert.match(shell,/action="\/auth\/signout" method="post"/);
   assert.match(route,/auth\.signOut\(\)/);
-  assert.match(route,/new URL\('\/',request\.url\)/);
+  assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
 });
 
 test('A08 new seller trial is activated for exactly 30 days at account creation',()=>{
@@ -726,9 +726,9 @@ test('seller reseller tier quantity limit matches the shared validator',()=>{
 
 test('Mengantar pickup address creation, reuse, and edits follow the documented HTTP methods',()=>{
  const route=read('app/api/admin/mengantar/address/route.ts');
- assert.match(route,/method: 'PUT'[\\s\\S]*?updateEndpoint/);
- assert.match(route,/new URL\\(endpoint\\.toString\\(\\) \+ '\\/' \+ encodeURIComponent\\(pickupAddressId\\)\\)/);
- assert.match(route,/method: 'POST'[\\s\\S]*?JSON\\.stringify\\(payload\\)/);
- assert.match(route,/pickupAddressId = sameAddress\\._id/);
- assert.doesNotMatch(route,/payload\\._id = pickupAddressId/);
+  assert.match(route,/method: 'PUT'[\s\S]*?updateEndpoint/);
+  assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
+  assert.match(route,/method: 'POST'[\s\S]*?JSON\.stringify\(payload\)/);
+  assert.match(route,/pickupAddressId = sameAddress\._id/);
+  assert.doesNotMatch(route,/payload\\._id = pickupAddressId/);
 });
