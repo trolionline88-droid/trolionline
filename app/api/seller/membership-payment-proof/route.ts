@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Silakan masuk kembali.' }, { status: 401 });
 
   const contentLength = request.headers.get('content-length');
-  if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
+  if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > MAX_PAYMENT_PROOF_SIZE + 128 * 1024)) {
     return NextResponse.json({ error: 'Ukuran permintaan bukti transfer terlalu besar.' }, { status: 413 });
   }
   const form = await parseBoundedFormData(request);

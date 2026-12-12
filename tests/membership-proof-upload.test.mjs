@@ -8,6 +8,7 @@ test('membership proof upload authenticates seller and bounds multipart input be
   const route = read('app/api/seller/membership-payment-proof/route.ts');
   assert.ok(route.includes('session.auth.getUser()'));
   assert.ok(route.includes('MAX_PAYMENT_PROOF_SIZE + 128 * 1024'));
+  assert.match(route, /!\/\^\\d\+\$\//);
   assert.ok(route.indexOf('if (total > maxBytes)') < route.indexOf('return new Request(request.url'));
   assert.ok(route.includes('detectPaymentProofFile(bytes)'));
   assert.ok(route.includes('contentType: detected.mime'));
