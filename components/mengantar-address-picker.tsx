@@ -167,10 +167,33 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    setError(reason+' Alamat wilayah tetap dipilih. Masukkan kode pos manual; ongkir otomatis menunggu verifikasi tujuan Mengantar.');
   }finally{setLoading(false);}
  }
- function choosePostal(next:string){
+ async function choosePostal(next:string){
   setPostal(next);
   const selected=resolvedRows.find(x=>x.postalCode===next);
-  onChange(selected||null);
+  if(selected){onChange(selected);return;}
+  const base=resolvedRows[0];
+  if(base&&base.id===''&&/^\\d{5}$/.test(next)&&base.regionCode){
+   setLoading(true);
+   try{
+    const response=await fetch('/api/alamat/resolve?code='+encodeURIComponent(base.regionCode)+'&postalCode='+encodeURIComponent(next),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'Pencocokan kode pos Mengantar gagal.');
+    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
+    const match=matches.find(x=>x.postalCode===next);
+    if(match){
+     setResolvedRows(matches);setPostals(Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort());
+     onChange(match);setError('Kode pos berhasil dicocokkan dengan tujuan Mengantar. Ongkir otomatis dapat dihitung.');
+    }else{
+     onChange({...base,postalCode:next});
+     setError('Kode pos tersimpan, tetapi belum ditemukan kecocokan tepat pada katalog Mengantar. Ongkir otomatis belum tersedia untuk tujuan ini.');
+    }
+   }catch(e){
+    onChange({...base,postalCode:next});
+    setError((e instanceof Error?e.message:'Tujuan Mengantar belum dapat dicocokkan')+' Alamat tetap tersimpan, tetapi ongkir otomatis menunggu verifikasi.');
+   }finally{setLoading(false);}
+   return;
+  }
+  onChange(base?{...base,postalCode:next}:null);
  }
  return <div className={className+' space-y-3'}>
   <p className="text-sm font-bold text-slate-800">Alamat wilayah</p>
