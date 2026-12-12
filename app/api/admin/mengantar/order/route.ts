@@ -21,13 +21,13 @@ export async function POST(request:Request){
   const body=await request.json();const orderId=typeof body.orderId==='string'?body.orderId:'';
   const pickupType=body.pickupType==='scheduledPickup'?'scheduledPickup':body.pickupType==='dropOff'?'dropOff':'';
   if(!pickupType)return NextResponse.json({error:'Metode penyerahan paket tidak valid.'},{status:400});
-  const DROP_OFF_COURIERS=new Set(['jne','sicepat','sap','idexpress','jt','lion']);
+  const DROP_OFF_COURIERS=new Set(['jne','sicepat']);
   const volume=['volumeTruck','volumeMobil','volumeMotor'].includes(body.volume)?body.volume:'volumeMotor';
   if(!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Pesanan tidak valid.'},{status:400});
   
   const selections=Array.isArray(body.shipments)?body.shipments as Array<{warehouseId?:string;courier?:string;serviceCode?:string;cargo?:boolean;timeId?:string}>:[];
   if(!selections.length)return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang.'},{status:400});
-  if(pickupType==='dropOff'&&selections.some(x=>!x.courier||!DROP_OFF_COURIERS.has(x.courier.toLowerCase())))return NextResponse.json({error:'Drop-off belum didukung untuk salah satu kurir yang dipilih. Gunakan pickup, atau pilih JNE (cabang/perwakilan), SiCepat (gerai/Point), SAP/iDexpress (cabang), J&T (drop point), atau Lion Parcel (agen).'}, {status:400});
+  if(pickupType==='dropOff'&&selections.some(x=>!x.courier||!DROP_OFF_COURIERS.has(x.courier.toLowerCase())))return NextResponse.json({error:'Drop-off belum didukung untuk salah satu kurir yang dipilih. Gunakan pickup, atau pilih JNE (cabang/perwakilan) atau SiCepat (gerai/SiCepat Point).'}, {status:400});
   if(selections.some(x=>!x.warehouseId||!/^[0-9a-f-]{36}$/i.test(x.warehouseId)||!x.courier||!validCourierCode(x.courier)||typeof x.serviceCode!=='string'||(pickupType==='scheduledPickup'&&(typeof x.timeId!=='string'||!x.timeId)))||new Set(selections.map(x=>x.warehouseId)).size!==selections.length)return NextResponse.json({error:'Pilihan gudang atau kurir tidak valid.'},{status:400});
   const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string;cargo?:boolean;timeId?:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
