@@ -40,3 +40,23 @@ test('payment proof endpoint bounds streamed multipart body before parsing form 
   assert.ok(route.indexOf('if (total > maxBytes)') < route.indexOf('return boundedRequest.formData()'));
   assert.match(route,/if \(!form\).*status: 413/);
 });
+
+test('mencegah bukti transfer pesanan ganda secara atomik pada API dan database', () => {
+  const route = readFileSync('app/api/pesanan/[code]/bukti/route.ts', 'utf8');
+  const rpc = readFileSync('sql/20261206-atomic-guest-payment-proof.sql', 'utf8');
+  assert.match(route, /\.eq\('status', 'pending'\)\.maybeSingle\(\)/);
+  assert.match(route, /submitError\.code === '23505'/);
+  assert.match(rpc, /from public\.orders where id=p_order_id for update/i);
+  assert.match(rpc, /order_payment_submissions where order_id=p_order_id and status='pending'/i);
+  assert.match(rpc, /using errcode='23505'/i);
+});
+
+test('mencegah dua pembayaran langganan pending untuk seller yang sama', () => {
+  const route = readFileSync('app/api/seller/membership-payment-proof/route.ts', 'utf8');
+  const index = readFileSync('sql/20261206-one-pending-membership-payment.sql', 'utf8');
+  assert.match(index, /create unique index if not exists membership_payments_one_pending_per_seller/i);
+  assert.match(index, /where status='pending'/i);
+  assert.match(route, /insertError\.code === '23505'/);
+  assert.match(route, /status: 409/);
+});
+
