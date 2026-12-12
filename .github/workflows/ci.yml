@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:public-links
       - run: npm run test:seller-promo-form
       - run: npm run test:seller-notifications
+      - run: node --test tests/seller-product-sales-integrity.test.mjs
       - run: npm run test:storefront-catalog
       - run: npm run test:banner-storage
       - run: npm run test:product-storage

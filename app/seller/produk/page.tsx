@@ -57,7 +57,6 @@ export default function ProductsPage() {
   const [resellerTiers, setResellerTiers] = useState<{min_qty:string;price:string}[]>([]);
   const [showResellerPrice, setShowResellerPrice] = useState(false);
   const [stock, setStock] = useState('');
-  const [soldCount, setSoldCount] = useState('0');
   const [category, setCategory] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([]);
@@ -109,7 +108,6 @@ export default function ProductsPage() {
     setResellerTiers(Array.isArray(product.reseller_tiers)&&product.reseller_tiers.length?product.reseller_tiers.map(t=>({min_qty:String(t.min_qty),price:String(t.price)})):product.reseller_price? [{min_qty:String(product.reseller_min_qty??3),price:String(product.reseller_price)}]:[]);
     setShowResellerPrice(Boolean(product.show_reseller_price));
     setStock(String(product.stock ?? 0));
-    setSoldCount(String(product.sold_count ?? 0));
     setWeightGram(String(product.weight_gram ?? ''));
     setVolume(product.volume_p || '');
     setWarehouseId(product.warehouse_id || '');
@@ -133,7 +131,6 @@ export default function ProductsPage() {
     setResellerTiers([]);
     setShowResellerPrice(false);
     setStock('');
-    setSoldCount('0');
     setWeightGram('');
     setVolume('');
     setWarehouseId('');
@@ -149,11 +146,10 @@ export default function ProductsPage() {
     const parsedResellerTiers = resellerTiers.map(t=>({min_qty:Number(t.min_qty),price:Number(t.price)})).sort((a,b)=>a.min_qty-b.min_qty);
     const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
-    const parsedSoldCount = Number(soldCount);
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
         (productType==='fisik' && !isValidResellerTiers(parsedResellerTiers,parsedPrice)) ||
-        !Number.isSafeInteger(parsedSoldCount) || parsedSoldCount < 0 || !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
+        !Number.isSafeInteger(parsedModalPrice) || parsedModalPrice < 0 ||
         (productType === 'fisik' && (!Number.isSafeInteger(parsedStock) || parsedStock < 0 || !Number.isSafeInteger(Number(weightGram)) || Number(weightGram) < 1 || !warehouseId)) ||
         (productType === 'digital' && !/^https?:\/\//i.test(digitalLink.trim()))) {
       setError('Nama, harga, atau stok belum valid.');
@@ -212,7 +208,6 @@ export default function ProductsPage() {
       category: category.trim() || null,
       price: parsedPrice,
       stock: productType === 'fisik' ? parsedStock : 0,
-      sold_count: parsedSoldCount,
       image_urls: imageUrls,
       weight_gram: productType === 'fisik' ? Number(weightGram) : null,
       volume_p: productType === 'fisik' ? (volume.trim() || null) : null,
@@ -347,9 +342,6 @@ export default function ProductsPage() {
               {productType === 'fisik' && <label className="block text-sm font-bold">Stok tersedia
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>}
-              <label className="block text-sm font-bold">Jumlah terjual
-                <input type="number" min="0" step="1" value={soldCount} onChange={e=>setSoldCount(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
-              </label>
               {productType === 'fisik' ? <>
                 <label className="block text-sm font-bold">Berat produk (gram)<input required type="number" min="1" step="1" value={weightGram} onChange={e => setWeightGram(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/><span className="mt-1 block text-xs font-normal text-slate-500">Digunakan untuk menghitung ongkos kirim.</span></label>
                 <label className="block text-sm font-bold">Volume produk (cm³)<input type="number" min="0" step="0.01" value={volume} onChange={e=>setVolume(e.target.value)} placeholder="Isi volume produk" className="mt-1 w-full rounded-xl border px-3 py-3 font-normal"/></label>
