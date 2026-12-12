@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync('supabase/migrations/20261212150000_fix_digital_sales_count_on_legacy_orders.sql', 'utf8');
+const migration = readFileSync('sql/20261208-digital-payment-review-fix.sql', 'utf8');
 
 test('mixed legacy orders count digital sales only in the shared digital-sales block', () => {
   const legacyStart = migration.indexOf('-- Legacy order without reservations');
