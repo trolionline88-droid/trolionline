@@ -353,7 +353,7 @@ test('seller dashboard automatically registers every active unsynced seller ware
   assert.match(endpoint, /warehouse\.owner_id !== user\.id/);
   assert.match(endpoint, /membership_expires_at/);
   assert.match(endpoint, /PICKUP_AUTOFILL/);
-  assert.match(endpoint, /mengantar_address_id: result\.data\._id/);
+  assert.match(endpoint, /\.update\(\{ mengantar_address_id: pickupAddressId \}\)/);
 });
 
 
@@ -425,7 +425,7 @@ test('A07 dashboard sign-out returns the seller or admin to the public landing p
   const route=read('app/auth/signout/route.ts');
   assert.match(shell,/action="\/auth\/signout" method="post"/);
   assert.match(route,/auth\.signOut\(\)/);
-  assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
+  assert.match(route,/new URL\('\/',request\.url\)/);
 });
 
 test('A08 new seller trial is activated for exactly 30 days at account creation',()=>{
