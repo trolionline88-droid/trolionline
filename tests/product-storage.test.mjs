@@ -25,3 +25,44 @@ test('rejects external, foreign, nested, malformed and traversal paths', () => {
 test('rejects a valid object belonging to a different owner', () => {
   assert.equal(getOwnedProductStoragePath(url(owner + '/' + object), 'another-owner'), null);
 });
+
+import { getProductPublishError } from '../lib/storefront/product-publishing.ts';
+
+const physicalProduct = {
+  type: 'fisik',
+  name: 'Produk contoh',
+  price: 15000,
+  warehouse_id: 'warehouse-active',
+  weight_gram: 250,
+};
+
+test('allows a physical product to be published only with an active warehouse and valid weight', () => {
+  assert.equal(getProductPublishError(physicalProduct, ['warehouse-active']), null);
+  assert.match(getProductPublishError({ ...physicalProduct, warehouse_id: null }, ['warehouse-active']) || '', /gudang aktif/i);
+  assert.match(getProductPublishError(physicalProduct, [] ) || '', /gudang aktif/i);
+  assert.match(getProductPublishError({ ...physicalProduct, weight_gram: 0 }, ['warehouse-active']) || '', /berat produk/i);
+});
+
+test('allows valid digital links without requiring a physical warehouse', () => {
+  assert.equal(getProductPublishError({
+    type: 'digital',
+    name: 'E-book',
+    price: 25000,
+    warehouse_id: null,
+    weight_gram: null,
+    digital_link: 'https://example.com/download',
+  }, []), null);
+  assert.match(getProductPublishError({
+    type: 'digital',
+    name: 'E-book',
+    price: 25000,
+    warehouse_id: null,
+    weight_gram: null,
+    digital_link: 'javascript:alert(1)',
+  }, []) || '', /tautan akses/i);
+});
+
+test('rejects unknown product types and invalid sale prices before publication', () => {
+  assert.match(getProductPublishError({ ...physicalProduct, type: 'unknown' }, ['warehouse-active']) || '', /jenis produk/i);
+  assert.match(getProductPublishError({ ...physicalProduct, price: 0 }, ['warehouse-active']) || '', /harga jual/i);
+});
