@@ -3,7 +3,6 @@ import {createClient} from '../../../../../lib/supabase/server';
 import {createAdminClient} from '../../../../../lib/supabase/admin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const SUPPORTED_COURIERS=new Set(['jne','sicepat','sap','idexpress','jt','ninja','lion','anteraja']);
 const validCourierCode=(value:string)=>/^[a-z0-9][a-z0-9_-]{1,39}$/i.test(value)&&!value.toLowerCase().endsWith('cargo');
 type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
 type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean;unsupportedPickup:boolean;unsupportedOrigin:boolean;cargo:boolean;minimumWeightCargo:number};
