@@ -16,7 +16,7 @@ test('membership proof upload authenticates seller and bounds multipart input be
 test('membership proof upload never trusts client-provided amount, period or storage path', () => {
   const route = read('app/api/seller/membership-payment-proof/route.ts');
   assert.match(route, /seller_id: user\.id/);
-  assert.match(route, /amount: 0/);
+  assert.match(route, /public_platform_settings/);\n  assert.match(route, /const amount = settings/);\n  assert.match(route, /amount,/);
   assert.match(route, /period_days: 30/);
   assert.match(route, /const path = user\.id \+ '\/' \+ randomUUID\(\)/);
   assert.match(route, /await admin\.storage\.from\('proofs'\)\.remove\(\[path\]\)/);

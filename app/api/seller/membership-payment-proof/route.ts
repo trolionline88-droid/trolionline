@@ -55,6 +55,16 @@ export async function POST(request: Request) {
   const detected = detectPaymentProofFile(bytes);
   if (!detected) return NextResponse.json({ error: 'Format file harus JPG, PNG, WEBP, atau PDF yang valid.' }, { status: 415 });
 
+  const { data: settings, error: settingsError } = await session.from('public_platform_settings')
+    .select('membership_price_regular,membership_price_promo,membership_promo_enabled')
+    .eq('id', 1).maybeSingle();
+  const amount = settings
+    ? Number(settings.membership_promo_enabled ? settings.membership_price_promo : settings.membership_price_regular)
+    : 0;
+  if (settingsError || !Number.isFinite(amount) || amount <= 0) {
+    return NextResponse.json({ error: 'Harga keanggotaan belum dapat diverifikasi. Hubungi Super Admin.' }, { status: 503 });
+  }
+
   const admin = createAdminClient();
   const path = user.id + '/' + randomUUID() + '.' + detected.ext;
   const { error: uploadError } = await admin.storage.from('proofs').upload(path, bytes, {
@@ -67,7 +77,7 @@ export async function POST(request: Request) {
 
   const { data: inserted, error: insertError } = await session.from('membership_payments').insert({
     seller_id: user.id,
-    amount: 0,
+    amount,
     period_days: 30,
     proof_url: path,
     status: 'pending'
