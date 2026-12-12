@@ -51,9 +51,20 @@ export async function middleware(request: NextRequest) {
   }
 
   let response = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+  const isPrivateOrderRoute = /^\\/(?:pesanan(?:\\/|$)|api\\/pesanan(?:\\/|$))/.test(path);
+  const securePrivateOrderResponse = (target: NextResponse) => {
+    if (isPrivateOrderRoute) {
+      target.headers.set('Cache-Control', 'private, no-store, max-age=0');
+      target.headers.set('Pragma', 'no-cache');
+      target.headers.set('Referrer-Policy', 'no-referrer');
+      target.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+    return target;
+  };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  if (!url || !key) return securePrivateOrderResponse(response);
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -69,14 +80,13 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
   if ((path.startsWith('/seller') || path.startsWith('/admin') || path.startsWith('/akun')) && !user) {
     const destination = request.nextUrl.clone();
     destination.pathname = '/masuk';
     destination.searchParams.set('next', path);
     return NextResponse.redirect(destination);
   }
-  return response;
+  return securePrivateOrderResponse(response);
 }
 
 export const config = {
