@@ -57,13 +57,23 @@ export async function GET(request:Request){
   }
   const providerRows:ProviderRow[]=providerResults.flatMap(result=>result.rows);
   const seen=new Set<string>();
-  const data=providerRows.filter(item=>{
+  const strictMatches=providerRows.filter(item=>
+   same(item.PROVINCE_NAME||'',province.name)&&
+   [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
+   same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode)
+  );
+  // Provider administrative labels are not always identical to Kemendagri labels.
+  // If strict district matching fails, use province + city + village as a safe
+  // fallback, but retain all distinct postal codes for explicit user selection.
+  const relaxedMatches=strictMatches.length?strictMatches:providerRows.filter(item=>
+   same(item.PROVINCE_NAME||'',province.name)&&
+   [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
+   same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode)
+  );
+  const data=relaxedMatches.filter(item=>{
    if(!item._id||seen.has(item._id))return false;
-   const match=same(item.PROVINCE_NAME||'',province.name)&&
-    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-    same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode);
-   if(match)seen.add(item._id);
-   return match;
+   seen.add(item._id);
+   return true;
   }).map(item=>({
    id:item._id!,province:item.PROVINCE_NAME||province.name,city:item.CITY_NAME_SI||item.CITY_NAME||city.name,
    cityRaw:item.CITY_NAME||city.name,district:item.DISTRICT_NAME||district.name,village:item.SUBDISTRICT_NAME||leaf.name,
