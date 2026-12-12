@@ -32,7 +32,8 @@
     "test:storefront-catalog": "node --test --experimental-strip-types tests/storefront-catalog.test.mjs",
     "test:banner-storage": "node --test --experimental-strip-types tests/banner-storage.test.mjs",
     "test:cart-normalization": "node --test --experimental-strip-types tests/cart-normalization.test.mjs",
-    "test:product-storage": "node --test --experimental-strip-types tests/product-storage.test.mjs"
+    "test:product-storage": "node --test --experimental-strip-types tests/product-storage.test.mjs",
+    "test:digital-sales-count": "node --test tests/digital-sales-count.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
