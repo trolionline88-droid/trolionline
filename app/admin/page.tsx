@@ -4,7 +4,7 @@ import {createClient} from '../../lib/supabase/server';
 import AdminSellerActions from './actions';
 
 export const dynamic='force-dynamic';
-type SellerRecord={id:string;store_name:string;email:string|null;phone:string|null;seller_status:string;membership_status:string;membership_expires_at:string|null;trial_ends_at:string|null;created_at:string;seller_registration_details:Array<{full_name:string;personal_address:string;business_name:string;business_type:string;business_address:string;bank_name:string;bank_account_number:string;bank_account_name:string}>};
+type SellerRecord={id:string;store_name:string;store_slug:string|null;email:string|null;phone:string|null;seller_status:string;membership_status:string;membership_expires_at:string|null;trial_ends_at:string|null;created_at:string;seller_registration_details:Array<{full_name:string;personal_address:string;business_name:string;business_type:string;business_address:string;bank_name:string;bank_account_number:string;bank_account_name:string}>};
 type Order={id:string;total:number;subtotal:number;discount:number;shipping_fee_platform:number;status:string;payment_status:string;created_at:string};
 type FinanceKind={kind:string;total_received:number;total_due:number;outstanding_amount:number;entry_count:number};
 const money=(value:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(value||0);
@@ -20,7 +20,7 @@ export default async function AdminPage(){
  const now=new Date();
  const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
  const [{data:sellers,error:sellerError,count:sellerCount},{data:orders,error:orderError},{data:payments,error:paymentError},{data:finance,error:financeError}]=await Promise.all([
-  db.from('profiles').select('id,store_name,email,phone,seller_status,membership_status,membership_expires_at,trial_ends_at,created_at,seller_registration_details(full_name,personal_address,business_name,business_type,business_address,bank_name,bank_account_number,bank_account_name)',{count:'exact'}).not('seller_status','is',null).order('created_at',{ascending:false}).limit(300),
+  db.from('profiles').select('id,store_name,store_slug,email,phone,seller_status,membership_status,membership_expires_at,trial_ends_at,created_at,seller_registration_details(full_name,personal_address,business_name,business_type,business_address,bank_name,bank_account_number,bank_account_name)',{count:'exact'}).not('seller_status','is',null).order('created_at',{ascending:false}).limit(300),
   db.from('orders').select('id,total,subtotal,discount,shipping_fee_platform,status,payment_status,created_at').gte('created_at',monthStart.toISOString()).order('created_at',{ascending:false}).limit(5000),
   db.from('membership_payments').select('amount').eq('status','verified').gte('submitted_at',monthStart.toISOString()).limit(5000),
   db.from('admin_finance_kind_summary').select('kind,total_received,total_due,outstanding_amount,entry_count')
