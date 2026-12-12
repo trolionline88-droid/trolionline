@@ -37,7 +37,14 @@ export async function POST(request: Request) {
     const { data: warehouse, error: lookupError } = await admin.from('warehouses')
       .select('id,owner_id,name,address,province,city,district,village,postal_code,address_region_id,phone,pic_name,mengantar_address_id,is_active')
       .eq('id', warehouseId).maybeSingle();
-    if (lookupError || !warehouse) return NextResponse.json({ error: 'Data gudang tidak ditemukan.' }, { status: 404 });
+    if (lookupError) {
+      console.error('Mengantar warehouse lookup failed', { code: lookupError.code, message: lookupError.message });
+      return NextResponse.json({ error: 'Database gagal membaca data gudang. Silakan coba kembali; jika berulang, hubungi admin.' }, { status: 500 });
+    }
+    if (!warehouse) {
+      console.warn('Mengantar warehouse lookup returned no row', { warehouseId });
+      return NextResponse.json({ error: 'Data gudang tidak ditemukan. Muat ulang halaman Gudang Saya lalu coba kembali.' }, { status: 404 });
+    }
     if (!adminAccess && warehouse.owner_id !== user.id) {
       return NextResponse.json({ error: 'Anda tidak memiliki akses ke gudang ini.' }, { status: 404 });
     }
