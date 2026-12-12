@@ -52,3 +52,8 @@ test('service-role Supabase client module is explicitly server-only',()=>{
   assert.match(adminClient,/^import ['"]server-only['"]/);
   assert.doesNotMatch(adminClient,/['"]use client['"]/);
 });
+
+const warehousePickupMigration=readFileSync('supabase/migrations/20261212134000_grant_service_role_warehouse_pickup_access.sql','utf8');
+test('Mengantar pickup server role can read and save the warehouse provider address ID',()=>{
+ assert.match(warehousePickupMigration,/grant select, update on table public\.warehouses to service_role/i);
+});
