@@ -7,3 +7,5 @@ test('catalog categories are protected by admin-only RLS and retained via soft s
 test('supplier code and product SKU are generated automatically and audited',()=>{assert.match(sql,/new\.sku := 'MD-'/i);assert.match(sql,/new\.code := 'SUP-'/i);assert.match(sql,/audit_admin_catalog_change/i);});
 
 test('admin catalog UI exposes category/status filters and net profit estimate',()=>{const ui=readFileSync(new URL('../components/admin-dropship-products.tsx',import.meta.url),'utf8');assert.match(ui,/Filter kategori/);assert.match(ui,/Filter status/);assert.match(ui,/estimatedNetProfit/);assert.match(ui,/Estimasi laba bersih/);assert.match(ui,/Semua kategori/);assert.match(ui,/Semua status/);});
+
+test('admin catalog list shows operational summary and product category/supplier',()=>{const ui=readFileSync(new URL('../components/admin-dropship-products.tsx',import.meta.url),'utf8');for(const label of ['Total katalog','Produk aktif','Produk draf','Total stok tersedia','Kategori:','Supplier:'])assert.ok(ui.includes(label),label);assert.match(ui,/rows\.reduce\(\(total,p\)=>total\+Math\.max\(0,Number\(p\.stock\)\|\|0\),0\)/);});
