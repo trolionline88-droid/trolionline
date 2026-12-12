@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {redirect} from 'next/navigation';
 import DashboardShell from '../../components/dashboard-shell';
+import SellerPickupAutoSync from '../../components/seller-pickup-auto-sync';
 import {createClient} from '../../lib/supabase/server';
 
 export default async function SellerLayout({children}:{children:ReactNode}){
@@ -11,5 +12,5 @@ export default async function SellerLayout({children}:{children:ReactNode}){
  if(data && ['submitted','under_review','revision_required','rejected','draft'].includes(data.seller_status||''))redirect('/status-pendaftaran');
  const storeHost=data?.domain_type==='custom'&&data.domain_status==='active'&&data.custom_domain?data.custom_domain:data?.store_slug?data.store_slug+'.trolionline.com':null;
  const storeHref=storeHost?'https://'+storeHost:null;
- return <DashboardShell role="seller" storeHref={storeHref}>{children}</DashboardShell>;
+ return <DashboardShell role="seller" storeHref={storeHref}><SellerPickupAutoSync />{children}</DashboardShell>;
 }
