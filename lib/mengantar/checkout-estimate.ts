@@ -60,7 +60,7 @@ export async function getStorefrontShippingQuotes(
   storeId: string,
   requested: Array<{productId: string; quantity: number}>,
   destinationId: string,
-  codAmount = 0,
+  codAmount: number | Record<string,number> = 0,
 ): Promise<CheckoutQuoteResult> {
   if (!/^[a-f0-9]{24}$/i.test(destinationId)) {
     return {ok:false,status:400,error:'Alamat tujuan belum cocok dengan katalog Mengantar. Pilih kelurahan dan kode pos yang memiliki tujuan Mengantar agar ongkir dapat dihitung.'};
@@ -72,7 +72,7 @@ export async function getStorefrontShippingQuotes(
   for (const item of requested) quantityByProduct.set(item.productId,(quantityByProduct.get(item.productId)||0)+item.quantity);
   const ids = [...quantityByProduct.keys()];
   const {data: products,error: productError} = await admin.from('products')
-    .select('id,owner_id,name,type,weight_gram,warehouse_id,is_active,allow_cod')
+    .select('id,owner_id,name,type,price,weight_gram,warehouse_id,is_active,allow_cod')
     .eq('owner_id',storeId).in('id',ids);
   if (productError || !products || products.length !== ids.length) {
     return {ok:false,status:409,error:'Data produk untuk menghitung ongkir belum lengkap.'};
@@ -121,11 +121,14 @@ export async function getStorefrontShippingQuotes(
       return {ok:false,status:502,error:'Tarif dari gudang '+warehouse.name+' belum tersedia: '+(payload.message || 'Mengantar tidak dapat menghitung rute ini.')};
     }
     let estimates = parseRates(payload).filter(rate=>!rate.cargo || weightKg>=Math.max(0,rate.minimumWeightCargo));
-    if (codAmount > 0 && physical.every(product => product.allow_cod === true)) {
+    const groupCodGoodsValue = typeof codAmount === 'number'
+      ? items.reduce((sum,product)=>sum+Number(product.price||0)*(quantityByProduct.get(product.id)||0),0)
+      : Number(codAmount[warehouseId]||0);
+    if (groupCodGoodsValue > 0 && physical.every(product => product.allow_cod === true)) {
       estimates = await Promise.all(estimates.map(async rate => {
         const codEndpoint = new URL(endpoint.toString());
         codEndpoint.searchParams.set('courier', rate.courier);
-        codEndpoint.searchParams.set('COD_AMOUNT', String(Math.round(codAmount + rate.price)));
+        codEndpoint.searchParams.set('COD_AMOUNT', String(Math.round(groupCodGoodsValue + rate.price)));
         try {
           const codResponse = await fetch(codEndpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(12000)});
           const codPayload = await codResponse.json() as {success?:boolean;data?:unknown};
