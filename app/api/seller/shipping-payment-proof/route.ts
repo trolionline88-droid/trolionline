@@ -22,7 +22,7 @@ export async function GET(request:Request){
  const orderId=new URL(request.url).searchParams.get('order')||'';if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({error:'Pesanan tidak valid.'},400);
  const ctx=await context(orderId,user.id);if('error'in ctx)return json({error:ctx.error},ctx.status);
  const banks=Array.isArray(ctx.settings?.admin_bank_accounts)?ctx.settings.admin_bank_accounts:[];
- return json({orderCode:ctx.order.code,amount:ctx.amount,breakdown:{shipping:Number(ctx.order.shipping_cost||0),platformFee:Number(ctx.order.shipping_fee_platform||0),insurance:Number(ctx.order.insurance_fee||0),cod:Number(ctx.order.cod_fee||0)},banks,qris:ctx.settings?.admin_qris_url||null,submission:ctx.submission||null});
+ return json({orderCode:ctx.order.code,isCod:ctx.order.is_cod===true,amount:ctx.amount,breakdown:{shipping:Number(ctx.order.shipping_cost||0),platformFee:Number(ctx.order.shipping_fee_platform||0),insurance:Number(ctx.order.insurance_fee||0),cod:Number(ctx.order.cod_fee||0)},banks,qris:ctx.settings?.admin_qris_url||null,submission:ctx.submission||null});
 }
 export async function POST(request:Request){
  const session=await createClient();const {data:{user}}=await session.auth.getUser();if(!user)return json({error:'Silakan masuk.'},401);
