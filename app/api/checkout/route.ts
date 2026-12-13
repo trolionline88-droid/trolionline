@@ -88,8 +88,9 @@ export async function POST(request:Request){
   const {items,subtotal,discount,total,insuranceFee,promoId, promoCode:appliedPromoCode}=pricing;
   if(hasPhysical){
    if(!providerRegionValid)return NextResponse.json({error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid. Pilih kelurahan dan kode pos yang terverifikasi agar ongkir dapat dihitung otomatis.'},{status:400});
-   const physicalGoodsValue=items.filter(item=>physicalProducts.some(product=>product.id===item.product_id)).reduce((sum,item)=>sum+Number(item.line_total||0),0);
-   const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id),isCod?physicalGoodsValue:0);
+   const physicalGoodsValueByWarehouse:Record<string,number>={};
+   for(const item of items){const product=physicalProducts.find(p=>p.id===item.product_id);if(product?.warehouse_id)physicalGoodsValueByWarehouse[product.warehouse_id]=(physicalGoodsValueByWarehouse[product.warehouse_id]||0)+Number(item.line_total||0);}
+   const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id),isCod?physicalGoodsValueByWarehouse:0);
    if(!quoteResult.ok)return NextResponse.json({error:quoteResult.error},{status:quoteResult.status});
    if(shippingSelections.some(selection=>!selection||typeof selection.warehouseId!=='string'||typeof selection.courier!=='string'||typeof selection.service!=='string'||typeof selection.serviceCode!=='string')||new Set(shippingSelections.map(selection=>selection.warehouseId)).size!==shippingSelections.length){
     return NextResponse.json({error:'Data pilihan kurir tidak valid. Muat ulang tarif lalu pilih layanan kembali.'},{status:400});
