@@ -134,7 +134,7 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    if(!response.ok)throw new Error(payload.error||'Kode tujuan pengiriman belum dapat diperiksa.');
    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
    const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
-   const referencePostal=typeof payload.postalCode==='string'&&/^\\d{5}$/.test(payload.postalCode)?payload.postalCode:'';
+   const referencePostal=typeof payload.postalCode==='string'&&/^\d{5}$/.test(payload.postalCode)?payload.postalCode:'';
    const fallback:AddressRegion={id:'',province,city,cityRaw:city,district,village:selected.name,postalCode:referencePostal,destinationCode:'',originCode:'',label:[province,city,district,selected.name,referencePostal].filter(Boolean).join(', '),regionCode:selected.code};
    if(!matches.length){
     // Postal code is filled from the independent Indonesia-wide reference
