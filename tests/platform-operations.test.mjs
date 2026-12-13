@@ -724,13 +724,13 @@ test('seller reseller tier quantity limit matches the shared validator',()=>{
  assert.match(helper,/tier\.min_qty > 10000/);
 });
 
-test('Mengantar pickup address creation, reuse, and edits follow the documented HTTP methods',()=>{
+test('Mengantar pickup address creation, reuse, and edits follow the documented POST contract',()=>{
  const route=read('app/api/admin/mengantar/address/route.ts');
-  assert.match(route,/const updateEndpoint[\s\S]*?method: 'PUT'/);
-  assert.match(route,/new URL\(endpoint\.toString\(\) \+ '\/' \+ encodeURIComponent\(pickupAddressId\)\)/);
-  assert.match(route,/method: 'POST'[\s\S]*?JSON\.stringify\(payload\)/);
-  assert.match(route,/pickupAddressId = sameAddress\._id/);
-  assert.match(route,/method: 'PUT'/);
+ assert.match(route,/method: 'POST'[\\s\\S]*?JSON\\.stringify\\(\\{ \\.\\.\\.payload, _id: pickupAddressId \\}\\)/);
+ assert.match(route,/method: 'GET'[\\s\\S]*?const sameAddress = saved\\.data\\.find/);
+ assert.match(route,/pickupAddressId = sameAddress\\._id/);
+ assert.match(route,/JSON\\.stringify\\(payload\\)/);
+ assert.doesNotMatch(route,/method: 'PUT'|updateEndpoint/);
 });
 
 test('Mengantar drop-off is limited to the courier drop-off locations explicitly documented by the provider',()=>{
