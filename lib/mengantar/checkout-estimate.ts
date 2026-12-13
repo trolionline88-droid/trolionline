@@ -51,7 +51,7 @@ function parseRates(payload: unknown): CheckoutQuoteRate[] {
       cargo,
       minimumWeightCargo: Number(v.minimumWeightCargo || 0),
       unsupportedCod: v.unsupported_cod === true,
-      codFee: Number(v.codFee || 0),
+      codFee: Math.round(Number(v.codFee || 0)),
     };
   }).filter((x,i) => { const source=rows[i]?.[1]; return !!x.courier && x.courier !== 'UNKNOWN' && source?.unsupported !== true && source?.unsupportedPickup !== true && source?.unsupportedOriginSicepat !== true && source?.unsupportedOrigin !== true && Number.isFinite(x.price) && x.price > 0; });
 }
