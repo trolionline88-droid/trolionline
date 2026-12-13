@@ -17,7 +17,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
  const shippingSelections=shippingGroups.map(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return rate?{warehouseId:g.warehouseId,courier:rate.courier,service:rate.service,serviceCode:rate.serviceCode,cargo:rate.cargo}:null;});
  useEffect(()=>{
   if(!hasPhysical){setShippingGroups([]);setSelectedRates({});setQuoteError('');setQuoteLoading(false);return;}
-  if(!region){setShippingGroups([]);setSelectedRates({});setQuoteError('Pilih alamat wilayah penerima untuk menghitung ongkir.');setQuoteLoading(false);return;}
+  if(!region){setShippingGroups([]);setSelectedRates({});setQuoteError('');setQuoteLoading(false);return;}
   if(!/^[a-f0-9]{24}$/i.test(region.id||'')){setShippingGroups([]);setSelectedRates({});setQuoteError('Alamat wilayah ini belum memiliki ID tujuan Mengantar. Ongkir otomatis belum tersedia untuk kelurahan/kode pos tersebut.');setQuoteLoading(false);return;}
   const controller=new AbortController();
   setQuoteLoading(true);setQuoteError('');setShippingGroups([]);setSelectedRates({});
@@ -72,6 +72,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
       <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
        <div className="flex items-center justify-between gap-2"><h3 className="font-extrabold">Ongkos kirim otomatis</h3><span className="text-xs font-semibold text-slate-500">Mengantar</span></div>
        <p className="mt-1 text-xs text-slate-600">Tarif dihitung dari gudang asal setiap produk, alamat tujuan, dan total berat barang.</p>
+       {!region&&!quoteLoading&&<p className="mt-3 rounded-lg bg-white p-3 text-sm text-slate-600">Lengkapi alamat wilayah sampai kelurahan dan kode pos untuk menghitung ongkir otomatis.</p>}
        {quoteLoading&&<p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm text-blue-800">Sedang menghitung ongkir dari Mengantar...</p>}
        {quoteError&&!quoteLoading&&<p role="alert" className="mt-3 rounded-lg bg-white p-3 text-sm text-red-700">{quoteError}</p>}
        {shippingGroups.map(group=><div key={group.warehouseId} className="mt-3 rounded-xl border bg-white p-3">
