@@ -46,34 +46,6 @@ export async function POST(request:Request){
   let shippingFeePlatform=0;
   let codFee=0;
   let selectedShipmentRows:Array<{warehouse_id:string;courier:string;service:string;shipping_cost:number;weight_gram:number;quantity:number;cargo:boolean;request_state:'not_requested';created_at:string;updated_at:string}>=[];
-  if(hasPhysical){
-   if(!providerRegionValid)return NextResponse.json({error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid. Pilih kelurahan dan kode pos yang terverifikasi agar ongkir dapat dihitung otomatis.'},{status:400});
-   const requestedGoodsValue=physicalProducts.reduce((sum,p)=>sum+Number(p.price||0)*(requested.find(x=>x.productId===p.id)?.quantity||0),0);
-   const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id),isCod?requestedGoodsValue:0);
-   if(!quoteResult.ok)return NextResponse.json({error:quoteResult.error},{status:quoteResult.status});
-   if(shippingSelections.some(selection=>!selection||typeof selection.warehouseId!=='string'||typeof selection.courier!=='string'||typeof selection.service!=='string'||typeof selection.serviceCode!=='string')||new Set(shippingSelections.map(selection=>selection.warehouseId)).size!==shippingSelections.length){
-    return NextResponse.json({error:'Data pilihan kurir tidak valid. Muat ulang tarif lalu pilih layanan kembali.'},{status:400});
-   }
-   if(shippingSelections.length!==quoteResult.groups.length||quoteResult.groups.some(group=>!shippingSelections.some(selection=>selection.warehouseId===group.warehouseId))){
-    return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang asal sebelum membuat pesanan.'},{status:400});
-   }
-   const now=new Date().toISOString();
-   for(const group of quoteResult.groups){
-    const selection=shippingSelections.find(x=>x.warehouseId===group.warehouseId)!;
-    const selected=group.estimates.find(rate=>
-     rate.courier.toLowerCase()===String(selection.courier||'').toLowerCase() &&
-     rate.serviceCode.toLowerCase()===String(selection.serviceCode||'').toLowerCase() &&
-     rate.service.toLowerCase()===String(selection.service||'').toLowerCase() &&
-     rate.cargo===(selection.cargo===true)
-    );
-    if(!selected)return NextResponse.json({error:'Tarif kurir telah berubah atau tidak lagi tersedia. Muat ulang ongkir lalu pilih layanan kembali.'},{status:409});
-    if(isCod&&selected.unsupportedCod)return NextResponse.json({error:'Kurir '+selected.courier+' tidak menerima COD untuk rute gudang '+group.warehouse+'. Pilih kurir lain atau gunakan pembayaran transfer.'},{status:409});
-    if(isCod)codFee+=Number(selected.codFee||0);
-    shippingCost+=selected.price;
-    selectedShipmentRows.push({warehouse_id:group.warehouseId,courier:selected.courier,service:selected.serviceCode||selected.service,shipping_cost:selected.price,weight_gram:group.weightGrams,quantity:group.quantity,cargo:selected.cargo,request_state:'not_requested',created_at:now,updated_at:now});
-   }
-   shippingFeePlatform=Math.min(Math.round(shippingCost*0.04),3000);
-  }
   if((products||[]).some(p=>p.type==='digital'&&(!p.digital_link||!/^https?:\/\//i.test(p.digital_link))))return NextResponse.json({error:'Tautan salah satu produk digital belum valid. Hubungi penjual.'},{status:409});
   const warehouseIds=Array.from(new Set(physicalProducts.map(p=>p.warehouse_id).filter((id):id is string=>typeof id==='string'&&id.length>0)));
   const {data:warehouseRows,error:warehouseError}=warehouseIds.length?await admin.from('warehouses').select('id,is_active').eq('owner_id',store.id).in('id',warehouseIds):{data:[],error:null};
@@ -114,6 +86,35 @@ export async function POST(request:Request){
    throw error;
   }
   const {items,subtotal,discount,total,insuranceFee,promoId, promoCode:appliedPromoCode}=pricing;
+  if(hasPhysical){
+   if(!providerRegionValid)return NextResponse.json({error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid. Pilih kelurahan dan kode pos yang terverifikasi agar ongkir dapat dihitung otomatis.'},{status:400});
+   const physicalGoodsValue=items.filter(item=>physicalProducts.some(product=>product.id===item.product_id)).reduce((sum,item)=>sum+Number(item.line_total||0),0);
+   const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id),isCod?physicalGoodsValue:0);
+   if(!quoteResult.ok)return NextResponse.json({error:quoteResult.error},{status:quoteResult.status});
+   if(shippingSelections.some(selection=>!selection||typeof selection.warehouseId!=='string'||typeof selection.courier!=='string'||typeof selection.service!=='string'||typeof selection.serviceCode!=='string')||new Set(shippingSelections.map(selection=>selection.warehouseId)).size!==shippingSelections.length){
+    return NextResponse.json({error:'Data pilihan kurir tidak valid. Muat ulang tarif lalu pilih layanan kembali.'},{status:400});
+   }
+   if(shippingSelections.length!==quoteResult.groups.length||quoteResult.groups.some(group=>!shippingSelections.some(selection=>selection.warehouseId===group.warehouseId))){
+    return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang asal sebelum membuat pesanan.'},{status:400});
+   }
+   const now=new Date().toISOString();
+   for(const group of quoteResult.groups){
+    const selection=shippingSelections.find(x=>x.warehouseId===group.warehouseId)!;
+    const selected=group.estimates.find(rate=>
+     rate.courier.toLowerCase()===String(selection.courier||'').toLowerCase() &&
+     rate.serviceCode.toLowerCase()===String(selection.serviceCode||'').toLowerCase() &&
+     rate.service.toLowerCase()===String(selection.service||'').toLowerCase() &&
+     rate.cargo===(selection.cargo===true)
+    );
+    if(!selected)return NextResponse.json({error:'Tarif kurir telah berubah atau tidak lagi tersedia. Muat ulang ongkir lalu pilih layanan kembali.'},{status:409});
+    if(isCod&&selected.unsupportedCod)return NextResponse.json({error:'Kurir '+selected.courier+' tidak menerima COD untuk rute gudang '+group.warehouse+'. Pilih kurir lain atau gunakan pembayaran transfer.'},{status:409});
+    if(isCod)codFee+=Number(selected.codFee||0);
+    shippingCost+=selected.price;
+    selectedShipmentRows.push({warehouse_id:group.warehouseId,courier:selected.courier,service:selected.serviceCode||selected.service,shipping_cost:selected.price,weight_gram:group.weightGrams,quantity:group.quantity,cargo:selected.cargo,request_state:'not_requested',created_at:now,updated_at:now});
+   }
+   shippingFeePlatform=Math.min(Math.round(shippingCost*0.04),3000);
+  }
+
   const orderItems=items.map(item=>({...item,product_type:byId.get(item.product_id)?.type==='digital'?'digital':'fisik',warehouse_id:byId.get(item.product_id)?.type==='digital'?null:(byId.get(item.product_id)?.warehouse_id||null)}));
   if(orderItems.some(item=>item.product_type!=='digital'&&!item.warehouse_id))return NextResponse.json({error:'Salah satu produk belum ditetapkan ke gudang. Hubungi penjual agar data pengiriman dilengkapi.'},{status:409});
   const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+randomUUID().slice(0,8).toUpperCase();
