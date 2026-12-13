@@ -20,5 +20,5 @@ test('postal-code resolver does not depend on Mengantar ZIP_CODE', async () => {
   assert.match(route, /getPostalCodeForRegion\(leaf\.code\)/);
   assert.match(route, /postalCode:item\.ZIP_CODE\|\|localPostalCode\|\|''/);
   assert.match(picker, /payload\.postalCode/);
-  assert.match(picker, /setPostals\(referencePostal\?\:\[referencePostal\]:\[\]\)/);
+  assert.match(picker, /setPostals\(referencePostal\?\[referencePostal\]:\[\]\)/);
 });
