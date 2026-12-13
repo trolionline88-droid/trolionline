@@ -67,11 +67,12 @@ export async function getStorefrontShippingQuotes(
   for (const item of requested) quantityByProduct.set(item.productId,(quantityByProduct.get(item.productId)||0)+item.quantity);
   const ids = [...quantityByProduct.keys()];
   const {data: products,error: productError} = await admin.from('products')
-    .select('id,owner_id,name,type,weight_gram,warehouse_id')
+    .select('id,owner_id,name,type,weight_gram,warehouse_id,is_active')
     .eq('owner_id',storeId).in('id',ids);
   if (productError || !products || products.length !== ids.length) {
     return {ok:false,status:409,error:'Data produk untuk menghitung ongkir belum lengkap.'};
   }
+  if (products.some(p=>p.is_active !== true)) return {ok:false,status:409,error:'Salah satu produk sudah tidak aktif di toko.'};
   const physical = products.filter(p=>p.type !== 'digital');
   if (!physical.length) return {ok:true,groups:[]};
   const warehouseIds = [...new Set(physical.map(p=>p.warehouse_id).filter((x):x is string=>typeof x==='string'&&!!x))];
