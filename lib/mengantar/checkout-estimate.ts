@@ -8,6 +8,8 @@ export type CheckoutQuoteRate = {
   estimatedDate: string;
   cargo: boolean;
   minimumWeightCargo: number;
+  unsupportedCod: boolean;
+  codFee: number;
 };
 export type CheckoutQuoteGroup = {
   warehouseId: string;
@@ -48,6 +50,8 @@ function parseRates(payload: unknown): CheckoutQuoteRate[] {
       estimatedDate: String(v.estimatedDate || v.estimate_delivery || ''),
       cargo,
       minimumWeightCargo: Number(v.minimumWeightCargo || 0),
+      unsupportedCod: v.unsupported_cod === true,
+      codFee: Number(v.codFee || 0),
     };
   }).filter((x,i) => { const source=rows[i]?.[1]; return !!x.courier && x.courier !== 'UNKNOWN' && source?.unsupported !== true && source?.unsupportedPickup !== true && source?.unsupportedOriginSicepat !== true && source?.unsupportedOrigin !== true && Number.isFinite(x.price) && x.price > 0; });
 }
@@ -56,6 +60,7 @@ export async function getStorefrontShippingQuotes(
   storeId: string,
   requested: Array<{productId: string; quantity: number}>,
   destinationId: string,
+  codAmount = 0,
 ): Promise<CheckoutQuoteResult> {
   if (!/^[a-f0-9]{24}$/i.test(destinationId)) {
     return {ok:false,status:400,error:'Alamat tujuan belum cocok dengan katalog Mengantar. Pilih kelurahan dan kode pos yang memiliki tujuan Mengantar agar ongkir dapat dihitung.'};
@@ -67,7 +72,7 @@ export async function getStorefrontShippingQuotes(
   for (const item of requested) quantityByProduct.set(item.productId,(quantityByProduct.get(item.productId)||0)+item.quantity);
   const ids = [...quantityByProduct.keys()];
   const {data: products,error: productError} = await admin.from('products')
-    .select('id,owner_id,name,type,weight_gram,warehouse_id,is_active')
+    .select('id,owner_id,name,type,weight_gram,warehouse_id,is_active,allow_cod')
     .eq('owner_id',storeId).in('id',ids);
   if (productError || !products || products.length !== ids.length) {
     return {ok:false,status:409,error:'Data produk untuk menghitung ongkir belum lengkap.'};
@@ -115,7 +120,22 @@ export async function getStorefrontShippingQuotes(
     if (!response.ok || !payload.success || !payload.data) {
       return {ok:false,status:502,error:'Tarif dari gudang '+warehouse.name+' belum tersedia: '+(payload.message || 'Mengantar tidak dapat menghitung rute ini.')};
     }
-    const estimates = parseRates(payload).filter(rate=>!rate.cargo || weightKg>=Math.max(0,rate.minimumWeightCargo));
+    let estimates = parseRates(payload).filter(rate=>!rate.cargo || weightKg>=Math.max(0,rate.minimumWeightCargo));
+    if (codAmount > 0 && physical.every(product => product.allow_cod === true)) {
+      estimates = await Promise.all(estimates.map(async rate => {
+        const codEndpoint = new URL(endpoint.toString());
+        codEndpoint.searchParams.set('courier', rate.courier);
+        codEndpoint.searchParams.set('COD_AMOUNT', String(Math.round(codAmount + rate.price)));
+        try {
+          const codResponse = await fetch(codEndpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(12000)});
+          const codPayload = await codResponse.json() as {success?:boolean;data?:unknown};
+          const codRate = parseRates(codPayload).find(candidate => candidate.courier.toLowerCase() === rate.courier.toLowerCase() && candidate.cargo === rate.cargo);
+          return {...rate,unsupportedCod:!codResponse.ok || !codPayload.success || !codRate || codRate.unsupportedCod,codFee:codRate?.codFee || 0};
+        } catch {
+          return {...rate,unsupportedCod:true,codFee:0};
+        }
+      }));
+    }
     if (!estimates.length) {
       return {ok:false,status:404,error:'Tidak ada kurir NON-COD yang melayani rute dari gudang '+warehouse.name+' ke alamat pembeli.'};
     }
