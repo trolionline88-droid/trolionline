@@ -22,9 +22,9 @@ export async function GET(request:Request){
   const {data:isAdmin,error:adminError}=await session.rpc('current_user_is_admin');if(adminError||!isAdmin)return NextResponse.json({error:'Akses hanya untuk Super Admin.'},{status:403});
   const orderId=new URL(request.url).searchParams.get('orderId')||'';if(!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Pesanan tidak valid.'},{status:400});
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
-  const admin=createAdminClient();const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,items,buyer_address_region_id,status,payment_status').eq('id',orderId).maybeSingle();
+  const admin=createAdminClient();const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,items,buyer_address_region_id,status,payment_status,is_cod').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
-  if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Estimasi tersedia setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
+  if(order.status!=='processing'||!(order.payment_status==='verified'||(order.is_cod===true&&order.payment_status==='cod_pending')))return NextResponse.json({error:'Estimasi tersedia setelah pembayaran diverifikasi dan pesanan siap diproses.'},{status:409});
   const items=Array.isArray(order.items)?order.items as OrderItem[]:[];
   if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum valid.'},{status:409});
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
