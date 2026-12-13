@@ -63,7 +63,9 @@ export async function getStorefrontShippingQuotes(
   const apiKey = process.env.MENGANTAR_API_KEY;
   if (!apiKey) return {ok:false,status:503,error:'Integrasi ongkir Mengantar belum diaktifkan.'};
   const admin = createAdminClient();
-  const ids = [...new Set(requested.map(x=>x.productId))];
+  const quantityByProduct = new Map<string,number>();
+  for (const item of requested) quantityByProduct.set(item.productId,(quantityByProduct.get(item.productId)||0)+item.quantity);
+  const ids = [...quantityByProduct.keys()];
   const {data: products,error: productError} = await admin.from('products')
     .select('id,owner_id,name,type,weight_gram,warehouse_id')
     .eq('owner_id',storeId).in('id',ids);
@@ -92,7 +94,7 @@ export async function getStorefrontShippingQuotes(
     let grams = 0;
     let quantity = 0;
     for (const product of items) {
-      const qty = requested.find(x=>x.productId===product.id)?.quantity || 0;
+      const qty = quantityByProduct.get(product.id) || 0;
       const weight = Number(product.weight_gram || 0);
       if (!Number.isSafeInteger(weight) || weight <= 0) {
         return {ok:false,status:409,error:'Berat produk '+product.name+' belum diisi dengan benar dalam gram.'};
