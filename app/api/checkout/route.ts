@@ -28,7 +28,7 @@ export async function POST(request:Request){
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
   const physicalProducts=(products||[]).filter(p=>p.type!=='digital');
   const hasPhysical=physicalProducts.length>0;
-  if(isCod&&(!hasPhysical||physicalProducts.some(p=>p.allow_cod!==true)))return NextResponse.json({error:'COD hanya dapat dipilih jika semua produk fisik di keranjang mengizinkan COD dari penjual.'},{status:409});
+  if(isCod&&(!hasPhysical||(products||[]).some(p=>p.type==='digital')||physicalProducts.some(p=>p.allow_cod!==true)))return NextResponse.json({error:'COD hanya dapat dipilih jika semua produk fisik di keranjang mengizinkan COD dari penjual.'},{status:409});
   const regionNamesValid=!!buyerRegion&&['province','city','district','village'].every(key=>typeof buyerRegion[key]==='string'&&String(buyerRegion[key]).trim().length>0&&String(buyerRegion[key]).length<=120)&&typeof buyerRegion.postalCode==='string'&&/^\d{5}$/.test(buyerRegion.postalCode);
   const providerRegionValid=regionNamesValid&&typeof buyerRegion?.id==='string'&&/^[a-f0-9]{24}$/i.test(buyerRegion.id)&&(!buyerRegion.destinationCode||typeof buyerRegion.destinationCode==='string'&&buyerRegion.destinationCode.length<=80);
   let administrativeRegionValid=false;
