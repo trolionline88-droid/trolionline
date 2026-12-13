@@ -142,7 +142,8 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
      <div className="space-y-1 rounded-xl bg-slate-50 p-3">
       <div className="flex justify-between"><span>Ongkos kirim</span><b>{shippingGroups.length?money(shippingTotal):'Belum dihitung'}</b></div>
       <div className="flex justify-between"><span>Biaya layanan pengiriman</span><b>{shippingGroups.length?money(shippingPlatformFee):'—'}</b></div>
-      {isCod&&<div className="flex justify-between"><span>Biaya COD</span><b>{money(codFeeTotal)}</b></div>}\n      <p className="pt-1 text-xs text-slate-500">{isCod?'Pembayaran barang, ongkir, dan biaya COD dilakukan kepada kurir saat pesanan diterima.':'Total akhir dihitung ulang server saat pesanan dibuat, termasuk diskon kupon dan asuransi bila dipilih.'}</p>
+      {isCod&&<div className="flex justify-between"><span>Biaya COD</span><b>{money(codFeeTotal)}</b></div>}
+      <p className="pt-1 text-xs text-slate-500">{isCod?'Pembayaran barang, ongkir, dan biaya COD dilakukan kepada kurir saat pesanan diterima.':'Total akhir dihitung ulang server saat pesanan dibuat, termasuk diskon kupon dan asuransi bila dipilih.'}</p>
      </div>
     ) : (
      <p className="text-xs text-emerald-700">Tidak ada ongkos kirim. Setelah penjual memeriksa pembayaran, tautan produk digital akan dibuka melalui halaman pesanan privat.</p>
