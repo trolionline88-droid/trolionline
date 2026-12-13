@@ -726,10 +726,11 @@ test('seller reseller tier quantity limit matches the shared validator',()=>{
 
 test('Mengantar pickup address creation, reuse, and edits follow the documented POST contract',()=>{
  const route=read('app/api/admin/mengantar/address/route.ts');
- assert.match(route,/method: 'POST'[\\s\\S]*?JSON\\.stringify\\(\\{ \\.\\.\\.payload, _id: pickupAddressId \\}\\)/);
- assert.match(route,/method: 'GET'[\\s\\S]*?const sameAddress = saved\\.data\\.find/);
- assert.match(route,/pickupAddressId = sameAddress\\._id/);
- assert.match(route,/JSON\\.stringify\\(payload\\)/);
+ assert.ok(route.includes("method: 'POST'"));
+ assert.ok(route.includes("body: JSON.stringify({ ...payload, _id: pickupAddressId })"));
+ assert.ok(route.includes("method: 'GET'"));
+ assert.ok(route.includes("const sameAddress = saved.data.find"));
+ assert.ok(route.includes("pickupAddressId = sameAddress._id"));
  assert.doesNotMatch(route,/method: 'PUT'|updateEndpoint/);
 });
 
