@@ -32,7 +32,7 @@ export function parsePostalCodeCsv(csv: string): Map<string, string> {
   const lines = csv.split(/\r?\n/);
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i]) continue;
-    const [postalCode, regionCode] = firstCsvColumns(lines[i]).slice(1);
+    const [postalCode, regionCode] = firstCsvColumns(lines[i], 4).slice(1, 4).filter((_, index) => index !== 1);
     if (!/^\d{5}$/.test(postalCode || '') || !regionCode) continue;
     index.set(regionCode.replace(/\D/g, ''), postalCode);
   }
