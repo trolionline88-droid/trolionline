@@ -45,9 +45,13 @@ test('Mengantar cargo service variants are normalized to supported base couriers
   assert.match(booking, /cargo:group\.rate\.cargo/);
 });
 
-test('seller shipping estimates and revalidation use the registered Mengantar pickup id as origin', async () => {
+test('checkout and seller shipping estimates use the Mengantar address-search origin id, not the registered pickup address id', async () => {
   const seller = await readFile(new URL('../app/api/seller/mengantar/estimate/route.ts', import.meta.url), 'utf8');
-  assert.match(seller, /estimate\(warehouse\.mengantar_address_id,ctx\.order\.buyer_address_region_id,kg,apiKey\)/);
-  assert.match(seller, /estimate\(warehouse\.mengantar_address_id!,ctx\.order\.buyer_address_region_id!,kg,apiKey\)/);
-  assert.doesNotMatch(seller, /estimate\(warehouse\.address_region_id!?\s*,ctx\.order\.buyer_address_region_id/);
+  const checkout = await readFile(new URL('../lib/mengantar/checkout-estimate.ts', import.meta.url), 'utf8');
+  assert.match(seller, /estimate\(warehouse\.address_region_id,ctx\.order\.buyer_address_region_id,kg,apiKey\)/);
+  assert.match(seller, /estimate\(warehouse\.address_region_id!,ctx\.order\.buyer_address_region_id!,kg,apiKey\)/);
+  assert.doesNotMatch(seller, /estimate\(warehouse\.mengantar_address_id!?\s*,ctx\.order\.buyer_address_region_id/);
+  assert.match(checkout, /endpoint\.searchParams\.set\('origin_id',warehouse\.address_region_id\)/);
+  assert.doesNotMatch(checkout, /set\('origin_id',warehouse\.mengantar_address_id\)/);
+  assert.match(checkout, /select\('id,name,is_active,address_region_id,mengantar_address_id'\)/);
 });
