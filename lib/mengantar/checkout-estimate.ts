@@ -34,7 +34,7 @@ function parseRates(payload: unknown): CheckoutQuoteRate[] {
       ? Object.entries(data as Record<string,unknown>).filter((x): x is [string,Record<string,unknown>] => !!x[1] && typeof x[1] === 'object')
       : [];
   return rows.map(([key,v]) => {
-    const raw = String(v.courier || v.courier_name || v.courier_code || v.code || v.COURIER_CODE || key);
+    const raw = String(v.courier || v.courier_name || v.courier_code || v.code || v.COURIER_CODE || v.COURIER_NAME || key);
     const cargo = /cargo$/i.test(raw) || /cargo$/i.test(key) || v.cargo === true;
     const base = raw.replace(/cargo$/i,'');
     const serviceCode = String(v.SERVICE_CODE || v.service_code || v.service || v.service_name || '');
@@ -49,7 +49,7 @@ function parseRates(payload: unknown): CheckoutQuoteRate[] {
       cargo,
       minimumWeightCargo: Number(v.minimumWeightCargo || 0),
     };
-  }).filter((x,i) => { const source=rows[i]?.[1]; return !!x.courier && x.courier !== 'UNKNOWN' && source?.unsupported !== true && source?.unsupportedPickup !== true && source?.unsupportedOriginSicepat !== true && Number.isFinite(x.price) && x.price > 0; });
+  }).filter((x,i) => { const source=rows[i]?.[1]; return !!x.courier && x.courier !== 'UNKNOWN' && source?.unsupported !== true && source?.unsupportedPickup !== true && source?.unsupportedOriginSicepat !== true && source?.unsupportedOrigin !== true && Number.isFinite(x.price) && x.price > 0; });
 }
 
 export async function getStorefrontShippingQuotes(
