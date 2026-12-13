@@ -105,6 +105,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
 
    <section className="space-y-3">
     <h2 className="font-extrabold">Pilih metode pembayaran</h2>
+    {canOfferCod&&<label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}><input type="radio" name="paymentMode" checked={isCod} disabled={!codAvailable} onChange={()=>setIsCod(true)} className="mt-1"/><span><b>COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Bayar kepada kurir saat pesanan diterima. Pilihan ini hanya aktif jika seluruh produk mengizinkan COD dan kurir mendukungnya.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span></label>}
     {!isCod&&paymentMethods.length > 0 ? (
      paymentMethods.map(method => (
       <label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 ' + (paymentMethodId === method.id ? 'border-blue-600 bg-blue-50' : 'bg-white')}>
@@ -118,9 +119,9 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
        </span>
       </label>
      ))
-    ) : (
+    ) : (!isCod&&!canOfferCod ? (
      <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Toko belum menyediakan metode pembayaran. Hubungi penjual atau coba kembali setelah metode pembayaran tersedia.</p>
-    )}
+    ) : null)}
    </section>
 
    <label className="block text-sm font-bold">Kode kupon (opsional)
