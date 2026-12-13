@@ -47,6 +47,9 @@ export async function POST(request:Request){
    if(!providerRegionValid)return NextResponse.json({error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid. Pilih kelurahan dan kode pos yang terverifikasi agar ongkir dapat dihitung otomatis.'},{status:400});
    const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id));
    if(!quoteResult.ok)return NextResponse.json({error:quoteResult.error},{status:quoteResult.status});
+   if(shippingSelections.some(selection=>!selection||typeof selection.warehouseId!=='string'||typeof selection.courier!=='string'||typeof selection.service!=='string'||typeof selection.serviceCode!=='string')||new Set(shippingSelections.map(selection=>selection.warehouseId)).size!==shippingSelections.length){
+    return NextResponse.json({error:'Data pilihan kurir tidak valid. Muat ulang tarif lalu pilih layanan kembali.'},{status:400});
+   }
    if(shippingSelections.length!==quoteResult.groups.length||quoteResult.groups.some(group=>!shippingSelections.some(selection=>selection.warehouseId===group.warehouseId))){
     return NextResponse.json({error:'Pilih layanan kurir untuk setiap gudang asal sebelum membuat pesanan.'},{status:400});
    }
