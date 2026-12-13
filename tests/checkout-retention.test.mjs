@@ -29,7 +29,7 @@ test('stock reservation failure does not expose an order access token', () => {
 test('digital checkout does not require a physical address or warehouse and still reserves through the shared order flow', () => {
   assert.match(route, /const physicalProducts=\(products\|\|\[\]\)\.filter\(p=>p\.type!=='digital'\)/);
   assert.match(route, /if\(hasPhysical&&\(!buyerAddress\|\|!validBuyerRegion/);
-  assert.match(route, /const initialStatus=hasPhysical\?'awaiting_shipping_quote':'awaiting_payment'/);
+  assert.match(route, /const initialStatus='awaiting_payment'/);
   assert.match(route, /product_type:byId\.get\(item\.product_id\)\?\.type==='digital'\?'digital':'fisik'/);
   assert.match(route, /admin\.rpc\('reserve_order_stock'/);
 });
@@ -96,11 +96,14 @@ test('mixed physical and digital orders quote shipping only for physical product
 });
 
 
-test('physical checkout accepts only database-verified administrative addresses when Mengantar has no destination mapping', () => {
+test('physical checkout requires a verified Mengantar destination before charging shipping', () => {
   assert.match(route, /buyerRegion\.id===''&&buyerRegion\.destinationCode===''&&buyerRegion\.originCode===''/);
   assert.match(route, /from\('indonesia_regions'\)\.select\('code,name,level'\)\.in\('code',codes\)/);
   assert.match(route, /chain\.length===4&&chain\.every\(Boolean\)/);
   assert.match(route, /administrativeRegionValid=![\s\S]*clean\(chain\[3\]\?\.name\)===clean\(buyerRegion\.village\)/);
+  assert.match(route, /if\(!providerRegionValid\)return NextResponse\.json\(\{error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid/);
+  assert.match(route, /getStorefrontShippingQuotes\(store\.id/);
+  assert.match(route, /from\('order_shipments'\)\.insert/);
   assert.match(route, /buyer_address_region_id:hasPhysical\?\(String\(buyerRegion!\.id\|\|''\)\|\|null\):null/);
   assert.match(route, /addressRegionId:buyerRegion!\.id\|\|null/);
 });
