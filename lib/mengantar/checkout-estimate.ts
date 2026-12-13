@@ -127,7 +127,7 @@ export async function getStorefrontShippingQuotes(
     if (groupCodGoodsValue > 0 && physical.every(product => product.allow_cod === true)) {
       estimates = await Promise.all(estimates.map(async rate => {
         const codEndpoint = new URL(endpoint.toString());
-        codEndpoint.searchParams.set('courier', rate.courier);
+        codEndpoint.searchParams.set('courier', rate.courier === 'J&T' ? 'JT' : rate.courier);
         codEndpoint.searchParams.set('COD_AMOUNT', String(Math.round(groupCodGoodsValue + rate.price)));
         try {
           const codResponse = await fetch(codEndpoint,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(12000)});
