@@ -557,7 +557,7 @@ test('Mengantar pickup retry reuses an existing provider pickup before creating 
   assert.match(route,/PICKUP_ADDRESS \|\| ''/);
   assert.match(route,/PICKUP_PIC_PHONE \|\| ''/);
   assert.match(route,/pickupAddressId = sameAddress\._id/);
-  assert.match(route,/method: 'PUT'/);
+  assert.match(route,/method: 'POST'/);
   assert.match(route,/agar tidak membuat alamat ganda/);
 });
 
