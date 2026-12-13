@@ -16,8 +16,7 @@ export async function POST(request:Request) {
     })):[];
     if (!/^[a-z0-9-]{2,60}$/.test(slug) || !/^[a-f0-9]{24}$/i.test(destinationId) ||
       !items.length || items.length>30 ||
-      items.some(x=>!x.productId || !Number.isInteger(x.quantity) || x.quantity<1 || x.quantity>100) ||
-      new Set(items.map(x=>x.productId)).size!==items.length) {
+      items.some(x=>!x.productId || !Number.isInteger(x.quantity) || x.quantity<1 || x.quantity>100)) {
       return NextResponse.json({error:'Data alamat atau produk untuk menghitung ongkir tidak valid.'},{status:400});
     }
     const admin=createAdminClient();
@@ -28,7 +27,11 @@ export async function POST(request:Request) {
       !store.membership_expires_at || new Date(store.membership_expires_at)<=new Date()) {
       return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
     }
-    const result=await getStorefrontShippingQuotes(store.id,items,destinationId);
+    const quantities=new Map<string,number>();
+    for(const item of items)quantities.set(item.productId,(quantities.get(item.productId)||0)+item.quantity);
+    const normalizedItems=[...quantities].map(([productId,quantity])=>({productId,quantity}));
+    if(normalizedItems.some(item=>item.quantity>3000))return NextResponse.json({error:'Jumlah produk terlalu banyak untuk dihitung ongkirnya.'},{status:400});
+    const result=await getStorefrontShippingQuotes(store.id,normalizedItems,destinationId);
     if (!result.ok) return NextResponse.json({error:result.error},{status:result.status});
     return NextResponse.json({data:result.groups},{headers:{'Cache-Control':'private, no-store'}});
   } catch(error) {
