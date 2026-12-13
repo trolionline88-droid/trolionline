@@ -49,7 +49,7 @@ function parseRates(payload: unknown): CheckoutQuoteRate[] {
       cargo,
       minimumWeightCargo: Number(v.minimumWeightCargo || 0),
     };
-  }).filter(x => !!x.courier && x.courier !== 'UNKNOWN' && Number.isFinite(x.price) && x.price > 0);
+  }).filter((x,i) => { const source=rows[i]?.[1]; return !!x.courier && x.courier !== 'UNKNOWN' && source?.unsupported !== true && source?.unsupportedPickup !== true && source?.unsupportedOriginSicepat !== true && Number.isFinite(x.price) && x.price > 0; });
 }
 
 export async function getStorefrontShippingQuotes(
