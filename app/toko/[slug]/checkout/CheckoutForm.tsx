@@ -141,7 +141,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
     {hasPhysical ? (
      <div className="space-y-1 rounded-xl bg-slate-50 p-3">
       <div className="flex justify-between"><span>Ongkos kirim</span><b>{shippingGroups.length?money(shippingTotal):'Belum dihitung'}</b></div>
-      <div className="flex justify-between"><span>Biaya layanan pengiriman</span><b>{shippingGroups.length?money(shippingPlatformFee):'—'}</b></div>
+      {!isCod&&<div className="flex justify-between"><span>Biaya layanan pengiriman</span><b>{shippingGroups.length?money(shippingPlatformFee):'—'}</b></div>}{isCod&&<p className="pt-1 text-xs text-slate-500">Fee layanan platform dan asuransi (jika dipilih) ditangani penjual dan dibayarkan terpisah kepada admin.</p>}
       {isCod&&<div className="flex justify-between"><span>Biaya COD</span><b>{money(codFeeTotal)}</b></div>}
       <p className="pt-1 text-xs text-slate-500">{isCod?'Pembayaran barang, ongkir, dan biaya COD dilakukan kepada kurir saat pesanan diterima.':'Total akhir dihitung ulang server saat pesanan dibuat, termasuk diskon kupon dan asuransi bila dipilih.'}</p>
      </div>
