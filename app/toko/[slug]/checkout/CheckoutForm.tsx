@@ -105,7 +105,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
 
    <section className="space-y-3">
     <h2 className="font-extrabold">Pilih metode pembayaran</h2>
-    {canOfferCod&&<label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}><input type="radio" name="paymentMode" checked={isCod} disabled={!codAvailable} onChange={()=>setIsCod(true)} className="mt-1"/><span><b>COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Bayar kepada kurir saat pesanan diterima. Pilihan ini hanya aktif jika seluruh produk mengizinkan COD dan kurir mendukungnya.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span></label>}
+    {canOfferCod&&<><label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}><input type="radio" name="paymentMode" checked={isCod} disabled={!codAvailable} onChange={()=>setIsCod(true)} className="mt-1"/><span><b>COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Bayar kepada kurir saat pesanan diterima. Pilihan ini hanya aktif jika seluruh produk mengizinkan COD dan kurir mendukungnya.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span></label><label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(!isCod?"border-blue-600 bg-blue-50":"bg-white")}><input type="radio" name="paymentMode" checked={!isCod} onChange={()=>setIsCod(false)} className="mt-1"/><span><b>Transfer ke penjual</b><span className="block text-xs text-slate-600">Bayar melalui rekening, QRIS, atau e-wallet toko.</span></span></label></>}
     {!isCod&&paymentMethods.length > 0 ? (
      paymentMethods.map(method => (
       <label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 ' + (paymentMethodId === method.id ? 'border-blue-600 bg-blue-50' : 'bg-white')}>
@@ -150,7 +150,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
    </div>
 
    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-   <button disabled={busy || !paymentMethods.length || !paymentMethodId || setupWarnings.length>0 || (hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x)))} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : hasPhysical&&quoteLoading ? 'Menghitung ongkir...' : 'Buat pesanan'}</button>
+   <button disabled={busy || (!isCod&&(!paymentMethods.length || !paymentMethodId)) || setupWarnings.length>0 || (hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x)))} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : hasPhysical&&quoteLoading ? 'Menghitung ongkir...' : isCod ? 'Buat pesanan COD' : 'Buat pesanan'}</button>
    <p className="text-xs text-slate-500">Tidak perlu membuat akun untuk memesan. Simpan tautan privat pesanan yang muncul setelah checkout. Produk dari toko berbeda harus checkout secara terpisah.</p>
   </form>
  );
