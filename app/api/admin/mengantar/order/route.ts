@@ -32,7 +32,7 @@ export async function POST(request:Request){
   const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string;cargo?:boolean;timeId?:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
   const admin=createAdminClient();
-  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
+  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
   if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran pembeli diverifikasi dan pesanan siap diproses.'},{status:409});
   const {data:shippingPayment,error:shippingPaymentError}=await admin.from('order_shipping_payment_submissions').select('id,status,amount').eq('order_id',order.id).eq('status','verified').order('reviewed_at',{ascending:false}).limit(1).maybeSingle();
