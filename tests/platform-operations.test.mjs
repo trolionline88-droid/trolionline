@@ -38,6 +38,13 @@ test('address lookup validates keyword, deduplicates region IDs and preserves al
   assert.match(route, /Cache-Control/);
 });
 
+test('address resolve accepts the four-level Kemendagri village code format', () => {
+  const route = read('app/api/alamat/resolve/route.ts');
+  assert.match(route, /!\/\^\\d\{2\}\\.\\d\{2\}\\.\\d\{2\}\\.\\d\{4\}\$\/\.test\(code\)/);
+  assert.ok(/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test('11.01.01.2001'));
+  assert.ok(!/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test('11.01.01'));
+});
+
 test('Mengantar village destination lookup runs fallback keywords concurrently with bounded timeouts', () => {
   const route = read('app/api/alamat/resolve/route.ts');
   assert.match(route, /Promise\.all\(keywords\.map\(async keyword/);
