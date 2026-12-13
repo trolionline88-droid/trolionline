@@ -19,7 +19,7 @@ export async function GET(request:Request){
  const code=params.get('code')||'';
  const postalCode=params.get('postalCode')||'';
  if(postalCode&&!/^\d{5}$/.test(postalCode))return NextResponse.json({error:'Kode pos harus terdiri dari lima angka.'},{status:400});
- if(!/^\d{2}(?:\.\d{2}){1,3}$/.test(code))return NextResponse.json({error:'Kode kelurahan/desa tidak valid.'},{status:400});
+ if(!/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test(code))return NextResponse.json({error:'Kode kelurahan/desa tidak valid.'},{status:400});
  try{
   const admin=createAdminClient();
   const {data:leaf,error:leafError}=await admin.from('indonesia_regions').select('code,name,level,parent_code,region_type').eq('code',code).eq('level',4).maybeSingle();
