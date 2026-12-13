@@ -16,5 +16,5 @@ test('seller product updates preserve database-maintained sold_count', () => {
   assert.ok(valuesStart >= 0 && valuesEnd > valuesStart);
   const values = page.slice(valuesStart, valuesEnd);
   assert.ok(!values.includes('sold_count'));
-  assert.ok(page.includes(".select('id,type,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count"));
+  assert.ok(page.includes(".select('id,type,allow_cod,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count"));
 });
