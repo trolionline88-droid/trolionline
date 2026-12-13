@@ -13,7 +13,7 @@ const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>prod
 export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[]}:Props){
  const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [isCod,setIsCod]=useState(false);const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
  const hasPhysical=products.some(p=>p.productType!=='digital');
- const canOfferCod=hasPhysical&&products.filter(p=>p.productType!=='digital').every(p=>p.allowCod);
+ const canOfferCod=hasPhysical&&products.every(p=>p.productType!=='digital'&&p.allowCod);
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
  const shippingTotal=shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.price||0),0);
  const shippingPlatformFee=Math.min(Math.round(shippingTotal*0.04),3000);
@@ -42,7 +42,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
  }
  return (
   <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border bg-white p-6 shadow-sm">
-   {(setupWarnings.length>0||(paymentMethods.length===0&&!canOfferCod))&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
+   {(setupWarnings.length>0||(paymentMethods.length===0&&!codAvailable))&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
    <section className="space-y-3 rounded-2xl bg-slate-50 p-4">
     <h2 className="font-extrabold">Ringkasan produk ({products.length})</h2>
     {products.map(product => (
