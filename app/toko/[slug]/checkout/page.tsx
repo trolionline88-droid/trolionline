@@ -18,19 +18,19 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  const requested=rawItems?rawItems.split(',').map(part=>{const [id,qty,variantId]=part.split(':');return {id,quantity:Number(qty),variantId:variantId||null}}):singleProduct?[{id:singleProduct,quantity:1,variantId:singleVariant||null}]:[];
  const fail=(reason:string):never=>{console.error('[checkout-page-not-found]',{reason,slug,productIds:requested.map(x=>x.id)});notFound();};
  if(!requested.length||requested.length>30||requested.some(x=>!x.id||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.id+'|'+(x.variantId||''))).size!==requested.length)fail('invalid_requested_items');
- const db=createAdminClient();const {data:store}=await db.from('storefronts').select('id,store_name,store_slug,store_theme_color,store_logo_url').eq('store_slug',slug).maybeSingle();if(!store)fail('store_not_found');
+ const db=createAdminClient();const {data:store}=await db.from('storefronts').select('id,store_name,store_slug,store_theme_color,store_logo_url').eq('store_slug',slug).maybeSingle();if(!store){console.error('[checkout-page-not-found]',{reason:'store_not_found',slug});notFound();}
  const {data:membership}=await db.from('profiles').select('seller_status,membership_status,membership_expires_at').eq('id',store.id).maybeSingle();
  if(!membership||membership.seller_status!=='active'||membership.membership_status!=='active'||!membership.membership_expires_at||new Date(membership.membership_expires_at)<=new Date()){console.error('[checkout-page-not-found]',{reason:'membership_inactive_or_expired',slug});notFound();}
  const {data:products,error}=await db.from('storefront_products').select('id,name,price,stock,image_urls').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
- if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size){console.error('[checkout-page-product-query]',error?.message||null,{found:products?.length||0,expected:new Set(requested.map(x=>x.id)).size});fail('product_not_found_or_query_failed');}
+ if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size){console.error('[checkout-page-product-query]',error?.message||null,{found:products?.length||0,expected:new Set(requested.map(x=>x.id)).size});notFound();}
  const byId=new Map(products.map(p=>[p.id,p]));
  const {data:variantRows,error:variantError}=await db.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',requested.map(x=>x.id));
- if(variantError||!variantRows){console.error('[checkout-page-variant-query]',variantError?.message||null);fail('variant_query_failed');}
+ if(variantError||!variantRows){console.error('[checkout-page-variant-query]',variantError?.message||null);notFound();}
  const variantById=new Map((variantRows||[]).map(v=>[v.id,v]));
  if(requested.some(x=>!x.variantId&&variantRows.some(v=>v.product_id===x.id)))fail('variant_required');
  if(requested.some(x=>x.variantId&&(!variantById.get(x.variantId)||variantById.get(x.variantId)?.product_id!==x.id||!variantById.get(x.variantId)?.is_active)))fail('variant_invalid_or_inactive');
  const {data:productMeta,error:productMetaError}=await db.from('products').select('id,type,warehouse_id').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
- if(productMetaError||!productMeta||productMeta.length!==new Set(requested.map(x=>x.id)).size){console.error('[checkout-page-product-meta-query]',productMetaError?.message||null,{found:productMeta?.length||0,expected:new Set(requested.map(x=>x.id)).size});fail('product_metadata_missing_or_query_failed');}
+ if(productMetaError||!productMeta||productMeta.length!==new Set(requested.map(x=>x.id)).size){console.error('[checkout-page-product-meta-query]',productMetaError?.message||null,{found:productMeta?.length||0,expected:new Set(requested.map(x=>x.id)).size});notFound();}
  const typeById=new Map(productMeta.map(x=>[x.id,x.type||'fisik']));
  const physicalProducts=productMeta.filter(x=>x.type!=='digital');
  const warehouseIds=Array.from(new Set(physicalProducts.map(x=>x.warehouse_id).filter((id):id is string=>typeof id==='string'&&id.length>0)));
