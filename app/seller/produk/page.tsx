@@ -15,6 +15,7 @@ type Product = {
   reseller_tiers?: {min_qty:number;price:number}[] | null;
   show_reseller_price?: boolean | null;
   type: string;
+  allow_cod?: boolean | null;
   modal_price: number | null;
   sold_count: number;
   name: string;
@@ -52,6 +53,7 @@ export default function ProductsPage() {
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
   const [name, setName] = useState('');
   const [productType, setProductType] = useState('fisik');
+  const [allowCod, setAllowCod] = useState(false);
   const [modalPrice, setModalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -83,7 +85,7 @@ export default function ProductsPage() {
     if (warehouseError) setError('Daftar gudang belum dapat dimuat.');
     else setWarehouses((warehouseRows || []) as Warehouse[]);
     const { data, error } = await db.from('products')
-      .select('id,type,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
+      .select('id,type,allow_cod,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
@@ -104,6 +106,7 @@ export default function ProductsPage() {
     setFormOpen(true);
     setName(product.name);
     setProductType(product.type || 'fisik');
+    setAllowCod(Boolean(product.allow_cod));
     setModalPrice(String(product.modal_price ?? ''));
     setDescription(product.description || '');
     setCategory(product.category || '');
@@ -128,6 +131,7 @@ export default function ProductsPage() {
     setFormOpen(false);
     setName('');
     setProductType('fisik');
+    setAllowCod(false);
     setModalPrice('');
     setDescription('');
     setCategory('');
@@ -201,6 +205,7 @@ export default function ProductsPage() {
 
     const values = {
       type: productType,
+      allow_cod: productType === 'fisik' && allowCod,
       marketplace_links: cleanedMarketplaceLinks,
       reseller_tiers: productType === 'fisik' ? parsedResellerTiers : null,
       reseller_price: productType === 'fisik' && parsedResellerTiers.length ? parsedResellerTiers[0].price : null,
@@ -353,6 +358,7 @@ export default function ProductsPage() {
               <label className="block text-sm font-bold">Margin keuntungan (otomatis)
                 <input readOnly value={Number(price)>0 ? (((Number(price)-Number(modalPrice||0))/Number(price))*100).toFixed(1)+'%' : '0.0%'} className="mt-1 w-full rounded-xl border bg-slate-50 px-3 py-3 font-normal text-slate-700" />
               </label>
+              {productType === 'fisik' && <section className="sm:col-span-2 rounded-xl border border-blue-200 bg-blue-50/50 p-4"><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={allowCod} onChange={e=>setAllowCod(e.target.checked)} className="mt-1"/><span><b>Izinkan pembayaran COD (Bayar di Tempat)</b><span className="mt-1 block text-xs font-normal text-slate-600">Jika diaktifkan, pembeli dapat memilih COD hanya pada layanan kurir dan wilayah yang mendukung COD. Jika tidak, pilihan COD tidak akan muncul untuk produk ini.</span></span></label></section>}
               {productType === 'fisik' && <label className="block text-sm font-bold">Stok tersedia
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>}
