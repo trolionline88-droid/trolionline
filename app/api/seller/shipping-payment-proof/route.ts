@@ -6,9 +6,9 @@ export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 async function context(orderId:string,userId:string){
  const admin=createAdminClient();
- const {data:order,error}=await admin.from('orders').select('id,code,store_id,status,payment_status,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee').eq('id',orderId).eq('store_id',userId).maybeSingle();
+ const {data:order,error}=await admin.from('orders').select('id,code,store_id,status,payment_status,is_cod,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee').eq('id',orderId).eq('store_id',userId).maybeSingle();
  if(error||!order)return {error:'Pesanan tidak ditemukan.',status:404 as const};
- if(order.payment_status!=='verified'||!['processing','shipped'].includes(order.status))return {error:'Konfirmasi pembayaran pembeli harus selesai sebelum biaya pengiriman ditransfer.',status:409 as const};
+ if(!((order.payment_status==='verified')||(order.is_cod===true&&order.payment_status==='cod_pending'))||!['processing','shipped'].includes(order.status))return {error:'Pembayaran pembeli atau pilihan COD harus dikonfirmasi sebelum biaya pengiriman ditransfer.',status:409 as const};
  const amount=Number(order.shipping_cost||0)+Number(order.shipping_fee_platform||0)+Number(order.insurance_fee||0)+Number(order.cod_fee||0);
  if(!Number.isSafeInteger(amount)||amount<=0)return {error:'Total biaya pengiriman tidak valid.',status:409 as const};
  const [{data:settings},{data:submission}]=await Promise.all([
