@@ -11,8 +11,8 @@ export async function POST(request:Request){
  const admin=createAdminClient();const {data:submission,error}=await admin.from('order_shipping_payment_submissions').select('id,order_id,seller_id,amount,status').eq('id',submissionId).maybeSingle();
  if(error||!submission)return NextResponse.json({error:'Bukti transfer tidak ditemukan.'},{status:404});
  if(submission.status!=='pending')return NextResponse.json({error:'Bukti ini sudah pernah diperiksa.'},{status:409});
- const {data:order}=await admin.from('orders').select('id,store_id,status,payment_status,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee').eq('id',submission.order_id).maybeSingle();
- if(!order||order.store_id!==submission.seller_id||order.payment_status!=='verified'||!['processing','shipped'].includes(order.status))return NextResponse.json({error:'Status pesanan tidak memenuhi syarat verifikasi.'},{status:409});
+ const {data:order}=await admin.from('orders').select('id,store_id,status,payment_status,is_cod,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee').eq('id',submission.order_id).maybeSingle();
+ if(!order||order.store_id!==submission.seller_id||!(order.payment_status==='verified'||(order.is_cod===true&&order.payment_status==='cod_pending'))||!['processing','shipped'].includes(order.status))return NextResponse.json({error:'Status pesanan tidak memenuhi syarat verifikasi.'},{status:409});
  const expected=Number(order.shipping_cost||0)+Number(order.shipping_fee_platform||0)+Number(order.insurance_fee||0)+Number(order.cod_fee||0);
  if(expected!==Number(submission.amount))return NextResponse.json({error:'Nominal bukti tidak sama dengan rincian biaya pengiriman pesanan.'},{status:409});
  const {data:updated,error:updateError}=await admin.from('order_shipping_payment_submissions').update({status:approve?'verified':'rejected',reviewed_at:new Date().toISOString(),reviewed_by:user.id,review_note:note||null,updated_at:new Date().toISOString()}).eq('id',submissionId).eq('status','pending').select('id').maybeSingle();
