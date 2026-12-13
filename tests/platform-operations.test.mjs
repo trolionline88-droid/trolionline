@@ -68,6 +68,7 @@ test('region picker loads all official province options and exposes retry when t
   assert.match(picker, /onChange\(null\)/);
   assert.match(picker, /Kode pos terisi dari data referensi wilayah/);
   assert.match(picker, /payload\.postalCode/);
+  assert.ok(picker.includes('&&/^' + '\\' + 'd{5}$/.test(payload.postalCode)'), 'postal code validation must accept five numeric digits');
   assert.match(picker, /id:'',province,city,cityRaw:city,district,village:selected.name/);
   assert.match(picker, /setResolvedRows\(\[fallback\]\);setPostals\(referencePostal\?\[referencePostal\]:\[\]\);setPostal\(referencePostal\)/);
 });
