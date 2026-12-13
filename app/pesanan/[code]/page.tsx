@@ -25,12 +25,17 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
     .eq('token_hash', tokenHash).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
   if (!access) notFound();
   const { data: order } = await admin.from('orders')
-    .select('id,code,store_id,items,subtotal,shipping_cost,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code,courier,service,resi,payment_method_snapshot')
+    .select('id,code,store_id,items,subtotal,shipping_cost,shipping_fee_platform,discount,total,status,payment_status,created_at,insurance_fee,shipping_address,promo_code,courier,service,resi,payment_method_snapshot')
     .eq('id', access.order_id).eq('code', code).maybeSingle();
   if (!order) notFound();
   const { data: store } = await admin.from('profiles')
     .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
+  const {data:shipmentRows}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,weight_gram,quantity,cargo').eq('order_id',order.id).order('created_at');
+  const shipmentWarehouseIds=[...new Set((shipmentRows||[]).map(row=>row.warehouse_id))];
+  const {data:shipmentWarehouses}=shipmentWarehouseIds.length?await admin.from('warehouses').select('id,name').in('id',shipmentWarehouseIds):{data:[],error:null};
+  const warehouseNameById=new Map((shipmentWarehouses||[]).map(row=>[row.id,row.name]));
+
   const canPay = canSubmitOrderPaymentProof(order);
   const digitalOnly=items.length>0&&items.every(item=>item.product_type==='digital');
   const hasTracking = Boolean(order.courier || order.service || order.resi);
@@ -63,6 +68,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
         {order.resi && <div className="rounded-xl bg-blue-50 p-3 sm:col-span-2"><dt className="text-xs text-blue-700">Nomor resi</dt><dd className="mt-1 break-all font-extrabold tracking-wide text-blue-950">{order.resi}</dd></div>}
       </dl>
     </section>}
+    {(shipmentRows||[]).length>0&&<section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Pilihan kurir dan ongkir</h2><div className="mt-3 space-y-3">{(shipmentRows||[]).map((shipment,index)=><div key={shipment.warehouse_id} className="rounded-xl bg-slate-50 p-3 text-sm"><div className="flex justify-between gap-3"><b>{warehouseNameById.get(shipment.warehouse_id)||'Gudang pengiriman '+(index+1)}</b><b>{money(shipment.shipping_cost)}</b></div><p className="mt-1 text-slate-600">{shipment.courier} · {shipment.service||'Reguler'}{shipment.cargo?' · Cargo':''}</p><p className="text-xs text-slate-500">{shipment.quantity} barang · {shipment.weight_gram} gram</p></div>)}</div></section>}
     <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Rincian pesanan</h2>
       <div className="mt-4 space-y-3">{items.map((item, i) => <div key={i} className="flex justify-between gap-4 border-b pb-3 text-sm">
         <div><p className="font-bold">{item.name || 'Produk'}</p>{item.variant_name&&<p className="text-xs text-slate-500">Pilihan: {item.variant_name}</p>}<p className="text-slate-500">{item.quantity || 0} × {money(item.unit_price || 0)}{item.price_type==='harga_grosir'?' · Harga grosir':''}</p>{Number(item.line_discount)>0&&<p className="text-xs text-emerald-700">Potongan produk {money(Number(item.line_discount))}</p>}</div>
@@ -72,6 +78,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
         <div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotal || 0)}</b></div>
         <div className="flex justify-between"><span>Potongan harga</span><b>-{money(order.discount || 0)}</b></div>{order.promo_code&&<div className="flex justify-between text-xs text-slate-500"><span>Kode kupon</span><b>{order.promo_code}</b></div>}
         {!digitalOnly&&<><div className="flex justify-between"><span>Ongkos kirim</span><b>{money(order.shipping_cost || 0)}</b></div>
+        {Number(order.shipping_fee_platform||0)>0&&<div className="flex justify-between"><span>Biaya layanan pengiriman</span><b>{money(order.shipping_fee_platform)}</b></div>}
         <div className="flex justify-between"><span>Asuransi</span><b>{money(order.insurance_fee || 0)}</b></div></>}
         <div className="flex justify-between border-t pt-3 text-base"><b>Total saat ini</b><b>{money(order.total || 0)}</b></div>
       </div>
@@ -85,7 +92,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>)}</div>
     </section>}
     {canPay && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
-      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Silakan transfer sesuai total pesanan. Penjual akan memeriksa bukti pembayaran sebelum membuka akses produk digital.':'Transfer hanya setelah penjual mengonfirmasi total akhir. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.'}</p>
+      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Silakan transfer sesuai total pesanan. Penjual akan memeriksa bukti pembayaran sebelum membuka akses produk digital.':'Ongkir sudah dihitung berdasarkan alamat tujuan dan pilihan kurir. Transfer sesuai total akhir yang tertera. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.'}</p>
       {order.payment_method_snapshot&&typeof order.payment_method_snapshot==='object'&&Object.keys(order.payment_method_snapshot).length>0?<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{(order.payment_method_snapshot as any).label}</p><p className="mt-1 text-xs text-slate-500">{(order.payment_method_snapshot as any).method_type==='bank'?'Transfer bank':(order.payment_method_snapshot as any).method_type==='qris'?'QRIS':'E-wallet'} · {(order.payment_method_snapshot as any).provider_name||''}</p>{(order.payment_method_snapshot as any).account_number&&<p className="mt-2 font-extrabold">{(order.payment_method_snapshot as any).account_number}</p>}{(order.payment_method_snapshot as any).account_holder&&<p className="text-slate-500">a.n. {(order.payment_method_snapshot as any).account_holder}</p>}{(order.payment_method_snapshot as any).image_url&&<img src={(order.payment_method_snapshot as any).image_url} alt="QRIS toko" className="mt-3 max-h-64 rounded-lg border bg-white object-contain"/>}</div>:<>{store?.bank_name&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p><p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}{store?.qris_url&&<a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}</>}
       <PaymentProofForm code={code} token={token} />
     </section>}
