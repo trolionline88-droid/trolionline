@@ -31,7 +31,9 @@ export async function POST(request:Request) {
     for(const item of items)quantities.set(item.productId,(quantities.get(item.productId)||0)+item.quantity);
     const normalizedItems=[...quantities].map(([productId,quantity])=>({productId,quantity}));
     if(normalizedItems.some(item=>item.quantity>3000))return NextResponse.json({error:'Jumlah produk terlalu banyak untuk dihitung ongkirnya.'},{status:400});
-    const result=await getStorefrontShippingQuotes(store.id,normalizedItems,destinationId);
+    const codAmount=Number(body.codAmount||0);
+    if(!Number.isSafeInteger(codAmount)||codAmount<0||codAmount>1000000000)return NextResponse.json({error:'Nilai barang untuk menghitung biaya COD tidak valid.'},{status:400});
+    const result=await getStorefrontShippingQuotes(store.id,normalizedItems,destinationId,codAmount);
     if (!result.ok) return NextResponse.json({error:result.error},{status:result.status});
     return NextResponse.json({data:result.groups},{headers:{'Cache-Control':'private, no-store'}});
   } catch(error) {
