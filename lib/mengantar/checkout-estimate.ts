@@ -80,7 +80,7 @@ export async function getStorefrontShippingQuotes(
     return {ok:false,status:409,error:'Salah satu produk fisik belum memiliki gudang asal.'};
   }
   const {data: warehouses,error: warehouseError} = await admin.from('warehouses')
-    .select('id,name,is_active,mengantar_address_id')
+    .select('id,name,is_active,address_region_id,mengantar_address_id')
     .eq('owner_id',storeId).in('id',warehouseIds);
   if (warehouseError || !warehouses || warehouses.length !== warehouseIds.length) {
     return {ok:false,status:409,error:'Data gudang asal belum dapat diperiksa.'};
@@ -88,7 +88,7 @@ export async function getStorefrontShippingQuotes(
   const groups: CheckoutQuoteGroup[] = [];
   for (const warehouseId of warehouseIds) {
     const warehouse = warehouses.find(w=>w.id===warehouseId);
-    if (!warehouse || !warehouse.is_active || !warehouse.mengantar_address_id) {
+    if (!warehouse || !warehouse.is_active || !warehouse.mengantar_address_id || !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id || '')) {
       return {ok:false,status:409,error:'Gudang '+(warehouse?.name || '')+' belum aktif atau belum disinkronkan ke Mengantar.'};
     }
     const items = physical.filter(p=>p.warehouse_id===warehouseId);
@@ -105,7 +105,8 @@ export async function getStorefrontShippingQuotes(
     }
     const weightKg = Math.max(0.1,Math.ceil(grams/100)/10);
     const endpoint = new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order/estimate');
-    endpoint.searchParams.set('origin_id',warehouse.mengantar_address_id);
+    // Mengantar estimate requires the address-search _id (PICKUP_AUTOFILL), not the saved pickup-address _id.
+    endpoint.searchParams.set('origin_id',warehouse.address_region_id);
     endpoint.searchParams.set('destination_id',destinationId);
     endpoint.searchParams.set('courier','all');
     endpoint.searchParams.set('weight',String(weightKg));
