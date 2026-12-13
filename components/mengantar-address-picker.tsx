@@ -134,13 +134,15 @@ export default function MengantarAddressPicker({value,onChange,required=false,cl
    if(!response.ok)throw new Error(payload.error||'Kode tujuan pengiriman belum dapat diperiksa.');
    const matches=Array.isArray(payload.data)?payload.data as AddressRegion[]:[];
    const codes=Array.from(new Set(matches.map(x=>x.postalCode).filter(Boolean))).sort();
-   const fallback:AddressRegion={id:'',province,city,cityRaw:city,district,village:selected.name,postalCode:'',destinationCode:'',originCode:'',label:[province,city,district,selected.name].join(', '),regionCode:selected.code};
+   const referencePostal=typeof payload.postalCode==='string'&&/^\\d{5}$/.test(payload.postalCode)?payload.postalCode:'';
+   const fallback:AddressRegion={id:'',province,city,cityRaw:city,district,village:selected.name,postalCode:referencePostal,destinationCode:'',originCode:'',label:[province,city,district,selected.name,referencePostal].filter(Boolean).join(', '),regionCode:selected.code};
    if(!matches.length){
-    // Keep the valid administrative selection even when the courier catalog
-    // does not contain this village. Never fabricate a provider pickup ID.
-    setResolvedRows([fallback]);setPostals([]);setPostal('');
+    // Postal code is filled from the independent Indonesia-wide reference
+    // dataset even when the selected village is absent from Mengantar's catalog.
+    // Keep courier identifiers empty so shipping cannot be falsely verified.
+    setResolvedRows([fallback]);setPostals(referencePostal?[referencePostal]:[]);setPostal(referencePostal);
     onChange(fallback);
-    setError('Alamat wilayah tersimpan, tetapi tujuan ini belum cocok dengan katalog Mengantar. Masukkan kode pos secara manual. Ongkir otomatis baru tersedia setelah tujuan pengiriman terverifikasi.');
+    setError(payload.providerError||'Kode pos terisi dari data referensi wilayah. Tujuan ini belum cocok dengan katalog Mengantar sehingga ongkir otomatis belum dapat dihitung.');
     return;
    }
    setResolvedRows(matches);setPostals(codes);
