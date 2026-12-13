@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
+import { getPostalCodeForRegion } from '../../../../lib/postal-codes';
 
 export const dynamic='force-dynamic';
 
@@ -19,8 +20,6 @@ export async function GET(request:Request){
  const postalCode=params.get('postalCode')||'';
  if(postalCode&&!/^\d{5}$/.test(postalCode))return NextResponse.json({error:'Kode pos harus terdiri dari lima angka.'},{status:400});
  if(!/^\d{2}(?:\.\d{2}){1,3}$/.test(code))return NextResponse.json({error:'Kode kelurahan/desa tidak valid.'},{status:400});
- const apiKey=process.env.MENGANTAR_API_KEY;
- if(!apiKey)return NextResponse.json({error:'Pencocokan tujuan Mengantar belum diaktifkan.'},{status:503});
  try{
   const admin=createAdminClient();
   const {data:leaf,error:leafError}=await admin.from('indonesia_regions').select('code,name,level,parent_code,region_type').eq('code',code).eq('level',4).maybeSingle();
@@ -29,6 +28,11 @@ export async function GET(request:Request){
   const {data:city}=await admin.from('indonesia_regions').select('code,name,parent_code,level').eq('code',district?.parent_code||'').maybeSingle();
   const {data:province}=await admin.from('indonesia_regions').select('code,name,level').eq('code',city?.parent_code||'').maybeSingle();
   if(!district||!city||!province)return NextResponse.json({error:'Susunan wilayah tidak lengkap.'},{status:500});
+  // Postal codes come from an independent Indonesia-wide reference dataset;
+  // Mengantar remains responsible only for courier destination identifiers.
+  const localPostalCode=postalCode||await getPostalCodeForRegion(leaf.code);
+  const apiKey=process.env.MENGANTAR_API_KEY;
+  if(!apiKey)return NextResponse.json({data:[],region:{code:leaf.code,name:leaf.name},postalCode:localPostalCode,providerMatched:false,providerError:'Pencocokan tujuan Mengantar belum diaktifkan.'});
 
   // Prefer narrow combinations first: a leaf name alone can match many regions nationwide
   // and may be truncated by the provider's search response before this city appears.
@@ -53,7 +57,7 @@ export async function GET(request:Request){
   // Do not disguise provider outages/timeouts as a valid "destination not found".
   // A partial successful search is still usable; fail only when every keyword failed.
   if(!providerResults.some(result=>result.ok)){
-   return NextResponse.json({error:'Layanan tujuan Mengantar sedang tidak merespons. Coba pilih kelurahan lagi beberapa saat.'},{status:502});
+   return NextResponse.json({data:[],region:{code:leaf.code,name:leaf.name},postalCode:localPostalCode,providerMatched:false,providerError:'Layanan tujuan Mengantar sedang tidak merespons. Kode pos wilayah tetap dapat diisi dari data referensi.'});
   }
   const providerRows:ProviderRow[]=providerResults.flatMap(result=>result.rows);
   const seen=new Set<string>();
@@ -77,12 +81,12 @@ export async function GET(request:Request){
   }).map(item=>({
    id:item._id!,province:item.PROVINCE_NAME||province.name,city:item.CITY_NAME_SI||item.CITY_NAME||city.name,
    cityRaw:item.CITY_NAME||city.name,district:item.DISTRICT_NAME||district.name,village:item.SUBDISTRICT_NAME||leaf.name,
-   postalCode:item.ZIP_CODE||'',destinationCode:item.DESTINATION_CODE_SI||item.DESTINATION_CODE||'',
+   postalCode:item.ZIP_CODE||localPostalCode||'',destinationCode:item.DESTINATION_CODE_SI||item.DESTINATION_CODE||'',
    originCode:item.ORIGIN_CODE_SI||item.ORIGIN_CODE||'',regionCode:leaf.code,
    closedSi:item.closedSi===true,unsupportedSi:item.unsupportedSi===true,
    label:[item.PROVINCE_NAME,item.CITY_NAME_SI||item.CITY_NAME,item.DISTRICT_NAME,item.SUBDISTRICT_NAME,item.ZIP_CODE].filter(Boolean).join(', ')
   }));
-  return NextResponse.json({data,region:{code:leaf.code,name:leaf.name},providerMatched:data.length>0},{headers:{'Cache-Control':'private, max-age=300'}});
+  return NextResponse.json({data,region:{code:leaf.code,name:leaf.name},postalCode:localPostalCode,providerMatched:data.length>0},{headers:{'Cache-Control':'private, max-age=300'}});
  }catch(error){
   console.error('Mengantar address resolve failed',error);
   return NextResponse.json({error:'Gagal mencocokkan kelurahan dengan data tujuan Mengantar.'},{status:502});
