@@ -5,12 +5,12 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const validCourierCode=(value:string)=>/^[a-z0-9][a-z0-9_-]{1,39}$/i.test(value)&&!value.toLowerCase().endsWith('cargo');
 type Item={product_id:string;name?:string;quantity:number;line_total?:number;unit_price?:number;warehouse_id?:string|null};
-type Rate={courier:string;service:string;serviceCode:string;price:number;unsupported:boolean;unsupportedCod:boolean;unsupportedPickup:boolean;unsupportedOrigin:boolean;cargo:boolean;minimumWeightCargo:number};
+type Rate={courier:string;service:string;serviceCode:string;price:number;codFee:number;unsupported:boolean;unsupportedCod:boolean;unsupportedPickup:boolean;unsupportedOrigin:boolean;cargo:boolean;minimumWeightCargo:number};
 function parseRates(data:unknown):Rate[]{
  const rows:Array<[string,Record<string,unknown>]>=Array.isArray(data)
   ?data.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object').map((x,i)=>[String(i),x])
   :data&&typeof data==='object'?Object.entries(data as Record<string,unknown>).filter((x):x is [string,Record<string,unknown>]=>!!x[1]&&typeof x[1]==='object'):[];
- return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:base,service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||v.service_code||(cargo?'Cargo':'')),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
+ return rows.map(([key,v])=>{const raw=String(v.courier||v.courier_code||v.code||v.COURIER_CODE||key);const cargo=/cargo$/i.test(raw)||/cargo$/i.test(key)||v.cargo===true;const base=raw.replace(/cargo$/i,'');return {courier:base,service:String(v.service||v.service_name||v.SERVICE_NAME||v.SERVICE_CODE||v.service_code||(cargo?'Cargo':'')),serviceCode:String(v.SERVICE_CODE||v.service_code||''),price:Number(cargo?(v.cargoEstimatedSpecialPrice??v.cargoEstimatedPrice??v.estimatedSpecialPrice??v.estimatedPrice??v.price??0):(v.estimatedSpecialPrice??v.estimatedPrice??v.price??0)),codFee:Number(v.codFee||0),unsupported:v.unsupported===true,unsupportedCod:v.unsupported_cod===true,unsupportedPickup:v.unsupportedPickup===true,unsupportedOrigin:v.unsupportedOriginSicepat===true,cargo,minimumWeightCargo:Number(v.minimumWeightCargo||0)};})
   // unsupported_cod is only a COD restriction. TROLIONLINE submits NON-COD orders.
   .filter(x=>!!x.courier&&x.courier!=='UNKNOWN'&&!x.unsupported&&Number.isFinite(x.price)&&x.price>0);
 }
@@ -32,9 +32,9 @@ export async function POST(request:Request){
   const validatedSelections=selections as Array<{warehouseId:string;courier:string;serviceCode:string;cargo?:boolean;timeId?:string}>;
   const apiKey=process.env.MENGANTAR_API_KEY;if(!apiKey)return NextResponse.json({error:'API Key Mengantar belum dikonfigurasi.'},{status:503});
   const admin=createAdminClient();
-  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
+  const {data:order,error:orderError}=await admin.from('orders').select('id,store_id,code,buyer_name,buyer_phone,buyer_address,buyer_province,buyer_city,buyer_district,buyer_village,buyer_postal_code,buyer_address_region_id,items,subtotal,discount,shipping_cost,shipping_fee_platform,insurance_fee,cod_fee,is_cod,status,payment_status,mengantar_request_state').eq('id',orderId).maybeSingle();
   if(orderError||!order)return NextResponse.json({error:'Pesanan tidak ditemukan.'},{status:404});
-  if(order.status!=='processing'||order.payment_status!=='verified')return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran pembeli diverifikasi dan pesanan siap diproses.'},{status:409});
+  if(order.status!=='processing'||!(order.payment_status==='verified'||(order.is_cod===true&&order.payment_status==='cod_pending')))return NextResponse.json({error:'Pengiriman hanya dapat dibuat setelah pembayaran pembeli diverifikasi dan pesanan siap diproses.'},{status:409});
   const {data:shippingPayment,error:shippingPaymentError}=await admin.from('order_shipping_payment_submissions').select('id,status,amount').eq('order_id',order.id).eq('status','verified').order('reviewed_at',{ascending:false}).limit(1).maybeSingle();
   if(shippingPaymentError||!shippingPayment)return NextResponse.json({error:'Biaya pengiriman seller belum diverifikasi admin. Verifikasi bukti transfer ongkir terlebih dahulu.'},{status:409});
   const expectedRemittance=Number(order.shipping_cost||0)+Number((order as any).shipping_fee_platform||0)+Number((order as any).insurance_fee||0)+Number((order as any).cod_fee||0);
@@ -73,8 +73,17 @@ export async function POST(request:Request){
    const estimatePayload=await estimateResponse.json() as {success?:boolean;data?:unknown};
    const rate=parseRates(estimatePayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&(!selection.serviceCode||x.serviceCode.toLowerCase()===selection.serviceCode.toLowerCase())&&x.cargo===(selection.cargo===true)&&(!x.cargo||weightKg>=Math.max(0,x.minimumWeightCargo))&&(pickupType!=='scheduledPickup'||(!x.unsupportedPickup&&!x.unsupportedOrigin)));
    if(!estimateResponse.ok||!estimatePayload.success||!rate)return NextResponse.json({error:'Kurir '+selection.courier+' tidak tersedia untuk rute dari gudang '+warehouse.name+'. Muat ulang tarif dan pilih layanan lain.'},{status:409});
+   if(order.is_cod){
+    if(rate.unsupportedCod)return NextResponse.json({error:'Kurir '+selection.courier+' tidak mendukung COD untuk gudang '+warehouse.name+'.'},{status:409});
+    const codUrl=new URL(estimateUrl.toString());codUrl.searchParams.set('courier',selection.courier);codUrl.searchParams.set('COD_AMOUNT',String(goodsValue+rate.price));
+    const codResponse=await fetch(codUrl,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});const codPayload=await codResponse.json() as {success?:boolean;data?:unknown};
+    const codRate=parseRates(codPayload.data).find(x=>x.courier.toLowerCase()===selection.courier.toLowerCase()&&x.cargo===(selection.cargo===true));
+    if(!codResponse.ok||!codPayload.success||!codRate||codRate.unsupportedCod)return NextResponse.json({error:'Tarif COD untuk '+selection.courier+' tidak tersedia pada rute gudang '+warehouse.name+'.'},{status:409});
+    rate.codFee=codRate.codFee;
+   }
    prepared.push({warehouse,warehouseId,group,selection,weightGrams,weightKg,quantity,goodsValue,rate});
   }
+  if(order.is_cod&&prepared.reduce((sum,x)=>sum+x.rate.codFee,0)!==Number(order.cod_fee||0))return NextResponse.json({error:'Biaya COD Mengantar berubah dari nominal checkout. Jangan buat resi; periksa ulang pesanan.'},{status:409});
   // Keep the courier and price agreed with the buyer during seller checkout.
   // Re-estimate immediately before booking; do not silently charge a different rate.
   const savedQuotes=(existingRows||[]).filter(x=>Number(x.shipping_cost||0)>0);
@@ -121,7 +130,7 @@ export async function POST(request:Request){
     if(insertError||!created){await admin.from('orders').update({mengantar_request_state:'failed'}).eq('id',order.id);return NextResponse.json({error:'Catatan pengiriman gudang '+group.warehouse.name+' belum dapat dibuat.'},{status:409});}shipmentId=created.id;
    }
    const endpoint=new URL('https://api-public.mengantar.com/api/public/'+encodeURIComponent(apiKey)+'/order');
-   const providerOrder={courier:group.selection.courier,pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:group.selection.timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{goodsValue:group.goodsValue,customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity,...(group.rate.cargo?{cargo:true}:{})}]};
+   const providerOrder={courier:group.selection.courier,pickup:pickupType==='scheduledPickup'?{type:pickupType,address_id:group.warehouse.mengantar_address_id,time_id:group.selection.timeId,volume}:{type:pickupType,address_id:group.warehouse.mengantar_address_id},orders:[{...(order.is_cod?{COD:group.goodsValue+group.rate.price+group.rate.codFee}:{goodsValue:group.goodsValue}),customerAddress:addressParts.join(', '),customerName:order.buyer_name,customerAddressDataId:order.buyer_address_region_id,customerPhone:phone,parcelContent:group.group.map(x=>x.product.name||x.item.name||'Produk').join(', ').slice(0,250),weight:group.weightKg,quantity:group.quantity,...(group.rate.cargo?{cargo:true}:{})}]};
    const response=await fetch(endpoint,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(providerOrder),cache:'no-store',signal:AbortSignal.timeout(25000)});
    const result=await response.json() as {success?:boolean;message?:string;data?:Array<Record<string,unknown>>;batch_id?:string};
    const first=Array.isArray(result.data)?result.data[0]:undefined;
