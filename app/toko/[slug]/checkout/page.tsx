@@ -20,7 +20,7 @@ export default async function CheckoutPage({params,searchParams}:{params:Promise
  if(!requested.length||requested.length>30||requested.some(x=>!x.id||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100)||new Set(requested.map(x=>x.id+'|'+(x.variantId||''))).size!==requested.length)fail('invalid_requested_items');
  const db=createAdminClient();const {data:store}=await db.from('storefronts').select('id,store_name,store_slug,store_theme_color,store_logo_url').eq('store_slug',slug).maybeSingle();if(!store)fail('store_not_found');
  const {data:membership}=await db.from('profiles').select('seller_status,membership_status,membership_expires_at').eq('id',store.id).maybeSingle();
- if(!membership||membership.seller_status!=='active'||membership.membership_status!=='active'||!membership.membership_expires_at||new Date(membership.membership_expires_at)<=new Date())fail('membership_inactive_or_expired');
+ if(!membership||membership.seller_status!=='active'||membership.membership_status!=='active'||!membership.membership_expires_at||new Date(membership.membership_expires_at)<=new Date()){console.error('[checkout-page-not-found]',{reason:'membership_inactive_or_expired',slug});notFound();}
  const {data:products,error}=await db.from('storefront_products').select('id,name,price,stock,image_urls').eq('owner_id',store.id).in('id',requested.map(x=>x.id));
  if(error||!products||products.length!==new Set(requested.map(x=>x.id)).size){console.error('[checkout-page-product-query]',error?.message||null,{found:products?.length||0,expected:new Set(requested.map(x=>x.id)).size});fail('product_not_found_or_query_failed');}
  const byId=new Map(products.map(p=>[p.id,p]));
