@@ -10,7 +10,7 @@ export async function POST(request:Request) {
     const body=await request.json();
     const slug=String(body.storeSlug||'').toLowerCase();
     const destinationId=String(body.destinationId||'');
-    const items=Array.isArray(body.items)?body.items.map((x:unknown)=>({
+    const items: Array<{productId:string;quantity:number}>=Array.isArray(body.items)?body.items.map((x:unknown)=>({
       productId:String((x as {productId?:unknown})?.productId||''),
       quantity:Number((x as {quantity?:unknown})?.quantity),
     })):[];
