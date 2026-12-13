@@ -33,7 +33,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
   const {data:shipmentRows}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,weight_gram,quantity,cargo').eq('order_id',order.id).order('created_at');
   const shipmentWarehouseIds=[...new Set((shipmentRows||[]).map(row=>row.warehouse_id))];
-  const {data:shipmentWarehouses}=shipmentWarehouseIds.length?await admin.from('warehouses').select('id,name').in('id',shipmentWarehouseIds):{data:[],error:null};
+  const shipmentWarehouseResult=shipmentWarehouseIds.length?await admin.from('warehouses').select('id,name').in('id',shipmentWarehouseIds):null;const shipmentWarehouses=shipmentWarehouseResult?.data||[];
   const warehouseNameById=new Map((shipmentWarehouses||[]).map(row=>[row.id,row.name]));
 
   const canPay = canSubmitOrderPaymentProof(order);
