@@ -66,9 +66,10 @@ test('region picker loads all official province options and exposes retry when t
   assert.match(route, /createAdminClient\(\)/);
   assert.match(route, /params\.get\('parent_code'\)/);
   assert.match(picker, /onChange\(null\)/);
-  assert.match(picker, /Alamat wilayah tersimpan, tetapi tujuan ini belum cocok dengan katalog Mengantar/);
+  assert.match(picker, /Kode pos terisi dari data referensi wilayah/);
+  assert.match(picker, /payload\.postalCode/);
   assert.match(picker, /id:'',province,city,cityRaw:city,district,village:selected.name/);
-  assert.match(picker, /setResolvedRows\(\[fallback\]\);setPostals\(\[\]\);setPostal\(''\);onChange\(fallback\)/);
+  assert.match(picker, /setResolvedRows\(\[fallback\]\);setPostals\(referencePostal\?\[referencePostal\]:\[\]\);setPostal\(referencePostal\)/);
 });
 
 test('Mengantar webhook remains fail-closed until official signature contract is implemented', () => {
