@@ -64,6 +64,7 @@ export default function ProductsPage() {
   const [digitalLink, setDigitalLink] = useState('');
   const [marketplaceLinks, setMarketplaceLinks] = useState<{name:string;url:string;active:boolean}[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -100,6 +101,7 @@ export default function ProductsPage() {
 
   function startEdit(product: Product) {
     setEditing(product);
+    setFormOpen(true);
     setName(product.name);
     setProductType(product.type || 'fisik');
     setModalPrice(String(product.modal_price ?? ''));
@@ -118,11 +120,12 @@ export default function ProductsPage() {
     setRemovedPhotos([]);
     setError('');
     setNotice('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
   }
 
   function resetForm() {
     setEditing(null);
+    setFormOpen(false);
     setName('');
     setProductType('fisik');
     setModalPrice('');
@@ -325,13 +328,13 @@ export default function ProductsPage() {
         <p className="text-xs font-extrabold tracking-widest text-blue-600">KATALOG TOKO</p>
         <h1 className="mt-2 text-3xl font-black">Kelola Produk</h1>
         <p className="mt-2 text-slate-600">Atur informasi, foto, harga, stok, variasi, dan tampilan produk di tokomu.</p>
-        <div className="mt-4 inline-flex rounded-xl border bg-white p-1"><button type="button" onClick={()=>setProductType('fisik')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='fisik'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Fisik</button><button type="button" onClick={()=>setProductType('digital')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='digital'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Digital</button></div>
+        <div className="mt-4 flex flex-wrap items-center gap-3"><div className="inline-flex rounded-xl border bg-white p-1"><button type="button" onClick={()=>setProductType('fisik')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='fisik'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Fisik</button><button type="button" onClick={()=>setProductType('digital')} className={'rounded-lg px-4 py-2 text-sm font-bold '+(productType==='digital'?'bg-[#14213d] text-white':'text-slate-600')}>Produk Digital</button></div><button type="button" onClick={()=>{resetForm();setFormOpen(true);}} className="rounded-xl bg-[#f47732] px-4 py-3 text-sm font-bold text-white">+ Tambah Produk</button></div>
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <section className="rounded-2xl border bg-white p-5">
-            <h2 className="text-xl font-black">{editing ? 'Ubah data produk' : 'Tambah produk baru'}</h2>
-            <p className="mt-1 text-sm text-slate-500">Lengkapi informasi produk, harga, stok, gudang, dan tampilan produk.</p>
+        <div className="mt-6">
+          {formOpen && <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={editing?'Edit produk':'Tambah produk'} onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)resetForm();}}><section className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
+            <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">{editing ? 'Ubah data produk' : 'Tambah produk baru'}</h2>
+            <p className="mt-1 text-sm text-slate-500">Lengkapi informasi produk, harga, stok, gudang, dan tampilan produk.</p></div><button type="button" disabled={busy} onClick={resetForm} className="rounded-full border px-3 py-1 text-xl">×</button></div>
             <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-bold sm:col-span-2">Nama produk
                 <input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
@@ -376,10 +379,10 @@ export default function ProductsPage() {
                 {editing && <button type="button" onClick={resetForm} className="rounded-xl border px-5 py-3 font-bold">Batal</button>}
               </div>
             </form>
-          </section>
+          </section></div>}
           <section className="rounded-2xl border bg-white p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black">Perubahan terbaru</h2>
+              <h2 className="text-xl font-black">Daftar produk</h2>
               <span className="text-sm text-slate-500">{rows.length} produk</span>
             </div>
             {rows.length ? rows.map(product => (
