@@ -2,7 +2,7 @@ const POSTAL_DATA_URL = 'https://raw.githubusercontent.com/mrayhanfadil/kodepos-
 
 let postalIndexPromise: Promise<Map<string, string>> | null = null;
 
-function firstCsvColumns(line: string, count = 3): string[] {
+function firstCsvColumns(line: string): string[] {
   const fields: string[] = [];
   let field = '';
   let quoted = false;
@@ -18,7 +18,6 @@ function firstCsvColumns(line: string, count = 3): string[] {
     } else if (char === ',' && !quoted) {
       fields.push(field);
       field = '';
-      if (fields.length === count) return fields;
     } else {
       field += char;
     }
@@ -30,11 +29,15 @@ function firstCsvColumns(line: string, count = 3): string[] {
 export function parsePostalCodeCsv(csv: string): Map<string, string> {
   const index = new Map<string, string>();
   const lines = csv.split(/\r?\n/);
+  const headers = firstCsvColumns(lines[0] || '').map(value => value.trim().toLowerCase());
+  const postalCodeIndex = headers.indexOf('kode_pos');
+  const regionCodeIndex = headers.indexOf('kode_wilayah');
+  if (postalCodeIndex < 0 || regionCodeIndex < 0) return index;
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i]) continue;
-    const columns = firstCsvColumns(lines[i], 4);
-    const postalCode = columns[1];
-    const regionCode = columns[3];
+    const columns = firstCsvColumns(lines[i]);
+    const postalCode = columns[postalCodeIndex];
+    const regionCode = columns[regionCodeIndex];
     if (!/^\d{5}$/.test(postalCode || '') || !regionCode) continue;
     index.set(regionCode.replace(/\D/g, ''), postalCode);
   }
