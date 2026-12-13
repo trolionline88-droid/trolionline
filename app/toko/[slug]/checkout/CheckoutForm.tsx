@@ -3,27 +3,30 @@ import { FormEvent,useEffect,useState } from 'react';
 import MengantarAddressPicker, { type AddressRegion } from '../../../../components/mengantar-address-picker';
 import { useRouter } from 'next/navigation';
 type Tier={min_qty:number;price:number};
-type Product={id:string;productType:'fisik'|'digital';variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
+type Product={id:string;productType:'fisik'|'digital';allowCod:boolean;variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
 type PaymentMethod={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
-type ShippingRate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;cargo:boolean;minimumWeightCargo:number};
+type ShippingRate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;cargo:boolean;minimumWeightCargo:number;unsupportedCod:boolean;codFee:number};
 type ShippingGroup={warehouseId:string;warehouse:string;weightKg:number;weightGrams:number;quantity:number;estimates:ShippingRate[]};
 type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[];setupWarnings?:string[]};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>product.quantity>=t.min_qty).sort((a,b)=>b.min_qty-a.min_qty)[0]?.price??product.price;
 export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[]}:Props){
- const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
+ const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [isCod,setIsCod]=useState(false);const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
  const hasPhysical=products.some(p=>p.productType!=='digital');
+ const canOfferCod=hasPhysical&&products.filter(p=>p.productType!=='digital').every(p=>p.allowCod);
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
  const shippingTotal=shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.price||0),0);
  const shippingPlatformFee=Math.min(Math.round(shippingTotal*0.04),3000);
- const shippingSelections=shippingGroups.map(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return rate?{warehouseId:g.warehouseId,courier:rate.courier,service:rate.service,serviceCode:rate.serviceCode,cargo:rate.cargo}:null;});
+ const shippingSelections=shippingGroups.map(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return rate?{warehouseId:g.warehouseId,courier:rate.courier,service:rate.service,serviceCode:rate.serviceCode,cargo:rate.cargo,codFee:isCod?rate.codFee:0}:null;});
+ const codAvailable=canOfferCod&&shippingGroups.length>0&&shippingGroups.every(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return !!rate&&!rate.unsupportedCod;});
+ const codFeeTotal=isCod?shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.codFee||0),0):0;
  useEffect(()=>{
   if(!hasPhysical){setShippingGroups([]);setSelectedRates({});setQuoteError('');setQuoteLoading(false);return;}
   if(!region){setShippingGroups([]);setSelectedRates({});setQuoteError('');setQuoteLoading(false);return;}
   if(!/^[a-f0-9]{24}$/i.test(region.id||'')){setShippingGroups([]);setSelectedRates({});setQuoteError('Alamat wilayah ini belum memiliki ID tujuan Mengantar. Ongkir otomatis belum tersedia untuk kelurahan/kode pos tersebut.');setQuoteLoading(false);return;}
   const controller=new AbortController();
   setQuoteLoading(true);setQuoteError('');setShippingGroups([]);setSelectedRates({});
-  fetch('/api/checkout/shipping-estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,quantity:p.quantity})),destinationId:region.id}),cache:'no-store',signal:controller.signal})
+  fetch('/api/checkout/shipping-estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,quantity:p.quantity})),destinationId:region.id,codAmount:products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0)}),cache:'no-store',signal:controller.signal})
    .then(async response=>{const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Tarif pengiriman belum dapat dihitung.');return payload;})
    .then(payload=>{const rows=Array.isArray(payload.data)?payload.data as ShippingGroup[]:[];if(!rows.length)throw new Error('Data gudang atau layanan kurir untuk produk ini belum tersedia.');setShippingGroups(rows);setSelectedRates(Object.fromEntries(rows.map(group=>[group.warehouseId,0])));})
    .catch(error=>{if(!controller.signal.aborted){setShippingGroups([]);setQuoteError(error instanceof Error?error.message:'Tarif Mengantar belum dapat dihitung.');}})
@@ -31,15 +34,15 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
   return()=>controller.abort();
  },[slug,region?.id,region?.postalCode,products,hasPhysical]);
 
- async function submit(e:FormEvent){e.preventDefault();setError('');if(hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x))){setError(quoteError||'Tunggu sampai ongkir berhasil dihitung dan pilih layanan kurir untuk setiap gudang.');return;}setBusy(true);
-  try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,variantId:p.variantId,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:hasPhysical?address:'',buyerRegion:hasPhysical?region:null,shippingSelections:hasPhysical?shippingSelections:[],insurance:hasPhysical&&insurance,promoCode,paymentMethodId})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
+ async function submit(e:FormEvent){e.preventDefault();setError('');if(isCod&&!codAvailable){setError('COD tidak tersedia untuk pilihan kurir atau produk ini. Pilih layanan lain atau pembayaran transfer.');return;}if(hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x))){setError(quoteError||'Tunggu sampai ongkir berhasil dihitung dan pilih layanan kurir untuk setiap gudang.');return;}setBusy(true);
+  try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,variantId:p.variantId,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:hasPhysical?address:'',buyerRegion:hasPhysical?region:null,shippingSelections:hasPhysical?shippingSelections:[],insurance:hasPhysical&&insurance,promoCode,paymentMode:isCod?'cod':'transfer',paymentMethodId:isCod?null:paymentMethodId})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
    try{const key='trolionline-cart-v1';const raw=localStorage.getItem(key);const lines=raw?JSON.parse(raw):[];localStorage.setItem(key,JSON.stringify(Array.isArray(lines)?lines.filter((x:any)=>!products.some(p=>p.id===x.productId&&(p.variantId||null)===(x.variantId||null))):[]));}catch{}
    router.push('/pesanan/'+encodeURIComponent(data.code)+'?token='+encodeURIComponent(data.trackingToken));
   }catch{setError('Koneksi terganggu. Coba kembali.');}finally{setBusy(false);}
  }
  return (
   <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border bg-white p-6 shadow-sm">
-   {(setupWarnings.length>0||paymentMethods.length===0)&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
+   {(setupWarnings.length>0||(paymentMethods.length===0&&!canOfferCod))&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
    <section className="space-y-3 rounded-2xl bg-slate-50 p-4">
     <h2 className="font-extrabold">Ringkasan produk ({products.length})</h2>
     {products.map(product => (
@@ -88,6 +91,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
        {shippingGroups.length>0&&!quoteLoading&&<div className="mt-3 space-y-1 rounded-xl bg-white p-3 text-sm">
         {shippingGroups.map(group=><div key={group.warehouseId} className="flex justify-between gap-3"><span className="text-slate-600">{group.warehouse}</span><b>{money(group.estimates[selectedRates[group.warehouseId]??0]?.price||0)}</b></div>)}
         <div className="flex justify-between border-t pt-2"><span className="font-bold">Total ongkir</span><b className="text-base">{money(shippingTotal)}</b></div>
+        {canOfferCod&&<div className="flex justify-between"><span>Estimasi biaya COD</span><b>{codAvailable?money(shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.codFee||0),0)):'Kurir tidak mendukung COD'}</b></div>}
        </div>}
       </section>
      </>
@@ -101,7 +105,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
 
    <section className="space-y-3">
     <h2 className="font-extrabold">Pilih metode pembayaran</h2>
-    {paymentMethods.length > 0 ? (
+    {!isCod&&paymentMethods.length > 0 ? (
      paymentMethods.map(method => (
       <label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 ' + (paymentMethodId === method.id ? 'border-blue-600 bg-blue-50' : 'bg-white')}>
        <input required type="radio" name="paymentMethod" value={method.id} checked={paymentMethodId === method.id} onChange={() => setPaymentMethodId(method.id)} className="mt-1" />
@@ -137,7 +141,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
      <div className="space-y-1 rounded-xl bg-slate-50 p-3">
       <div className="flex justify-between"><span>Ongkos kirim</span><b>{shippingGroups.length?money(shippingTotal):'Belum dihitung'}</b></div>
       <div className="flex justify-between"><span>Biaya layanan pengiriman</span><b>{shippingGroups.length?money(shippingPlatformFee):'—'}</b></div>
-      <p className="pt-1 text-xs text-slate-500">Total akhir dihitung ulang server saat pesanan dibuat, termasuk diskon kupon dan asuransi bila dipilih.</p>
+      {isCod&&<div className="flex justify-between"><span>Biaya COD</span><b>{money(codFeeTotal)}</b></div>}\n      <p className="pt-1 text-xs text-slate-500">{isCod?'Pembayaran barang, ongkir, dan biaya COD dilakukan kepada kurir saat pesanan diterima.':'Total akhir dihitung ulang server saat pesanan dibuat, termasuk diskon kupon dan asuransi bila dipilih.'}</p>
      </div>
     ) : (
      <p className="text-xs text-emerald-700">Tidak ada ongkos kirim. Setelah penjual memeriksa pembayaran, tautan produk digital akan dibuka melalui halaman pesanan privat.</p>
