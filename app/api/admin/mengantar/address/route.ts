@@ -87,15 +87,13 @@ export async function POST(request: Request) {
       PICKUP_NAME: warehouse.name,
     };
 
-    // The provider documents POST /address for creation and PUT /address/{id}
-    // for edits. Never send an existing _id to POST: recover an exact match
-    // from the address list, or update the known address with PUT.
+    // Mengantar documents both creation and edits on POST /address.
+    // An existing address is updated by including its _id in the request body.
     if (pickupAddressId) {
-      const updateEndpoint = new URL(endpoint.toString() + '/' + encodeURIComponent(pickupAddressId));
-      const updateResponse = await fetch(updateEndpoint, {
-        method: 'PUT',
+      const updateResponse = await fetch(endpoint, {
+        method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, _id: pickupAddressId }),
         cache: 'no-store',
         signal: AbortSignal.timeout(15000),
       });
