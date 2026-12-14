@@ -59,11 +59,24 @@ export async function POST(request: Request) {
     }
     const postalCode = String(warehouse.postal_code || '').trim();
     const addressPostalCodes = [...(warehouse.address || '').matchAll(/(?:kode\s*pos|postal\s*code)\s*[:#-]?\s*(\d{5})/gi)].map((match) => match[1]);
-    if (!warehouse.is_active || !warehouse.address?.trim() || !warehouse.address_region_id ||
-        !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id) ||
-        !warehouse.province?.trim() || !warehouse.city?.trim() || !warehouse.district?.trim() || !warehouse.village?.trim() ||
-        !/^\d{5}$/.test(postalCode) || !warehouse.pic_name?.trim() || !warehouse.phone?.trim()) {
-      return NextResponse.json({ error: 'Lengkapi alamat jalan, kode pos 5 angka, pilih wilayah tujuan Mengantar, isi provinsi, kota, kecamatan, kelurahan, PIC, dan nomor telepon terlebih dahulu.' }, { status: 400 });
+    const missingFields = [
+      !warehouse.is_active ? 'status supplier/gudang harus aktif' : '',
+      !warehouse.address?.trim() ? 'alamat jalan' : '',
+      !warehouse.province?.trim() ? 'provinsi' : '',
+      !warehouse.city?.trim() ? 'kota/kabupaten' : '',
+      !warehouse.district?.trim() ? 'kecamatan' : '',
+      !warehouse.village?.trim() ? 'kelurahan/desa' : '',
+      !/^\d{5}$/.test(postalCode) ? 'kode pos 5 angka' : '',
+      !warehouse.pic_name?.trim() ? 'nama PIC' : '',
+      !warehouse.phone?.trim() ? 'nomor telepon' : '',
+      !warehouse.address_region_id ? 'ID tujuan Mengantar belum terpilih/tersimpan' : !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id) ? 'ID tujuan Mengantar tidak valid' : '',
+    ].filter(Boolean);
+    if (missingFields.length) {
+      return NextResponse.json({
+        error: 'Pickup belum dapat disinkronkan. Data yang perlu diperbaiki: ' + missingFields.join(', ') + '.',
+        missingFields,
+        needsMengantarDestination: !warehouse.address_region_id || !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id),
+      }, { status: 400 });
     }
     const mismatchedPostalCode = addressPostalCodes.find((value) => value !== postalCode);
     if (mismatchedPostalCode) {
