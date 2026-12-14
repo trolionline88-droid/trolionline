@@ -11,7 +11,7 @@ type ProviderRow={
  closedSi?:boolean;unsupportedSi?:boolean;
 };
 const norm=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
-const stripPrefix=(value:string)=>value.replace(/^(?:kabupaten administrasi|kota administrasi|kabupaten|kota|kab\\.?|kec(?:amatan)?\\.?|kel(?:urahan)?\\.?|desa)\\s+/i,'').trim();
+const stripPrefix=(value:string)=>value.replace(/^(?:kabupaten administrasi|kota administrasi|kabupaten|kota|kab\.?|kecamatan|kec\.?|kelurahan|kel\.?|desa)\s+/i,'').trim();
 const same=(a:string|undefined,b:string)=>!!a&&(norm(a)===norm(b)||norm(stripPrefix(a))===norm(stripPrefix(b)));
 
 export async function GET(request:Request){
@@ -36,7 +36,8 @@ export async function GET(request:Request){
 
   // Prefer narrow combinations first: a leaf name alone can match many regions nationwide
   // and may be truncated by the provider's search response before this city appears.
-  const keywords=Array.from(new Set([leaf.name+' '+district.name,leaf.name+' '+city.name,district.name+' '+city.name,leaf.name+' '+province.name,province.name+' '+city.name+' '+leaf.name,leaf.name,city.name,...(postalCode?[postalCode+' '+leaf.name,postalCode+' '+city.name,postalCode]:[])]));
+  const searchPostalCode=localPostalCode||postalCode;
+  const keywords=Array.from(new Set([leaf.name+' '+district.name,leaf.name+' '+city.name,district.name+' '+city.name,leaf.name+' '+province.name,province.name+' '+city.name+' '+leaf.name,leaf.name+' '+searchPostalCode,searchPostalCode+' '+leaf.name,searchPostalCode+' '+city.name,leaf.name,city.name,...(searchPostalCode?[searchPostalCode]:[])]));
   // Search the provider's progressively broader keywords concurrently. Sequential
   // fallbacks could consume 4 x 10 seconds and exceed a serverless route's runtime,
   // leaving the buyer unable to finish selecting a village.
