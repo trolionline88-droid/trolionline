@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       }
     }
     const postalCode = String(warehouse.postal_code || '').trim();
-    const addressPostalCodes = [...(warehouse.address || '').matchAll(/(?:^|\D)(\d{5})(?=\D|$)/g)].map((match) => match[1]);
+    const addressPostalCodes = [...(warehouse.address || '').matchAll(/(?:kode\s*pos|postal\s*code)\s*[:#-]?\s*(\d{5})/gi)].map((match) => match[1]);
     if (!warehouse.is_active || !warehouse.address?.trim() || !warehouse.address_region_id ||
         !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id) ||
         !warehouse.province?.trim() || !warehouse.city?.trim() || !warehouse.district?.trim() || !warehouse.village?.trim() ||
