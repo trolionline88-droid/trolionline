@@ -36,7 +36,7 @@ export async function GET(request:Request){
 
   // Prefer narrow combinations first: a leaf name alone can match many regions nationwide
   // and may be truncated by the provider's search response before this city appears.
-  const keywords=Array.from(new Set([leaf.name+' '+district.name,district.name+' '+city.name,leaf.name,city.name,...(postalCode?[postalCode,postalCode+' '+city.name]:[])]));
+  const keywords=Array.from(new Set([leaf.name+' '+district.name,leaf.name+' '+city.name,district.name+' '+city.name,leaf.name+' '+province.name,province.name+' '+city.name+' '+leaf.name,leaf.name,city.name,...(postalCode?[postalCode+' '+leaf.name,postalCode+' '+city.name,postalCode]:[])]));
   // Search the provider's progressively broader keywords concurrently. Sequential
   // fallbacks could consume 4 x 10 seconds and exceed a serverless route's runtime,
   // leaving the buyer unable to finish selecting a village.
