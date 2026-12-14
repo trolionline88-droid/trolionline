@@ -65,17 +65,23 @@ export async function GET(request:Request){
   const strictMatches=providerRows.filter(item=>
    same(item.PROVINCE_NAME||'',province.name)&&
    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-   same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode)
+   same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)
   );
+  // Prefer an exact postal-code match from the local reference dataset, but do
+  // not discard a valid provider destination when its postal catalog differs.
+  const strictPostalMatches=searchPostalCode?strictMatches.filter(item=>String(item.ZIP_CODE||'')===searchPostalCode):[];
+  const preferredStrictMatches=strictPostalMatches.length?strictPostalMatches:strictMatches;
   // Provider administrative labels are not always identical to Kemendagri labels.
   // If strict district matching fails, use province + city + village as a safe
-  // fallback, but retain all distinct postal codes for explicit user selection.
-  const relaxedMatches=strictMatches.length?strictMatches:providerRows.filter(item=>
+  // fallback, retaining distinct postal codes for explicit user selection.
+  const relaxedMatches=preferredStrictMatches.length?preferredStrictMatches:providerRows.filter(item=>
    same(item.PROVINCE_NAME||'',province.name)&&
    [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-   same(item.SUBDISTRICT_NAME||'',leaf.name)&&(!postalCode||String(item.ZIP_CODE||'')===postalCode)
+   same(item.SUBDISTRICT_NAME||'',leaf.name)
   );
-  const data=relaxedMatches.filter(item=>{
+  const relaxedPostalMatches=searchPostalCode?relaxedMatches.filter(item=>String(item.ZIP_CODE||'')===searchPostalCode):[];
+  const preferredMatches=relaxedPostalMatches.length?relaxedPostalMatches:relaxedMatches;
+  const data=preferredMatches.filter(item=>{
    if(!item._id||seen.has(item._id))return false;
    seen.add(item._id);
    return true;
