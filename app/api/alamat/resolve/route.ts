@@ -11,7 +11,7 @@ type ProviderRow={
  closedSi?:boolean;unsupportedSi?:boolean;
 };
 const norm=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
-const stripPrefix=(value:string)=>value.replace(/^(kota|kabupaten|kab\.?|kabupaten administrasi)\s+/i,'').trim();
+const stripPrefix=(value:string)=>value.replace(/^(?:kabupaten administrasi|kota administrasi|kabupaten|kota|kab\\.?|kec(?:amatan)?\\.?|kel(?:urahan)?\\.?|desa)\\s+/i,'').trim();
 const same=(a:string|undefined,b:string)=>!!a&&(norm(a)===norm(b)||norm(stripPrefix(a))===norm(stripPrefix(b)));
 
 export async function GET(request:Request){
