@@ -62,25 +62,29 @@ export async function GET(request:Request){
   }
   const providerRows:ProviderRow[]=providerResults.flatMap(result=>result.rows);
   const seen=new Set<string>();
+  const sameCity=(item:ProviderRow)=>[item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name));
+  const sameVillage=(item:ProviderRow)=>same(item.SUBDISTRICT_NAME||'',leaf.name);
+  const exactPostal=(item:ProviderRow)=>!!searchPostalCode&&String(item.ZIP_CODE||'').trim()===searchPostalCode;
   const strictMatches=providerRows.filter(item=>
-   same(item.PROVINCE_NAME||'',province.name)&&
-   [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-   same(item.DISTRICT_NAME||'',district.name)&&same(item.SUBDISTRICT_NAME||'',leaf.name)
+   same(item.PROVINCE_NAME||'',province.name)&&sameCity(item)&&
+   same(item.DISTRICT_NAME||'',district.name)&&sameVillage(item)
   );
-  // Prefer an exact postal-code match from the local reference dataset, but do
-  // not discard a valid provider destination when its postal catalog differs.
-  const strictPostalMatches=searchPostalCode?strictMatches.filter(item=>String(item.ZIP_CODE||'')===searchPostalCode):[];
-  const preferredStrictMatches=strictPostalMatches.length?strictPostalMatches:strictMatches;
-  // Provider administrative labels are not always identical to Kemendagri labels.
-  // If strict district matching fails, use province + city + village as a safe
-  // fallback, retaining distinct postal codes for explicit user selection.
-  const relaxedMatches=preferredStrictMatches.length?preferredStrictMatches:providerRows.filter(item=>
-   same(item.PROVINCE_NAME||'',province.name)&&
-   [item.CITY_NAME_SI,item.CITY_NAME].some(name=>same(name||'',city.name))&&
-   same(item.SUBDISTRICT_NAME||'',leaf.name)
+  // First use the full administrative hierarchy. If Mengantar uses a different
+  // province label, an exact postal + city + village match is still unambiguous
+  // enough to identify the destination without accepting a village-only match.
+  const strictPostalMatches=strictMatches.filter(exactPostal);
+  const postalCityVillageMatches=providerRows.filter(item=>exactPostal(item)&&sameCity(item)&&sameVillage(item));
+  const postalDistrictVillageMatches=providerRows.filter(item=>exactPostal(item)&&same(item.DISTRICT_NAME||'',district.name)&&sameVillage(item));
+  // Keep postal-specific rows when the provider has multiple destinations for
+  // the same village; otherwise retain the full valid provider match list.
+  const relaxedMatches=providerRows.filter(item=>
+   same(item.PROVINCE_NAME||'',province.name)&&sameCity(item)&&sameVillage(item)
   );
-  const relaxedPostalMatches=searchPostalCode?relaxedMatches.filter(item=>String(item.ZIP_CODE||'')===searchPostalCode):[];
-  const preferredMatches=relaxedPostalMatches.length?relaxedPostalMatches:relaxedMatches;
+  const preferredMatches=strictPostalMatches.length?strictPostalMatches:
+   strictMatches.length?strictMatches:
+   postalCityVillageMatches.length?postalCityVillageMatches:
+   postalDistrictVillageMatches.length?postalDistrictVillageMatches:
+   relaxedMatches.filter(exactPostal).length?relaxedMatches.filter(exactPostal):relaxedMatches;
   const data=preferredMatches.filter(item=>{
    if(!item._id||seen.has(item._id))return false;
    seen.add(item._id);
