@@ -169,7 +169,7 @@ export default function DashboardShell({
   );
 
   return (
-    <div className="dashboard-shell min-h-screen overflow-x-hidden bg-[#f5f6f8]">
+    <div className={`dashboard-shell dashboard-shell-${role} min-h-screen overflow-x-hidden bg-[#f5f6f8]`}>
       {open && !isDesktop && (
         <button
           type="button"
