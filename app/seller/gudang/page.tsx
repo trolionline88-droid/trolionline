@@ -80,20 +80,21 @@ export default function WarehousesPage(){
     finally{setSyncingWarehouse(null);}
   }
   async function deleteWarehouse(item:Warehouse){
-    if(!window.confirm('Hapus gudang "'+item.name+'"? Gudang yang masih dipakai produk atau riwayat transaksi tidak dapat dihapus.'))return;
+    if(!item.is_active){setMessage('Gudang sudah nonaktif. Data dan riwayat pengiriman tetap disimpan.');return;}
+    if(!window.confirm('Hapus gudang "'+item.name+'" dari daftar gudang aktif? Gudang akan diarsipkan agar riwayat transaksi dan pengiriman tetap aman.'))return;
     setError('');setMessage('');
-    if(item.is_active&&rows.filter(x=>x.is_active).length<=1){setError('Gudang aktif terakhir tidak dapat dihapus. Aktifkan gudang lain terlebih dahulu.');return;}
+    if(rows.filter(x=>x.is_active).length<=1){setError('Gudang aktif terakhir tidak dapat dihapus. Aktifkan gudang lain terlebih dahulu.');return;}
     const db=createClient();
-    const {data:used,error:lookupError}=await db.from('products').select('id').eq('owner_id',userId).eq('warehouse_id',item.id).limit(1);
+    const {data:used,error:lookupError}=await db.from('products').select('id').eq('owner_id',userId).eq('warehouse_id',item.id).eq('is_active',true).limit(1);
     if(lookupError){setError('Pemakaian gudang belum dapat diperiksa. Coba kembali.');return;}
-    if(used?.length){setError('Gudang masih dipakai produk. Pindahkan produk ke gudang lain terlebih dahulu.');return;}
+    if(used?.length){setError('Gudang masih dipakai produk aktif. Pindahkan produk ke gudang lain terlebih dahulu.');return;}
     setBusy(true);
-    const {error:deleteError}=await db.from('warehouses').delete().eq('id',item.id).eq('owner_id',userId);
+    const {error:archiveError}=await db.from('warehouses').update({is_active:false}).eq('id',item.id).eq('owner_id',userId);
     setBusy(false);
-    if(deleteError){setError(deleteError.code==='23503'?'Gudang masih terkait riwayat pengiriman/transaksi sehingga tidak dapat dihapus.':'Gudang belum berhasil dihapus. Coba kembali.');return;}
-    setMessage('Gudang berhasil dihapus.');
+    if(archiveError){setError('Gudang belum berhasil diarsipkan. Coba kembali.');return;}
+    setRows(old=>old.map(x=>x.id===item.id?{...x,is_active:false}:x));
+    setMessage('Gudang diarsipkan. Data gudang dan riwayat pengiriman tetap disimpan.');
     if(editing===item.id)reset();
-    await load();
   }
   async function setWarehouseActive(id:string,next:boolean){
     setError('');setMessage('');
