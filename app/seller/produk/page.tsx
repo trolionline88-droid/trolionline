@@ -53,6 +53,7 @@ export default function ProductsPage() {
   const [warehouseId, setWarehouseId] = useState('');
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
   const [productVariants, setProductVariants] = useState<ProductVariantDraft[]>([]);
+  const [originalVariantIds, setOriginalVariantIds] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [productType, setProductType] = useState('fisik');
   const [allowCod, setAllowCod] = useState(false);
@@ -116,6 +117,7 @@ export default function ProductsPage() {
       setError('Variasi produk belum dapat dimuat. Coba buka kembali formulir edit.');
       return;
     }
+    setOriginalVariantIds((variantRows || []).map(v => v.id));
     setProductVariants((variantRows || []).map(v => ({
       id: v.id, name: v.name, sku: v.sku || '', price: String(v.price ?? 0),
       stock: String(v.stock ?? 0), is_active: v.is_active !== false,
@@ -146,6 +148,7 @@ export default function ProductsPage() {
     setEditing(null);
     setFormOpen(false);
     setProductVariants([]);
+    setOriginalVariantIds([]);
     setName('');
     setProductType('fisik');
     setAllowCod(false);
@@ -176,7 +179,8 @@ export default function ProductsPage() {
       parsedPrice: Number(v.price), parsedStock: Number(v.stock),
     })) : [];
     const variantSkus = parsedVariants.map(v => v.sku).filter(Boolean);
-    if (parsedVariants.length > 100 || parsedVariants.some(v =>
+    const variantNames = parsedVariants.map(v => v.name.toLocaleLowerCase('id-ID'));
+    if (parsedVariants.length > 100 || new Set(variantNames).size !== variantNames.length || parsedVariants.some(v =>
       !v.name || v.name.length > 80 || !Number.isSafeInteger(v.parsedPrice) || v.parsedPrice < 0 ||
       !Number.isSafeInteger(v.parsedStock) || v.parsedStock < 0 || v.parsedStock > 10000000
     ) || new Set(variantSkus).size !== variantSkus.length) {
@@ -282,7 +286,7 @@ export default function ProductsPage() {
       return;
     }
 
-    const existingVariantIds = new Set(productVariants.flatMap(v => v.id ? [v.id] : []));
+    const existingVariantIds = new Set(originalVariantIds);
     const newVariants = parsedVariants.filter(v => !v.id);
     if (newVariants.length) {
       const { data: insertedVariants, error: insertVariantError } = await db.from('product_variants')
@@ -303,7 +307,7 @@ export default function ProductsPage() {
       const insertedByName = new Map((insertedVariants || []).map(v => [v.name + '|' + (v.sku || ''), v]));
       setProductVariants(current => current.map(v => {
         if (v.id) return v;
-        const saved = insertedByName.get(v.name.trim() + '|' + v.sku.trim().toUpperCase());
+        const saved = insertedByName.get(v.name.trim() + '|' + (v.sku.trim().toUpperCase() || ''));
         return saved ? { ...v, id: saved.id } : v;
       }));
     }
