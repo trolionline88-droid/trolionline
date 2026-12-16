@@ -15,7 +15,8 @@ const linkPlatforms:LinkPlatform[]=[
  {name:'Tokopedia',kind:'marketplace',icon:'T',placeholder:'https://www.tokopedia.com/toko'},
  {name:'Website',kind:'web',icon:'↗',placeholder:'https://tokosaya.com'},
  {name:'YouTube',kind:'social',icon:'▶',placeholder:'https://youtube.com/@namatoko'},
- {name:'WhatsApp',kind:'social',icon:'W',placeholder:'https://wa.me/6281234567890'},
+ {name:'WhatsApp',kind:'social',icon:'◉',placeholder:'https://wa.me/6281234567890'},
+ {name:'Email',kind:'web',icon:'✉',placeholder:'mailto:halo@tokosaya.com'},
  {name:'Telegram',kind:'social',icon:'➤',placeholder:'https://t.me/namatoko'}
 ];
 const validLinks=(links:StoreLink[])=>links.length<=30&&links.every(x=>x.name.length>0&&x.name.length<=40&&/^https:\/\//i.test(x.url)&&x.url.length<=500);
