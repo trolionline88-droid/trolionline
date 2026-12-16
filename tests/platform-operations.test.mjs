@@ -240,15 +240,19 @@ test('seller product marketplace links are optional, individually enabled, and s
   assert.match(detail, /product\.marketplaceLinks\.filter\(x=>x.active/);
 });
 
-test('checkout requires a seller-owned active payment method and snapshots the chosen method', () => {
+test('checkout creates transfer orders before buyer selects a seller-owned active payment method', () => {
   const checkout = read('app/api/checkout/route.ts');
   const form = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
   const order = read('app/pesanan/[code]/page.tsx');
-  assert.match(checkout, /from\('seller_payment_methods'\)/);
-  assert.match(checkout, /\.eq\('seller_id',store\.id\)/);
-  assert.match(checkout, /payment_method_snapshot/);
-  assert.match(form, /paymentMethodId/);
-  assert.match(order, /payment_method_snapshot/);
+  const picker = read('app/pesanan/[code]/PaymentMethodPicker.tsx');
+  const methodRoute = read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
+  assert.doesNotMatch(checkout, /from\\('seller_payment_methods'\\)/);
+  assert.doesNotMatch(form, /paymentMethodId|paymentMethods/);
+  assert.match(checkout, /payment_method_snapshot:\s*paymentMethod\s*\?\s*\{/);
+  assert.match(order, /PaymentMethodPicker/);
+  assert.match(picker, /seller_payment_methods/);
+  assert.match(methodRoute, /\\.eq\\('seller_id',order\\.store_id\\)/);
+  assert.match(methodRoute, /\\.eq\\('is_active',true\\)/);
 });
 
 test('seller payment method management supports bank, QRIS, and e-wallet', () => {
@@ -505,11 +509,15 @@ test('E01 guest checkout does not require a buyer account or login',()=>{
   assert.doesNotMatch(route,/if\(!user\).*401|if\s*\(!user\)\s*return.*401/);
 });
 
-test('E12 checkout only accepts an active payment method belonging to the store seller and snapshots it',()=>{
+test('E12 transfer payment method is selected after order creation and must belong to the store seller',()=>{
   const route=read('app/api/checkout/route.ts');
-  assert.match(route,/\.eq\('seller_id',store\.id\)/);
-  assert.match(route,/\.eq\('is_active',true\)/);
-  assert.match(route,/payment_method_snapshot:/);
+  const picker=read('app/pesanan/[code]/PaymentMethodPicker.tsx');
+  const methodRoute=read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
+  assert.doesNotMatch(route,/from\\('seller_payment_methods'\\)/);
+  assert.match(route,/payment_method_snapshot:\s*paymentMethod\s*\?\s*\{/);
+  assert.match(picker,/seller_payment_methods/);
+  assert.match(methodRoute,/\\.eq\\('seller_id',order\\.store_id\\)/);
+  assert.match(methodRoute,/\\.eq\\('is_active',true\\)/);
 });
 
 test('H05-H06 buyer proof upload is validated and Admin membership review records approve or reject',()=>{
