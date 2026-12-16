@@ -107,6 +107,20 @@ export default function DashboardShell({
 
   const groups = role === 'seller' ? sellerGroups : adminGroups;
   const base = role === 'seller' ? '/seller' : '/admin';
+  const isPath = (prefix: string) => pathname === prefix || pathname.startsWith(prefix + '/');
+  const section = role === 'seller'
+    ? (['/seller/multidropship', '/seller/katalog-dropship', '/seller/produk-dropship', '/seller/supplier-dropship', '/seller/pesanan-dropship'].some(isPath)
+        ? 'multidropship'
+        : ['/seller/domain', '/seller/pengaturan', '/seller/pembayaran'].some(isPath)
+          ? 'settings'
+          : ['/seller/produk', '/seller/kategori', '/seller/promo', '/seller/pesanan', '/seller/gudang', '/seller/banner'].some(isPath)
+            ? 'trolionline'
+            : 'general')
+    : (['/admin/multidropship', '/admin/produk-dropship', '/admin/supplier-dropship', '/admin/kategori-dropship', '/admin/pesanan-dropship'].some(isPath)
+        ? 'multidropship'
+        : ['/admin/pengaturan', '/admin/ekspor'].some(isPath)
+          ? 'settings'
+          : 'trolionline');
   const brand = (
     <Link href={base} onClick={() => setOpen(false)} className="flex items-center gap-1 text-xl font-black tracking-tight text-[#172033]">
       troli<span className="text-[#f47732]">online.</span>
@@ -219,7 +233,7 @@ export default function DashboardShell({
           <div className="text-base font-black text-[#101d38]">troli<span className="text-[#f47732]">online.</span></div>
           <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-500">{role === 'seller' ? 'Seller' : 'Admin'}</span>
         </div>
-        <div className="dashboard-content">{children}</div>
+        <div className="dashboard-content" data-section={section}>{children}</div>
       </div>
     </div>
   );
