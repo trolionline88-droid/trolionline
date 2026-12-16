@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { getCatalogCategories, matchesCatalogCategory } from '../lib/storefront/catalog.ts';
 
 test('kategori katalog dirapikan, dihapus duplikat, dan diurutkan', () => {
@@ -15,7 +16,6 @@ test('filter kategori mencocokkan nilai yang memiliki spasi tidak sengaja', () =
 });
 
 test('public storefront maps dropship supplier warehouse color to product cards', () => {
-  const { readFileSync } = require('node:fs');
   const page = readFileSync('app/toko/[slug]/page.tsx', 'utf8');
   const catalog = readFileSync('components/storefront-catalog.tsx', 'utf8');
   assert.match(page,/source_dropship_product_id/);
