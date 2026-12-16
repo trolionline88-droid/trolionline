@@ -783,3 +783,23 @@ test('seller warehouse form no longer exposes or submits an order cutoff time',(
  const page=read('app/seller/gudang/page.tsx');
  assert.doesNotMatch(page,/cutoff_time|Jam cutoff|Jam operasional/);
 });
+
+test('dropship storefront checkout resolves the admin supplier warehouse as the shipping origin',()=>{
+ const origin=read('lib/commerce/fulfillment-origin.ts');
+ const importer=read('components/dropship-workspace.tsx');
+ const checkoutPage=read('app/toko/[slug]/checkout/page.tsx');
+ const checkoutApi=read('app/api/checkout/route.ts');
+ const quote=read('lib/mengantar/checkout-estimate.ts');
+ const adminBooking=read('app/api/admin/mengantar/order/route.ts');
+ assert.match(importer,/source_dropship_product_id:p\.id/);
+ assert.match(origin,/source_dropship_product_id/);
+ assert.match(origin,/from\('dropship_products'\)/);
+ assert.match(origin,/warehouse\?\.owner_id===null&&warehouse\?\.kind==='supplier'/);
+ assert.match(checkoutPage,/resolveFulfillmentOrigins/);
+ assert.match(checkoutPage,/warehouseIdByProduct\.get\(p\.id\)/);
+ assert.match(checkoutApi,/resolveFulfillmentOrigins/);
+ assert.match(checkoutApi,/warehouseIdByProduct\.get\(item\.product_id\)/);
+ assert.match(quote,/resolveFulfillmentOrigins/);
+ assert.match(adminBooking,/resolveFulfillmentOrigins/);
+ assert.match(adminBooking,/Gudang asal pada rincian pesanan tidak cocok/);
+});
