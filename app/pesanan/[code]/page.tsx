@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import PaymentMethodPicker from './PaymentMethodPicker';
+import PaymentProofForm from './PaymentProofForm';
 import { canSubmitOrderPaymentProof } from '../../../lib/commerce/payment-proof';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,8 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
   const warehouseNameById=new Map((shipmentWarehouses||[]).map(row=>[row.id,row.name]));
 
   const canPay = canSubmitOrderPaymentProof(order);
+  const paymentSnapshot=order.payment_method_snapshot as {id?:string;method_type?:string;label?:string;provider_name?:string|null;account_number?:string|null;account_holder?:string|null;image_url?:string|null}|null;
+  const hasSelectedPayment=!!paymentSnapshot?.id;
   const digitalOnly=items.length>0&&items.every(item=>item.product_type==='digital');
   const hasTracking = Boolean(order.courier || order.service || order.resi);
   let digitalProducts: Array<{name:string;link:string}> = [];
@@ -93,9 +96,11 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>)}</div>
     </section>}
     {order.is_cod&&<section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6"><h2 className="font-extrabold text-emerald-950">Pesanan dengan COD</h2><p className="mt-2 text-sm text-emerald-800">Pesanan ini menggunakan Bayar di Tempat. Tidak perlu transfer ke rekening toko sekarang. Siapkan pembayaran saat kurir mengantarkan pesanan. Biaya COD: {money(order.cod_fee||0)}.</p></section>}
-    {canPay && !order.is_cod && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Pilih metode pembayaran</h2>
-      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Pesanan berhasil dibuat. Pilih metode pembayaran untuk melihat rekening atau QRIS, lalu unggah bukti transfer.':'Pesanan berhasil dibuat. Pilih rekening bank, QRIS, atau e-wallet untuk melihat detail pembayaran, kemudian unggah bukti transfer.'}</p>
-      <PaymentMethodPicker code={code} token={token} methods={paymentMethods||[]} initialSnapshot={order.payment_method_snapshot}/>
+    {canPay && !order.is_cod && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Pembayaran</h2>
+      {hasSelectedPayment?<><p className="mt-2 text-sm text-slate-600">Transfer sesuai total pesanan ke metode yang sudah dipilih saat checkout. Setelah itu unggah bukti pembayaran di bawah.</p>
+      <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{paymentSnapshot?.label}</p><p className="mt-1 text-xs text-slate-500">{paymentSnapshot?.method_type==='bank'?'Transfer bank':paymentSnapshot?.method_type==='qris'?'QRIS':'E-wallet'}{paymentSnapshot?.provider_name?' · '+paymentSnapshot.provider_name:''}</p>{paymentSnapshot?.account_number&&<p className="mt-2 font-extrabold">{paymentSnapshot.account_number}</p>}{paymentSnapshot?.account_holder&&<p className="text-slate-500">a.n. {paymentSnapshot.account_holder}</p>}{paymentSnapshot?.image_url&&<img src={paymentSnapshot.image_url} alt="QRIS atau instruksi pembayaran toko" className="mt-3 max-h-64 rounded-lg border bg-white object-contain"/>}</div>
+      <PaymentProofForm code={code} token={token}/>
+      </>:<><p className="mt-2 text-sm text-slate-600">Pesanan lama ini belum memiliki metode pembayaran. Pilih metode untuk melihat rekening/QRIS dan mengunggah bukti transfer.</p><PaymentMethodPicker code={code} token={token} methods={paymentMethods||[]} initialSnapshot={order.payment_method_snapshot}/></>}
     </section>}
     <p className="px-2 text-center text-xs text-slate-500">Tautan ini bersifat rahasia. Jangan bagikan kepada orang lain. Tautan berlaku selama 30 hari.</p>
   </section></main>;
