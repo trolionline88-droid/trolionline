@@ -19,7 +19,8 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
  const shippingTotal=shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.price||0),0);
  const shippingPlatformFee=Math.min(Math.round(shippingTotal*0.04),3000);
  const shippingSelections=shippingGroups.map(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return rate?{warehouseId:g.warehouseId,courier:rate.courier,service:rate.service,serviceCode:rate.serviceCode,cargo:rate.cargo,codFee:isCod?rate.codFee:0}:null;});
- const codAvailable=canOfferCod&&shippingGroups.length>0&&shippingGroups.every(g=>{const rate=g.estimates[selectedRates[g.warehouseId]??0];return !!rate&&!rate.unsupportedCod;});
+ const codAvailable=canOfferCod&&shippingGroups.length>0&&shippingGroups.every(g=>g.estimates.some(rate=>!rate.unsupportedCod));
+ const selectCod=()=>{if(!codAvailable)return;setSelectedRates(current=>{const next={...current};for(const group of shippingGroups){const rate=group.estimates[current[group.warehouseId]??0];if(!rate||rate.unsupportedCod){const index=group.estimates.findIndex(item=>!item.unsupportedCod);if(index>=0)next[group.warehouseId]=index;}}return next;});setIsCod(true);};
  const codFeeTotal=isCod?shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.codFee||0),0):0;
  const estimatedInsurance=hasPhysical&&insurance?Math.round(subtotal*0.005):0;
  const estimatedTotal=isCod?subtotal+shippingTotal+codFeeTotal:subtotal+shippingTotal+shippingPlatformFee+estimatedInsurance;
@@ -134,13 +135,13 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
     {paymentMethods.length>0?<div className="space-y-2">{paymentMethods.map(method=><label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 '+(paymentMethodId===method.id?'border-blue-600 bg-blue-50':'bg-white')}><input type="radio" name="checkout-payment-method" checked={paymentMethodId===method.id} onChange={()=>setPaymentMethodId(method.id)} className="mt-1"/><span><b>{method.label}</b><span className="block text-xs text-slate-500">{method.method_type==='bank'?'Transfer bank':method.method_type==='qris'?'QRIS':'E-wallet'}{method.provider_name?' · '+method.provider_name:''}</span></span></label>)}</div>:<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Penjual belum mengaktifkan rekening, QRIS, atau e-wallet. Pesanan transfer belum dapat dibuat. Hubungi penjual.</p>}
    </section>}
 
-   {canOfferCod&&<section className="space-y-3">
-    <h2 className="font-extrabold">Opsi COD</h2>
-    <label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}>
-     <input type="checkbox" checked={isCod} disabled={!codAvailable} onChange={e=>setIsCod(e.target.checked)} className="mt-1"/>
-     <span><b>Gunakan COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Jika tidak diaktifkan, pembayaran dilakukan melalui metode transfer yang dipilih di atas.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span>
-    </label>
-   </section>}
+   {hasPhysical&&<section className="space-y-3">
+     <h2 className="font-extrabold">Opsi COD</h2>
+     <label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}>
+      <input type="checkbox" checked={isCod} disabled={!codAvailable} onChange={e=>{if(e.target.checked)selectCod();else setIsCod(false);}} className="mt-1"/>
+      <span><b>Gunakan COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Jika tidak diaktifkan, pembayaran dilakukan melalui metode transfer yang dipilih di atas.</span>{!canOfferCod&&<span className="mt-1 block text-xs text-amber-700">COD belum diaktifkan pada semua produk di keranjang oleh penjual.</span>}{canOfferCod&&!codAvailable&&<span className="mt-1 block text-xs text-amber-700">Belum ada layanan kurir COD yang tersedia untuk alamat ini.</span>}{canOfferCod&&codAvailable&&<span className="mt-1 block text-xs text-emerald-700">Tersedia. Sistem akan memilih layanan kurir yang mendukung COD.</span>}</span>
+     </label>
+    </section>}}
 
    <label className="block text-sm font-bold">Kode kupon (opsional)
     <input maxLength={32} value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())} placeholder="Masukkan kode kupon" className="mt-2 w-full rounded-xl border px-4 py-3 uppercase font-normal" />
