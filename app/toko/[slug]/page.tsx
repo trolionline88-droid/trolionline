@@ -24,9 +24,9 @@ export default async function StorefrontPage({params}:{params:Promise<{slug:stri
  if(productTypesError||(productTypes||[]).length!==base.length)notFound();
  const typeById=new Map((productTypes||[]).map(p=>[p.id,{type:p.type||'fisik',warehouseId:p.warehouse_id||null,marketplaceLinks:Array.isArray(p.marketplace_links)?p.marketplace_links:[],resellerTiers:p.show_reseller_price&&Array.isArray(p.reseller_tiers)?p.reseller_tiers:[]}]));
  const warehouseIds=Array.from(new Set((productTypes||[]).map(p=>p.warehouse_id).filter((id):id is string=>Boolean(id))));
- const {data:warehouseRows}=warehouseIds.length?await db.from('warehouses').select('id,name').eq('owner_id',store.id).in('id',warehouseIds):{data:[]};
- const warehouseById=new Map((warehouseRows||[]).map(w=>[w.id,w.name]));
- const catalog=base.map(p=>{const meta=typeById.get(p.id);return {...p,marketplaceLinks:meta?.marketplaceLinks||[],resellerTiers:meta?.resellerTiers||[],productType:(meta?.type==='digital'?'digital':'fisik') as 'digital'|'fisik',warehouseId:meta?.warehouseId||null,warehouseName:meta?.warehouseId?warehouseById.get(meta.warehouseId)||'Gudang toko':'Gudang toko',variants:(variantsByProduct.get(p.id)||[]).filter(v=>v.is_active)}}).filter(p=>(variantsByProduct.get(p.id)||[]).length===0||p.variants.length>0);
+ const {data:warehouseRows}=warehouseIds.length?await db.from('warehouses').select('id,name,catalog_color').eq('owner_id',store.id).in('id',warehouseIds):{data:[]};
+ const warehouseById=new Map((warehouseRows||[]).map(w=>[w.id,w]));
+ const catalog=base.map(p=>{const meta=typeById.get(p.id);return {...p,marketplaceLinks:meta?.marketplaceLinks||[],resellerTiers:meta?.resellerTiers||[],productType:(meta?.type==='digital'?'digital':'fisik') as 'digital'|'fisik',warehouseId:meta?.warehouseId||null,warehouseName:meta?.warehouseId?warehouseById.get(meta.warehouseId)?.name||'Gudang toko':'Gudang toko',warehouseColor:meta?.warehouseId?warehouseById.get(meta.warehouseId)?.catalog_color||'#2563eb':'#64748b',variants:(variantsByProduct.get(p.id)||[]).filter(v=>v.is_active)}}).filter(p=>(variantsByProduct.get(p.id)||[]).length===0||p.variants.length>0);
  const flashProductIds=new Set(flashSales.flatMap(p=>Array.isArray(p.product_ids)?p.product_ids:[]));
  const flashProducts=catalog.filter(p=>p.productType!=='digital'&&flashProductIds.has(p.id));
  const social=Array.isArray(membership.social_links)?membership.social_links as {name?:string;url?:string}[]:[];
