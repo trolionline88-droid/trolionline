@@ -3,7 +3,7 @@ import { FormEvent,useEffect,useState } from 'react';
 import MengantarAddressPicker, { type AddressRegion } from '../../../../components/mengantar-address-picker';
 import { useRouter } from 'next/navigation';
 type Tier={min_qty:number;price:number};
-type Product={id:string;productType:'fisik'|'digital';allowCod:boolean;variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
+type Product={id:string;warehouseId:string|null;productType:'fisik'|'digital';allowCod:boolean;variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
 type PaymentMethod={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
 type ShippingRate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;cargo:boolean;minimumWeightCargo:number;unsupportedCod:boolean;codFee:number};
 type ShippingGroup={warehouseId:string;warehouse:string;weightKg:number;weightGrams:number;quantity:number;estimates:ShippingRate[]};
