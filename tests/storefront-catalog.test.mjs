@@ -13,3 +13,14 @@ test('filter kategori mencocokkan nilai yang memiliki spasi tidak sengaja', () =
   assert.equal(matchesCatalogCategory(null, 'Pakaian'), false);
   assert.equal(matchesCatalogCategory('Makanan', 'Semua kategori'), true);
 });
+
+test('public storefront maps dropship supplier warehouse color to product cards', () => {
+  const { readFileSync } = require('node:fs');
+  const page = readFileSync('app/toko/[slug]/page.tsx', 'utf8');
+  const catalog = readFileSync('components/storefront-catalog.tsx', 'utf8');
+  assert.match(page,/source_dropship_product_id/);
+  assert.match(page,/dropship_products/);
+  assert.match(page,/catalog_color/);
+  assert.match(catalog,/warehouseColor\?:string\|null/);
+  assert.match(catalog,/p\.warehouseColor/);
+});
