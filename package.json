@@ -39,7 +39,8 @@
     "test:admin-notifications": "node --test tests/admin-notifications.test.mjs",
     "test:membership-proof-upload": "node --test tests/membership-proof-upload.test.mjs",
     "test:seller-deposit-proof-upload": "node --test tests/seller-deposit-proof-upload.test.mjs",
-    "test:order-privacy": "node --test tests/order-privacy.test.mjs"
+    "test:order-privacy": "node --test tests/order-privacy.test.mjs",
+    "test:landing-pages": "node --test tests/landing-page-builder.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
@@ -60,4 +61,4 @@
   "overrides": {
     "postcss": "^8.5.23"
   }
-}
+}\n
