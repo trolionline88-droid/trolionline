@@ -11,3 +11,16 @@ test('admin catalog UI exposes category/status filters and net profit estimate',
 test('admin catalog list shows operational summary and product category/supplier',()=>{const ui=readFileSync(new URL('../components/admin-dropship-products.tsx',import.meta.url),'utf8');for(const label of ['Total katalog','Produk aktif','Produk draf','Total stok tersedia','Kategori:','Supplier:'])assert.ok(ui.includes(label),label);assert.match(ui,/rows\.reduce\(\(total,p\)=>total\+Math\.max\(0,Number\(p\.stock\)\|\|0\),0\)/);});
 
 test('admin category and supplier pages provide searchable status filters and accurate counts',()=>{const categories=readFileSync(new URL('../components/admin-dropship-categories.tsx',import.meta.url),'utf8');const suppliers=readFileSync(new URL('../components/admin-dropship-suppliers.tsx',import.meta.url),'utf8');for(const source of [categories,suppliers]){assert.match(source,/statusFilter/);assert.match(source,/filteredRows/);assert.match(source,/aria-label="Cari/);assert.match(source,/Aktif:/);assert.match(source,/Nonaktif:/);assert.match(source,/Tidak ada .* yang cocok/);}});
+
+test('multidropship supplier warehouses have persistent catalog color choices',()=>{
+ const migration=readFileSync(new URL('../supabase/migrations/20261217000000_add_warehouse_catalog_color.sql',import.meta.url),'utf8');
+ const admin=readFileSync(new URL('../components/admin-dropship-suppliers.tsx',import.meta.url),'utf8');
+ const workspace=readFileSync(new URL('../components/dropship-workspace.tsx',import.meta.url),'utf8');
+ assert.match(migration,/add column if not exists catalog_color/i);
+ assert.match(migration,/warehouses_catalog_color_check/i);
+ assert.match(admin,/Warna gudang di katalog/);
+ assert.match(admin,/catalog_color:catalogColor/);
+ assert.match(workspace,/catalog_color:supplierColor/);
+ assert.match(workspace,/warehouse:warehouses\(name,catalog_color/);
+ assert.match(workspace,/backgroundColor:w\.catalog_color/);
+});
