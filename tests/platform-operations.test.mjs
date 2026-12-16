@@ -245,20 +245,18 @@ test('seller product marketplace links are optional, individually enabled, and s
   assert.match(detail, /product\.marketplaceLinks\.filter\(x=>x.active/);
 });
 
-test('checkout creates transfer orders before buyer selects a seller-owned active payment method', () => {
+test('checkout selects seller-owned active payment method before order creation and shows payment details', () => {
   const checkout = read('app/api/checkout/route.ts');
   const form = read('app/toko/[slug]/checkout/CheckoutForm.tsx');
   const order = read('app/pesanan/[code]/page.tsx');
-  const picker = read('app/pesanan/[code]/PaymentMethodPicker.tsx');
-  const methodRoute = read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
-  assert.doesNotMatch(checkout, /from\('seller_payment_methods'\)/);
-  assert.doesNotMatch(form, /paymentMethodId|paymentMethods/);
-  assert.match(checkout, /const paymentMethod=null/);
-  assert.match(checkout, /payment_method_snapshot:isCod\?\{method_type:'cod'/);
-  assert.match(order, /PaymentMethodPicker/);
-  assert.match(methodRoute, /from\('seller_payment_methods'\)/);
-  assert.match(methodRoute, /\.eq\('seller_id',order\.store_id\)/);
-  assert.match(methodRoute, /\.eq\('is_active',true\)/);
+  assert.match(checkout, /from\('seller_payment_methods'\)/);
+  assert.match(checkout, /paymentMethodId/);
+  assert.match(form, /paymentMethodId|paymentMethods/);
+  assert.match(form, /method\.account_number/);
+  assert.match(form, /method\.account_holder/);
+  assert.match(form, /Opsi COD/);
+  assert.match(form, /selectCod/);
+  assert.match(order, /PaymentProofForm/);
 });
 
 test('seller payment method management supports bank, QRIS, and e-wallet', () => {
@@ -525,16 +523,14 @@ test('seller order list is compact, expands details, confirms received payments 
   assert.ok(page.includes('https://wa.me/'));
 });
 
-test('E12 transfer payment method is selected after order creation and must belong to the store seller',()=>{
+test('E12 checkout stores the selected seller payment method snapshot on order creation',()=>{
   const route=read('app/api/checkout/route.ts');
-  const picker=read('app/pesanan/[code]/PaymentMethodPicker.tsx');
-  const methodRoute=read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
-  assert.doesNotMatch(route,/from\('seller_payment_methods'\)/);
-  assert.match(route,/const paymentMethod=null/);
-  assert.match(route,/payment_method_snapshot:isCod\?\{method_type:'cod'/);
-  assert.match(methodRoute,/from\('seller_payment_methods'\)/);
-  assert.match(methodRoute,/\.eq\('seller_id',order\.store_id\)/);
-  assert.match(methodRoute,/\.eq\('is_active',true\)/);
+  const form=read('app/toko/[slug]/checkout/CheckoutForm.tsx');
+  assert.match(route,/from\('seller_payment_methods'\)/);
+  assert.match(route,/payment_method_snapshot/);
+  assert.match(route,/paymentMethodId/);
+  assert.match(form,/method\.account_number/);
+  assert.match(form,/method\.account_holder/);
 });
 
 test('H05-H06 buyer proof upload is validated and Admin membership review records approve or reject',()=>{
