@@ -221,7 +221,7 @@ export default function DashboardShell({
       </aside>
 
       <div className="min-w-0 lg:pl-[280px]">
-        <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur lg:hidden">
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -233,7 +233,7 @@ export default function DashboardShell({
           <div className="text-base font-black text-[#101d38]">troli<span className="text-[#f47732]">online.</span></div>
           <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-500">{role === 'seller' ? 'Seller' : 'Admin'}</span>
         </div>
-        <div className="dashboard-content" data-section={section}>{children}</div>
+        <div className="dashboard-content pt-14 lg:pt-0" data-section={section}>{children}</div>
       </div>
     </div>
   );
