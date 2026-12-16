@@ -7,10 +7,11 @@ type Product={id:string;productType:'fisik'|'digital';allowCod:boolean;variantId
 type PaymentMethod={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
 type ShippingRate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;cargo:boolean;minimumWeightCargo:number;unsupportedCod:boolean;codFee:number};
 type ShippingGroup={warehouseId:string;warehouse:string;weightKg:number;weightGrams:number;quantity:number;estimates:ShippingRate[]};
-type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[];setupWarnings?:string[]};
+type OriginLocation={id:string;name:string;address:string;province:string;city:string;district:string;village:string;postalCode:string;picName:string;phone:string};
+type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[];setupWarnings?:string[];origins?:OriginLocation[]};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>product.quantity>=t.min_qty).sort((a,b)=>b.min_qty-a.min_qty)[0]?.price??product.price;
-export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[]}:Props){
+export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[],origins=[]}:Props){
  const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [isCod,setIsCod]=useState(false);const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
  const hasPhysical=products.some(p=>p.productType!=='digital');
  const canOfferCod=hasPhysical&&products.every(p=>p.productType!=='digital'&&p.allowCod);
@@ -74,6 +75,27 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
        <textarea required maxLength={500} rows={3} value={address} onChange={e => setAddress(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" />
       </label>
       <MengantarAddressPicker required value={region} onChange={setRegion} />
+      {region&&<section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+       <div className="flex items-center justify-between gap-2"><h3 className="font-extrabold">Review alamat pengiriman</h3><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">Periksa alamat</span></div>
+       <div className="mt-3 space-y-3">
+        <div className="rounded-xl bg-slate-50 p-3">
+         <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Alamat asal / pengirim</p>
+         {origins.filter(origin=>products.some(product=>product.productType!=='digital'&&product.warehouseId===origin.id)).length>0?origins.filter(origin=>products.some(product=>product.productType!=='digital'&&product.warehouseId===origin.id)).map(origin=><div key={origin.id} className="mt-2 border-b border-slate-200 pb-2 last:border-0 last:pb-0">
+          <p className="font-bold">{origin.name}</p>
+          <p className="mt-1 text-sm text-slate-700">{[origin.address,origin.village,origin.district,origin.city,origin.province,origin.postalCode].filter(Boolean).join(', ')||'Alamat gudang belum lengkap'}</p>
+          {(origin.picName||origin.phone)&&<p className="mt-1 text-xs text-slate-500">{[origin.picName,origin.phone].filter(Boolean).join(' · ')}</p>}
+         </div>):<p className="mt-2 text-sm text-amber-700">Data alamat gudang asal belum tersedia.</p>}
+        </div>
+        <div className="rounded-xl bg-blue-50 p-3">
+         <p className="text-xs font-extrabold uppercase tracking-wide text-blue-700">Alamat tujuan / penerima</p>
+         <p className="mt-2 font-bold">{name.trim()||'Nama penerima belum diisi'}</p>
+         <p className="text-sm text-slate-700">{phone.trim()||'Nomor WhatsApp belum diisi'}</p>
+         <p className="mt-2 text-sm text-slate-800">{address.trim()||'Detail alamat belum diisi'}</p>
+         <p className="mt-1 text-sm text-slate-700">{[region.village,region.district,region.city,region.province,region.postalCode].filter(Boolean).join(', ')}</p>
+        </div>
+       </div>
+       <p className="mt-3 text-xs text-slate-500">Pastikan alamat asal dan tujuan sudah benar sebelum membuat pesanan. Jika ada beberapa gudang, setiap alamat asal ditampilkan terpisah.</p>
+      </section>}
       <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
        <div className="flex items-center justify-between gap-2"><h3 className="font-extrabold">Ongkos kirim otomatis</h3><span className="text-xs font-semibold text-slate-500">Mengantar</span></div>
        <p className="mt-1 text-xs text-slate-600">Tarif dihitung dari gudang asal setiap produk, alamat tujuan, dan total berat barang.</p>
