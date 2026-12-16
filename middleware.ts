@@ -54,7 +54,7 @@ export async function middleware(request: NextRequest) {
   }
   // These paths belong to the platform, not the public storefront. In particular,
   // checkout APIs and private order pages must remain reachable from store domains.
-  const platformPath = /^\/(?:api|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\/|$)/.test(request.nextUrl.pathname);
+  const platformPath = /^\/(?:api|auth|pesanan|keranjang|masuk|daftar|seller|admin|akun|_next)(?:\/|$)/.test(request.nextUrl.pathname);
   if (storeSlug && !platformPath) {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = storeRewritePath(rewriteUrl.pathname, storeSlug);
