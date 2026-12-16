@@ -10,7 +10,7 @@ export default function StorefrontCatalog({products,storeSlug,storeName}:{produc
  const categories=useMemo(()=>getCatalogCategories(products),[products]);
  const warehouses=useMemo(()=>['Semua gudang',...Array.from(new Set(products.map(p=>p.warehouseName).filter((x):x is string=>Boolean(x))))],[products]);
  const filtered=useMemo(()=>{const rows=products.filter(p=>matchesCatalogCategory(p.category,category)&&(warehouse==='Semua gudang'||p.warehouseName===warehouse)&&(!query.trim()||[p.name,p.description||'',p.category||''].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))));return rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:sort==='popular'?(b.soldCount||0)-(a.soldCount||0):0)},[products,category,warehouse,query,sort]);
- const warehouseColor=(name:string)=>{const palette=['#2563eb','#16a34a','#ea580c','#9333ea','#db2777','#0891b2','#ca8a04'];let hash=0;for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))>>>0;return palette[hash%palette.length];};
+ const warehouseColor=(name:string)=>{const palette=['#2563eb','#16a34a','#ea580c','#9333ea','#db2777'];const index=warehouses.indexOf(name);return palette[(index<0?0:index)%palette.length];};
  const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
  return <section className="mt-5">
   <div className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5">
