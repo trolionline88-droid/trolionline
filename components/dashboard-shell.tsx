@@ -108,7 +108,7 @@ export default function DashboardShell({
   const groups = role === 'seller' ? sellerGroups : adminGroups;
   const base = role === 'seller' ? '/seller' : '/admin';
   const brand = (
-    <Link href={base} onClick={() => setOpen(false)} className="flex items-center gap-1 text-xl font-black tracking-tight text-white">
+    <Link href={base} onClick={() => setOpen(false)} className="flex items-center gap-1 text-xl font-black tracking-tight text-[#172033]">
       troli<span className="text-[#f47732]">online.</span>
     </Link>
   );
@@ -121,20 +121,27 @@ export default function DashboardShell({
         );
         const expanded = expandedGroups[group.title] ?? true;
         const groupId = `dashboard-nav-group-${role}-${index}`;
+        const groupStyle = group.title === 'MENU TROLIONLINE'
+          ? 'bg-[#f47732] text-white'
+          : group.title === 'MENU MULTIDROPSHIP'
+            ? 'bg-[#2874b9] text-white'
+            : group.title === 'MENU UMUM'
+              ? 'bg-[#4b8b62] text-white'
+              : 'bg-[#f3e9d5] text-[#594b35]';
 
         return (
-          <section key={group.title}>
+          <section key={group.title} className="rounded-xl bg-white p-2 shadow-sm">
             <button
               type="button"
               aria-expanded={expanded}
               aria-controls={groupId}
               onClick={() => setExpandedGroups((current) => ({ ...current, [group.title]: !expanded }))}
-              className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-extrabold tracking-[.16em] text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f47732]"
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-black tracking-[.12em] transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f47732] ${groupStyle}`}
             >
               <span>{group.title}</span>
               <span aria-hidden="true" className={`text-sm transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>⌄</span>
             </button>
-            <div id={groupId} hidden={!expanded} className={expanded ? 'pt-1' : 'hidden'}>
+            <div id={groupId} hidden={!expanded} className={expanded ? 'pt-2' : 'hidden'}>
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const active = !!item.href && (
@@ -149,7 +156,7 @@ export default function DashboardShell({
                       aria-current={active ? 'page' : undefined}
                       title={item.hint}
                       onClick={() => setOpen(false)}
-                      className={`flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f47732] ${active ? 'bg-[#f47732] text-white shadow-sm' : 'text-white hover:bg-white/15 hover:text-white'}`}
+                      className={`flex min-h-10 items-center justify-between rounded-xl border border-slate-100 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f47732] ${active ? 'border-[#f47732] bg-orange-50 text-[#a84613] shadow-sm' : ''}`}
                     >
                       <span>{item.label}</span>
                       {active && <span aria-hidden="true" className="text-xs">●</span>}
@@ -184,18 +191,18 @@ export default function DashboardShell({
         aria-label="Menu utama"
         aria-hidden={!open && !isDesktop}
         inert={!open && !isDesktop}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,280px)] flex-col border-r border-white/10 bg-[#101d38] px-4 py-5 shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,280px)] flex-col border-r border-white/10 bg-[#f5f2e9] px-4 py-5 shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="mb-5 flex items-center justify-between px-2">
           {brand}
-          <button type="button" onClick={() => setOpen(false)} aria-label="Tutup menu" className="rounded-lg p-2 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f47732] lg:hidden">✕</button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Tutup menu" className="rounded-lg p-2 text-slate-700 hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f47732] lg:hidden">✕</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">{nav}</div>
-        <div className="mt-5 border-t border-white/15 pt-4">
+        <div className="mt-5 border-t border-slate-300 pt-4">
           <form action="/auth/signout" method="post">
-            <button type="submit" className="w-full rounded-xl border border-white/25 px-3 py-2.5 text-left text-sm font-bold text-white hover:bg-white/10">↪ Keluar</button>
+            <button type="submit" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-left text-sm font-bold text-slate-800 hover:bg-slate-50">↪ Keluar</button>
           </form>
-          <p className="mt-3 px-2 text-[10px] text-slate-300">TROLIONLINE · Ruang usaha digitalmu</p>
+          <p className="mt-3 px-2 text-[10px] text-slate-600">TROLIONLINE · Ruang usaha digitalmu</p>
         </div>
       </aside>
 
