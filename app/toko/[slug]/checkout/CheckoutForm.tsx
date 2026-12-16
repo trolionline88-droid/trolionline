@@ -14,7 +14,8 @@ const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>prod
 export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],paymentMethods}:Props){
  const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [isCod,setIsCod]=useState(false);const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
  const hasPhysical=products.some(p=>p.productType!=='digital');
- const canOfferCod=hasPhysical&&products.every(p=>p.productType!=='digital'&&p.allowCod);
+ const physicalProducts=products.filter(p=>p.productType!=='digital');
+  const canOfferCod=physicalProducts.length>0&&physicalProducts.every(p=>p.allowCod);
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
  const shippingTotal=shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.price||0),0);
  const shippingPlatformFee=Math.min(Math.round(shippingTotal*0.04),3000);
@@ -132,7 +133,7 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
    {!isCod&&<section className="space-y-3">
     <h2 className="font-extrabold">Metode pembayaran</h2>
     <p className="text-xs text-slate-600">Pilih metode sekarang. Setelah pesanan dibuat, detail rekening/QRIS akan langsung ditampilkan bersama formulir upload bukti pembayaran.</p>
-    {paymentMethods.length>0?<div className="space-y-2">{paymentMethods.map(method=><label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 '+(paymentMethodId===method.id?'border-blue-600 bg-blue-50':'bg-white')}><input type="radio" name="checkout-payment-method" checked={paymentMethodId===method.id} onChange={()=>setPaymentMethodId(method.id)} className="mt-1"/><span><b>{method.label}</b><span className="block text-xs text-slate-500">{method.method_type==='bank'?'Transfer bank':method.method_type==='qris'?'QRIS':'E-wallet'}{method.provider_name?' · '+method.provider_name:''}</span></span></label>)}</div>:<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Penjual belum mengaktifkan rekening, QRIS, atau e-wallet. Pesanan transfer belum dapat dibuat. Hubungi penjual.</p>}
+    {paymentMethods.length>0?<div className="space-y-2">{paymentMethods.map(method=><label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 '+(paymentMethodId===method.id?'border-blue-600 bg-blue-50':'bg-white')}><input type="radio" name="checkout-payment-method" checked={paymentMethodId===method.id} onChange={()=>setPaymentMethodId(method.id)} className="mt-1"/><span><b>{method.label}</b><span className="block text-xs text-slate-500">{method.method_type==='bank'?'Transfer bank':method.method_type==='qris'?'QRIS':'E-wallet'}{method.provider_name?' · '+method.provider_name:''}</span>{method.account_number&&<span className="mt-1 block text-sm font-bold tracking-wide">{method.account_number}</span>}{method.account_holder&&<span className="block text-xs text-slate-600">Atas nama: {method.account_holder}</span>}{method.image_url&&<img src={method.image_url} alt={'QR pembayaran '+method.label} className="mt-2 h-24 w-24 rounded-lg border object-contain"/>}</span></label>)}</div>:<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Penjual belum mengaktifkan rekening, QRIS, atau e-wallet. Pesanan transfer belum dapat dibuat. Hubungi penjual.</p>}
    </section>}
 
    {hasPhysical&&<section className="space-y-3">
@@ -141,7 +142,7 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
       <input type="checkbox" checked={isCod} disabled={!codAvailable} onChange={e=>{if(e.target.checked)selectCod();else setIsCod(false);}} className="mt-1"/>
       <span><b>Gunakan COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Jika tidak diaktifkan, pembayaran dilakukan melalui metode transfer yang dipilih di atas.</span>{!canOfferCod&&<span className="mt-1 block text-xs text-amber-700">COD belum diaktifkan pada semua produk di keranjang oleh penjual.</span>}{canOfferCod&&!codAvailable&&<span className="mt-1 block text-xs text-amber-700">Belum ada layanan kurir COD yang tersedia untuk alamat ini.</span>}{canOfferCod&&codAvailable&&<span className="mt-1 block text-xs text-emerald-700">Tersedia. Sistem akan memilih layanan kurir yang mendukung COD.</span>}</span>
      </label>
-    </section>}}
+    </section>}
 
    <label className="block text-sm font-bold">Kode kupon (opsional)
     <input maxLength={32} value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())} placeholder="Masukkan kode kupon" className="mt-2 w-full rounded-xl border px-4 py-3 uppercase font-normal" />
