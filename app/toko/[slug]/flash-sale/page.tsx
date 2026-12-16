@@ -11,7 +11,7 @@ function promoPrice(price:number,promo:{discount_type:string;discount_value:numb
 export default async function StoreFlashSalePage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const db=createAdminClient();
  const {data:store}=await db.from('storefronts').select('id,store_name,store_slug,store_logo_url,store_theme_color').eq('store_slug',slug).maybeSingle();if(!store)notFound();
- const {data:m}=await db.from('profiles').select('seller_status,membership_status,membership_expires_at').eq('id',store.id).maybeSingle();
+ const {data:m}=await db.from('profiles').select('seller_status,membership_status,membership_expires_at,store_background_color').eq('id',store.id).maybeSingle();
  if(!m||m.seller_status!=='active'||m.membership_status!=='active'||!m.membership_expires_at||new Date(m.membership_expires_at)<=new Date())notFound();
  const now=new Date().toISOString();
  const {data:promos}=await db.from('promos').select('id,name,product_ids,discount_type,discount_value,flash_start,flash_end,flash_stock').eq('owner_id',store.id).eq('kind','flash_sale').eq('is_active',true).lte('flash_start',now).gt('flash_end',now);
@@ -27,7 +27,7 @@ export default async function StoreFlashSalePage({params}:{params:Promise<{slug:
   const best=applicable.map(promo=>({promo,price:promoPrice(Number(p.price)||0,promo)})).sort((a,b)=>a.price-b.price)[0];
   return {...p,price:Number(p.price)||0,flashPrice:best?.price??(Number(p.price)||0),promoName:best?.promo.name||'',promoDiscount:best?.promo.discount_value||0,promoType:best?.promo.discount_type||'percent',flashEnd:best?.promo.flash_end||null,stock:Number(p.stock)||0,image:Array.isArray(p.image_urls)?p.image_urls[0]||null:null};
  }).filter(p=>p.flashPrice<p.price);
- return <main className="min-h-screen bg-slate-50" style={{'--store-color':store.store_theme_color||'#2563eb'} as React.CSSProperties}>
+ return <main className="min-h-screen" style={{'--store-color':store.store_theme_color||'#2563eb','--store-bg':m.store_background_color||'#C8E6C9',backgroundColor:m.store_background_color||'#C8E6C9'} as React.CSSProperties}>
   <header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"><Link href={'/toko/'+slug} className="font-black">{store.store_name}</Link><Link href="/keranjang" className="rounded-xl border px-4 py-2 text-sm font-bold">Keranjang</Link></div></header>
   <div className="mx-auto max-w-6xl px-4 py-8"><Link href={'/toko/'+slug} className="text-sm font-bold text-[var(--store-color)]">← Kembali ke toko</Link>
    <section className="mt-5 rounded-3xl bg-slate-950 p-6 text-white sm:p-9"><p className="text-xs font-extrabold tracking-[.2em] text-orange-300">PROMO WAKTU TERBATAS</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">Flash Sale</h1><p className="mt-2 text-sm text-slate-300">Harga spesial untuk produk pilihan selama periode promo dan kuota masih tersedia.</p></section>
