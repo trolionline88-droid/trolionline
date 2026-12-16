@@ -28,14 +28,16 @@ export async function GET(request:Request){
   const items=Array.isArray(order.items)?order.items as OrderItem[]:[];
   if(!items.length||items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||Number(x.quantity)<1))return NextResponse.json({error:'Detail produk pesanan belum valid.'},{status:409});
   const productIds=[...new Set(items.map(x=>String(x.product_id)))];
-  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,type,weight_gram,warehouse_id,name').eq('owner_id',order.store_id).in('id',productIds);
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,type,weight_gram,warehouse_id,source_dropship_product_id,name').eq('owner_id',order.store_id).in('id',productIds);
   if(productError||!products||products.length!==productIds.length)return NextResponse.json({error:'Data produk atau berat barang belum lengkap.'},{status:409});
+  const origins=await resolveFulfillmentOrigins(admin,order.store_id,products);
+  if(!origins.ok)return NextResponse.json({error:origins.error},{status:409});
   const productMap=new Map(products.map(x=>[x.id,x]));const grouped=new Map<string,OrderItem[]>();
-  for(const item of items){const product=productMap.get(String(item.product_id));if(product?.type==='digital')continue;const warehouseId=item.warehouse_id||product?.warehouse_id;if(!warehouseId)return NextResponse.json({error:'Salah satu produk belum memiliki gudang pengiriman.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
+  for(const item of items){const product=productMap.get(String(item.product_id));if(product?.type==='digital')continue;const warehouseId=product?origins.warehouseByProductId.get(product.id):null;if(!warehouseId||(item.warehouse_id&&item.warehouse_id!==warehouseId))return NextResponse.json({error:'Gudang asal pada rincian pesanan tidak cocok dengan gudang produk/supplier.'},{status:409});const list=grouped.get(warehouseId)||[];list.push(item);grouped.set(warehouseId,list);}
   if(grouped.size===0)return NextResponse.json({error:'Pesanan ini hanya berisi produk digital dan tidak memerlukan pengiriman.'},{status:409});
   if(!order.buyer_address_region_id)return NextResponse.json({error:'Wilayah tujuan pembeli belum lengkap.'},{status:409});
   const warehouseIds=[...grouped.keys()];
-  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').eq('owner_id',order.store_id).in('id',warehouseIds);
+  const {data:warehouses,error:warehouseError}=await admin.from('warehouses').select('id,owner_id,name,address_region_id,mengantar_address_id,is_active').in('id',warehouseIds);
   if(warehouseError||!warehouses||warehouses.length!==warehouseIds.length)return NextResponse.json({error:'Satu atau lebih gudang pengiriman tidak ditemukan.'},{status:409});
   const {data:quotedRows,error:quotedError}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,request_state,cargo').eq('order_id',order.id);
   if(quotedError)return NextResponse.json({error:'Pilihan kurir yang disimpan penjual belum dapat dimuat.'},{status:500});
