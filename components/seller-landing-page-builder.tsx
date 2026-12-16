@@ -10,9 +10,7 @@ const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,55)||'landing-page';
 function initialBlocks(p:Product):Block[]{return[
 {id:crypto.randomUUID(),type:'hero',title:p.name,text:p.description||'Temukan produk pilihan dengan kualitas terbaik.',image:p.image_urls?.[0]||'',visible:true},
-{id:crypto.randomUUID(),type:'benefits',title:'Mengapa memilih produk ini?',text:'Kualitas pilihan
-Praktis digunakan
-Pesan dengan mudah',visible:true},
+{id:crypto.randomUUID(),type:'benefits',title:'Mengapa memilih produk ini?',text:'Kualitas pilihan\nPraktis digunakan\nPesan dengan mudah',visible:true},
 {id:crypto.randomUUID(),type:'image',title:'Lihat detail produk',text:'',image:p.image_urls?.[0]||'',visible:true},
 {id:crypto.randomUUID(),type:'flash_sale',title:'Penawaran spesial',text:'Dapatkan produk ini sekarang dengan harga terbaik.',visible:true},
 {id:crypto.randomUUID(),type:'cta',title:'Pesan sekarang',text:'Pilih varian dan lanjutkan ke checkout aman TROLIONLINE.',visible:true}
