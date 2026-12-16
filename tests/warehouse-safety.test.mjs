@@ -19,7 +19,7 @@ test('checkout validates seller warehouses and maps dropship products only to th
   const origins=readFileSync('lib/commerce/fulfillment-origin.ts','utf8');
   assert.match(checkout,/resolveFulfillmentOrigins\(admin,store\.id,products\|\|\[\]\)/);
   assert.match(origins,/from\('dropship_products'\)/);
-  assert.match(origins,/warehouse\\?\\.owner_id\\s*===\\s*null\\s*&&\\s*warehouse\\?\\.kind\\s*===\\s*'supplier'/);
-  assert.match(origins,/warehouse\\?\\.owner_id\\s*===\\s*storeId/);
+  assert.match(origins,/warehouse\?\.owner_id\s*===\s*null\s*&&\s*warehouse\?\.kind\s*===\s*'supplier'/);
+  assert.match(origins,/warehouse\?\.owner_id\s*===\s*storeId/);
   assert.match(origins,/!warehouse\.is_active/);
 });
