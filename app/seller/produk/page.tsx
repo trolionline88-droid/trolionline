@@ -515,19 +515,19 @@ export default function ProductsPage() {
               <span className="text-sm text-slate-500">{rows.length} produk</span>
             </div>
             {rows.length ? rows.map(product => (
-              <div key={product.id} className="flex items-center gap-3 border-b py-4">
-                {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-12 w-12 rounded-xl object-cover" />}
+              <div key={product.id} className="flex items-start gap-3 border-b py-4">
+                {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{product.name}</p>
                   <p className="text-sm text-slate-500">{money(product.price)} · Modal {money(Number(product.modal_price||0))} · {variantStocks[product.id] !== undefined ? 'Stok variasi '+variantStocks[product.id] : 'Stok '+product.stock} · {product.is_active ? 'Ditampilkan' : 'Draf'} · {product.type==='digital'?'Produk digital':'Volume '+(product.volume_p||'—')+' cm³'}</p>
-                </div>
-                <div className="flex shrink-0 flex-col gap-2">
-                  <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-2 text-sm font-bold">Ubah</button>
-                  {product.type==='fisik' && <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-2 text-center text-sm font-bold">Variasi</Link>}
-                  <button disabled={busy} onClick={() => void toggle(product)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-50">
-                    {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
-                  </button>
-                  <button disabled={busy} onClick={() => void remove(product)} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 disabled:opacity-50">Hapus</button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button onClick={() => startEdit(product)} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button>
+                    {product.type==='fisik' && <Link href={'/seller/produk/'+product.id+'/variasi'} className="rounded-lg border px-3 py-1.5 text-center text-xs font-bold">Variasi</Link>}
+                    <button disabled={busy} onClick={() => void toggle(product)} className="rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50">
+                      {product.is_active ? 'Sembunyikan' : 'Tampilkan'}
+                    </button>
+                    <button disabled={busy} onClick={() => void remove(product)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:opacity-50">Hapus</button>
+                  </div>
                 </div>
               </div>
             )) : <p className="py-8 text-center text-slate-500">Belum ada produk.</p>}
