@@ -1,4 +1,5 @@
 import { createAdminClient } from '../supabase/admin';
+import { resolveFulfillmentOrigins } from '../commerce/fulfillment-origin';
 
 export type CheckoutQuoteRate = {
   courier: string;
@@ -72,7 +73,7 @@ export async function getStorefrontShippingQuotes(
   for (const item of requested) quantityByProduct.set(item.productId,(quantityByProduct.get(item.productId)||0)+item.quantity);
   const ids = [...quantityByProduct.keys()];
   const {data: products,error: productError} = await admin.from('products')
-    .select('id,owner_id,name,type,price,weight_gram,warehouse_id,is_active,allow_cod')
+    .select('id,owner_id,name,type,price,weight_gram,warehouse_id,source_dropship_product_id,is_active,allow_cod')
     .eq('owner_id',storeId).in('id',ids);
   if (productError || !products || products.length !== ids.length) {
     return {ok:false,status:409,error:'Data produk untuk menghitung ongkir belum lengkap.'};
@@ -80,13 +81,12 @@ export async function getStorefrontShippingQuotes(
   if (products.some(p=>p.is_active !== true)) return {ok:false,status:409,error:'Salah satu produk sudah tidak aktif di toko.'};
   const physical = products.filter(p=>p.type !== 'digital');
   if (!physical.length) return {ok:true,groups:[]};
-  const warehouseIds = [...new Set(physical.map(p=>p.warehouse_id).filter((x):x is string=>typeof x==='string'&&!!x))];
-  if (warehouseIds.length !== new Set(physical.map(p=>p.warehouse_id)).size || !warehouseIds.length) {
-    return {ok:false,status:409,error:'Salah satu produk fisik belum memiliki gudang asal.'};
-  }
+  const origins = await resolveFulfillmentOrigins(admin,storeId,products);
+  if (!origins.ok) return {ok:false,status:409,error:origins.error};
+  const warehouseIds = [...new Set(physical.map(p=>origins.warehouseByProductId.get(p.id)).filter((id):id is string=>!!id))];
   const {data: warehouses,error: warehouseError} = await admin.from('warehouses')
     .select('id,name,is_active,address_region_id,mengantar_address_id')
-    .eq('owner_id',storeId).in('id',warehouseIds);
+    .in('id',warehouseIds);
   if (warehouseError || !warehouses || warehouses.length !== warehouseIds.length) {
     return {ok:false,status:409,error:'Data gudang asal belum dapat diperiksa.'};
   }
@@ -96,7 +96,7 @@ export async function getStorefrontShippingQuotes(
     if (!warehouse || !warehouse.is_active || !warehouse.mengantar_address_id || !/^[a-f0-9]{24}$/i.test(warehouse.address_region_id || '')) {
       return {ok:false,status:409,error:'Gudang '+(warehouse?.name || '')+' belum aktif atau belum disinkronkan ke Mengantar.'};
     }
-    const items = physical.filter(p=>p.warehouse_id===warehouseId);
+    const items = physical.filter(p=>origins.warehouseByProductId.get(p.id)===warehouseId);
     let grams = 0;
     let quantity = 0;
     for (const product of items) {
