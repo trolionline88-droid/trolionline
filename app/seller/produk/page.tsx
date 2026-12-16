@@ -90,6 +90,7 @@ export default function ProductsPage() {
     const { data, error } = await db.from('products')
       .select('id,type,allow_cod,modal_price,reseller_price,reseller_min_qty,reseller_tiers,show_reseller_price,sold_count,name,description,category,price,stock,is_active,sku,image_urls,weight_gram,volume_p,warehouse_id,digital_link,digital_file_type,marketplace_links')
       .eq('owner_id', user.id)
+      .is('source_dropship_product_id', null)
       .order('created_at', { ascending: false });
     if (error) setError('Produk belum dapat dimuat.');
     else setRows((data || []) as Product[]);
