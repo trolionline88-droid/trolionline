@@ -122,12 +122,12 @@ export default function DashboardShell({
         const expanded = expandedGroups[group.title] ?? true;
         const groupId = `dashboard-nav-group-${role}-${index}`;
         const groupStyle = group.title === 'MENU TROLIONLINE'
-          ? 'bg-[#f47732] text-white'
+          ? 'bg-[#F9D8BC] text-[#75421F]'
           : group.title === 'MENU MULTIDROPSHIP'
-            ? 'bg-[#2874b9] text-white'
+            ? 'bg-[#D5E9F8] text-[#245477]'
             : group.title === 'MENU UMUM'
-              ? 'bg-[#4b8b62] text-white'
-              : 'bg-[#f3e9d5] text-[#594b35]';
+              ? 'bg-[#D9EBDD] text-[#315B3C]'
+              : 'bg-[#FFF2D9] text-[#665332]';
 
         return (
           <section key={group.title} className="rounded-xl bg-white p-2 shadow-sm">
@@ -191,7 +191,7 @@ export default function DashboardShell({
         aria-label="Menu utama"
         aria-hidden={!open && !isDesktop}
         inert={!open && !isDesktop}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,280px)] flex-col border-r border-white/10 bg-[#f5f2e9] px-4 py-5 shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,280px)] flex-col border-r border-white/10 bg-[#FFF9EF] px-4 py-5 shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="mb-5 flex items-center justify-between px-2">
           {brand}
