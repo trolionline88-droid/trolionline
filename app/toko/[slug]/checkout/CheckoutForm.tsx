@@ -117,7 +117,7 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
        {shippingGroups.length>0&&!quoteLoading&&<div className="mt-3 space-y-1 rounded-xl bg-white p-3 text-sm">
         {shippingGroups.map(group=><div key={group.warehouseId} className="flex justify-between gap-3"><span className="text-slate-600">{group.warehouse}</span><b>{money(group.estimates[selectedRates[group.warehouseId]??0]?.price||0)}</b></div>)}
         <div className="flex justify-between border-t pt-2"><span className="font-bold">Total ongkir</span><b className="text-base">{money(shippingTotal)}</b></div>
-        {canOfferCod&&<div className="flex justify-between"><span>Estimasi biaya COD</span><b>{codAvailable?money(shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.codFee||0),0)):'Kurir tidak mendukung COD'}</b></div>}
+        {hasPhysical&&<div className="flex justify-between"><span>Estimasi biaya COD</span><b>{!canOfferCod?'Tidak diaktifkan penjual':codAvailable?money(shippingGroups.reduce((sum,g)=>sum+(g.estimates[selectedRates[g.warehouseId]??0]?.codFee||0),0)):'Belum ada tarif kurir COD'}</b></div>}
        </div>}
       </section>
      </>
