@@ -11,10 +11,14 @@ test('seller tracking endpoint scopes every order lookup to the signed-in seller
   assert.match(tracking,/\.eq\('store_id',user\.id\)/);
   assert.match(tracking,/auth\.getUser\(\)/);
 });
-test('checkout only loads products, warehouses and promos owned by the store',()=>{
+test('checkout scopes store products and promos while validating seller or mapped admin supplier origins',()=>{
+  const origins=readFileSync('lib/commerce/fulfillment-origin.ts','utf8');
   assert.match(checkout,/\.from\('products'\)[\s\S]*?\.eq\('owner_id',store\.id\)/);
-  assert.match(checkout,/\.from\('warehouses'\)[\s\S]*?\.eq\('owner_id',store\.id\)/);
+  assert.match(checkout,/resolveFulfillmentOrigins\(admin,store\.id,products\|\|\[\]\)/);
   assert.match(checkout,/\.from\('promos'\)[\s\S]*?\.eq\('owner_id',store\.id\)/);
+  assert.match(origins,/warehouse\?\.owner_id\s*===\s*null\s*&&\s*warehouse\?\.kind\s*===\s*'supplier'/);
+  assert.match(origins,/warehouse\?\.owner_id\s*===\s*storeId/);
+  assert.match(origins,/!warehouse\.is_active/);
 });
 test('seller warehouse operations are owner-scoped',()=>{
   assert.match(warehouse,/\.from\('warehouses'\)[\s\S]*?\.eq\('owner_id',user\.id\)/);
