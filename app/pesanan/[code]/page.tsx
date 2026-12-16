@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '../../../lib/supabase/admin';
-import PaymentProofForm from './PaymentProofForm';
+import PaymentMethodPicker from './PaymentMethodPicker';
 import { canSubmitOrderPaymentProof } from '../../../lib/commerce/payment-proof';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +31,7 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
   const { data: store } = await admin.from('profiles')
     .select('store_name,bank_name,bank_account_number,bank_account_name,qris_url').eq('id', order.store_id).maybeSingle();
   const items = Array.isArray(order.items) ? order.items as Item[] : [];
+  const {data:paymentMethods}=await admin.from('seller_payment_methods').select('id,method_type,label,provider_name,account_number,account_holder,image_url').eq('seller_id',order.store_id).eq('is_active',true).order('sort_order').order('created_at');
   const {data:shipmentRows}=await admin.from('order_shipments').select('warehouse_id,courier,service,shipping_cost,weight_gram,quantity,cargo').eq('order_id',order.id).order('created_at');
   const shipmentWarehouseIds=[...new Set((shipmentRows||[]).map(row=>row.warehouse_id))];
   const shipmentWarehouseResult=shipmentWarehouseIds.length?await admin.from('warehouses').select('id,name').in('id',shipmentWarehouseIds):null;const shipmentWarehouses=shipmentWarehouseResult?.data||[];
@@ -92,10 +93,9 @@ export default async function GuestOrderTrackingPage({ params, searchParams }: {
       </div>)}</div>
     </section>}
     {order.is_cod&&<section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6"><h2 className="font-extrabold text-emerald-950">Pesanan dengan COD</h2><p className="mt-2 text-sm text-emerald-800">Pesanan ini menggunakan Bayar di Tempat. Tidak perlu transfer ke rekening toko sekarang. Siapkan pembayaran saat kurir mengantarkan pesanan. Biaya COD: {money(order.cod_fee||0)}.</p></section>}
-    {canPay && !order.is_cod && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Informasi pembayaran</h2>
-      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Silakan transfer sesuai total pesanan. Penjual akan memeriksa bukti pembayaran sebelum membuka akses produk digital.':'Ongkir sudah dihitung berdasarkan alamat tujuan dan pilihan kurir. Transfer sesuai total akhir yang tertera. Jika bukti sebelumnya ditolak, kirim bukti yang sudah diperbaiki.'}</p>
-      {order.payment_method_snapshot&&typeof order.payment_method_snapshot==='object'&&Object.keys(order.payment_method_snapshot).length>0?<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{(order.payment_method_snapshot as any).label}</p><p className="mt-1 text-xs text-slate-500">{(order.payment_method_snapshot as any).method_type==='bank'?'Transfer bank':(order.payment_method_snapshot as any).method_type==='qris'?'QRIS':'E-wallet'} · {(order.payment_method_snapshot as any).provider_name||''}</p>{(order.payment_method_snapshot as any).account_number&&<p className="mt-2 font-extrabold">{(order.payment_method_snapshot as any).account_number}</p>}{(order.payment_method_snapshot as any).account_holder&&<p className="text-slate-500">a.n. {(order.payment_method_snapshot as any).account_holder}</p>}{(order.payment_method_snapshot as any).image_url&&<img src={(order.payment_method_snapshot as any).image_url} alt="QRIS toko" className="mt-3 max-h-64 rounded-lg border bg-white object-contain"/>}</div>:<>{store?.bank_name&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{store.bank_name}</p><p className="mt-1">{store.bank_account_number}</p><p className="text-slate-500">a.n. {store.bank_account_name}</p></div>}{store?.qris_url&&<a className="mt-3 inline-block font-bold text-blue-700 underline" href={store.qris_url} target="_blank" rel="noreferrer" referrerPolicy="no-referrer">Lihat QRIS toko</a>}</>}
-      <PaymentProofForm code={code} token={token} />
+    {canPay && !order.is_cod && <section className="rounded-3xl border bg-white p-6"><h2 className="font-extrabold">Pilih metode pembayaran</h2>
+      <p className="mt-2 text-sm text-slate-600">{digitalOnly?'Pesanan berhasil dibuat. Pilih metode pembayaran untuk melihat rekening atau QRIS, lalu unggah bukti transfer.':'Pesanan berhasil dibuat. Pilih rekening bank, QRIS, atau e-wallet untuk melihat detail pembayaran, kemudian unggah bukti transfer.'}</p>
+      <PaymentMethodPicker code={code} token={token} methods={paymentMethods||[]} initialSnapshot={order.payment_method_snapshot}/>
     </section>}
     <p className="px-2 text-center text-xs text-slate-500">Tautan ini bersifat rahasia. Jangan bagikan kepada orang lain. Tautan berlaku selama 30 hari.</p>
   </section></main>;
