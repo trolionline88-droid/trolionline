@@ -4,15 +4,14 @@ import MengantarAddressPicker, { type AddressRegion } from '../../../../componen
 import { useRouter } from 'next/navigation';
 type Tier={min_qty:number;price:number};
 type Product={id:string;warehouseId:string|null;productType:'fisik'|'digital';allowCod:boolean;variantId:string|null;variantName:string|null;name:string;price:number;stock:number;image:string|null;quantity:number;wholesaleTiers?:Tier[]};
-type PaymentMethod={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
 type ShippingRate={courier:string;service:string;serviceCode:string;price:number;estimatedDate:string;cargo:boolean;minimumWeightCargo:number;unsupportedCod:boolean;codFee:number};
 type ShippingGroup={warehouseId:string;warehouse:string;weightKg:number;weightGrams:number;quantity:number;estimates:ShippingRate[]};
 type OriginLocation={id:string;name:string;address:string;province:string;city:string;district:string;village:string;postalCode:string;picName:string;phone:string};
-type Props={slug:string;products:Product[];paymentMethods:PaymentMethod[];setupWarnings?:string[];origins?:OriginLocation[]};
+type Props={slug:string;products:Product[];setupWarnings?:string[];origins?:OriginLocation[]};
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const displayUnitPrice=(product:Product)=>product.wholesaleTiers?.filter(t=>product.quantity>=t.min_qty).sort((a,b)=>b.min_qty-a.min_qty)[0]?.price??product.price;
-export default function CheckoutForm({slug,products,paymentMethods,setupWarnings=[],origins=[]}:Props){
- const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [paymentMethodId,setPaymentMethodId]=useState(paymentMethods[0]?.id||'');const [isCod,setIsCod]=useState(false);const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
+export default function CheckoutForm({slug,products,setupWarnings=[],origins=[]}:Props){
+ const router=useRouter();const [name,setName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');const [region,setRegion]=useState<AddressRegion|null>(null);const [promoCode,setPromoCode]=useState('');const [insurance,setInsurance]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [isCod,setIsCod]=useState(false);const [shippingGroups,setShippingGroups]=useState<ShippingGroup[]>([]);const [selectedRates,setSelectedRates]=useState<Record<string,number>>({});const [quoteLoading,setQuoteLoading]=useState(false);const [quoteError,setQuoteError]=useState('');
  const hasPhysical=products.some(p=>p.productType!=='digital');
  const canOfferCod=hasPhysical&&products.every(p=>p.productType!=='digital'&&p.allowCod);
  const subtotal=products.reduce((sum,p)=>sum+displayUnitPrice(p)*p.quantity,0);
@@ -36,14 +35,14 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
  },[slug,region?.id,region?.postalCode,products,hasPhysical]);
 
  async function submit(e:FormEvent){e.preventDefault();setError('');if(isCod&&!codAvailable){setError('COD tidak tersedia untuk pilihan kurir atau produk ini. Pilih layanan lain atau pembayaran transfer.');return;}if(hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x))){setError(quoteError||'Tunggu sampai ongkir berhasil dihitung dan pilih layanan kurir untuk setiap gudang.');return;}setBusy(true);
-  try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,variantId:p.variantId,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:hasPhysical?address:'',buyerRegion:hasPhysical?region:null,shippingSelections:hasPhysical?shippingSelections:[],insurance:hasPhysical&&insurance,promoCode,paymentMode:isCod?'cod':'transfer',paymentMethodId:isCod?null:paymentMethodId})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
+  try{const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({storeSlug:slug,items:products.map(p=>({productId:p.id,variantId:p.variantId,quantity:p.quantity})),buyerName:name,buyerPhone:phone,buyerAddress:hasPhysical?address:'',buyerRegion:hasPhysical?region:null,shippingSelections:hasPhysical?shippingSelections:[],insurance:hasPhysical&&insurance,promoCode,paymentMode:isCod?'cod':'transfer'})});const data=await res.json();if(!res.ok){setError(data.error||'Pesanan belum berhasil dibuat.');return;}
    try{const key='trolionline-cart-v1';const raw=localStorage.getItem(key);const lines=raw?JSON.parse(raw):[];localStorage.setItem(key,JSON.stringify(Array.isArray(lines)?lines.filter((x:any)=>!products.some(p=>p.id===x.productId&&(p.variantId||null)===(x.variantId||null))):[]));}catch{}
    router.push('/pesanan/'+encodeURIComponent(data.code)+'?token='+encodeURIComponent(data.trackingToken));
   }catch{setError('Koneksi terganggu. Coba kembali.');}finally{setBusy(false);}
  }
  return (
   <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border bg-white p-6 shadow-sm">
-   {(setupWarnings.length>0||(paymentMethods.length===0&&!codAvailable))&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}{paymentMethods.length===0&&<li>Penjual belum mengaktifkan metode pembayaran. Penjual perlu menambahkan rekening bank, QRIS, atau e-wallet terlebih dahulu.</li>}</ul></section>}
+   {(setupWarnings.length>0)&&<section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><b>Pesanan belum dapat dikirim</b><ul className="mt-2 list-disc space-y-1 pl-5">{setupWarnings.map((warning,i)=><li key={i}>{warning}</li>)}</ul></section>}
    <section className="space-y-3 rounded-2xl bg-slate-50 p-4">
     <h2 className="font-extrabold">Ringkasan produk ({products.length})</h2>
     {products.map(product => (
@@ -125,24 +124,13 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
     )}
    </section>
 
-   <section className="space-y-3">
-    <h2 className="font-extrabold">Pilih metode pembayaran</h2>
-    {canOfferCod&&<><label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}><input type="radio" name="paymentMode" checked={isCod} disabled={!codAvailable} onChange={()=>setIsCod(true)} className="mt-1"/><span><b>COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Bayar kepada kurir saat pesanan diterima. Pilihan ini hanya aktif jika seluruh produk mengizinkan COD dan kurir mendukungnya.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span></label><label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(!isCod?"border-blue-600 bg-blue-50":"bg-white")}><input type="radio" name="paymentMode" checked={!isCod} onChange={()=>setIsCod(false)} className="mt-1"/><span><b>Transfer ke penjual</b><span className="block text-xs text-slate-600">Bayar melalui rekening, QRIS, atau e-wallet toko.</span></span></label></>}
-    {!isCod&&paymentMethods.length > 0 ? (
-     paymentMethods.map(method => (
-      <label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 ' + (paymentMethodId === method.id ? 'border-blue-600 bg-blue-50' : 'bg-white')}>
-       <input required type="radio" name="paymentMethod" value={method.id} checked={paymentMethodId === method.id} onChange={() => setPaymentMethodId(method.id)} className="mt-1" />
-       <span className="min-w-0 flex-1">
-        <b>{method.label}</b>
-        <span className="block text-xs text-slate-500">{method.method_type === 'bank' ? 'Transfer bank' : method.method_type === 'qris' ? 'QRIS' : 'E-wallet'}{method.provider_name ? ' · ' + method.provider_name : ''}</span>
-        <span className="mt-1 block text-xs text-slate-500">Detail rekening atau QRIS akan ditampilkan setelah pesanan dibuat.</span>
-       </span>
-      </label>
-     ))
-    ) : (!isCod&&!canOfferCod ? (
-     <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Toko belum menyediakan metode pembayaran. Hubungi penjual atau coba kembali setelah metode pembayaran tersedia.</p>
-    ) : null)}
-   </section>
+   {canOfferCod&&<section className="space-y-3">
+    <h2 className="font-extrabold">Opsi COD</h2>
+    <label className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(isCod?"border-emerald-600 bg-emerald-50":"bg-white")}>
+     <input type="checkbox" checked={isCod} disabled={!codAvailable} onChange={e=>setIsCod(e.target.checked)} className="mt-1"/>
+     <span><b>Gunakan COD — Bayar di Tempat</b><span className="block text-xs text-slate-600">Jika tidak diaktifkan, pilih transfer bank, QRIS, atau e-wallet setelah pesanan dibuat.</span>{!codAvailable&&<span className="mt-1 block text-xs text-amber-700">COD tidak tersedia untuk kurir atau alamat yang dipilih.</span>}</span>
+    </label>
+   </section>}
 
    <label className="block text-sm font-bold">Kode kupon (opsional)
     <input maxLength={32} value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())} placeholder="Masukkan kode kupon" className="mt-2 w-full rounded-xl border px-4 py-3 uppercase font-normal" />
@@ -171,7 +159,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
    </div>
 
    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-   <button disabled={busy || (!isCod&&(!paymentMethods.length || !paymentMethodId)) || setupWarnings.length>0 || (hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x))) || (isCod&&!codAvailable)} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : hasPhysical&&quoteLoading ? 'Menghitung ongkir...' : isCod ? 'Buat pesanan COD' : 'Buat pesanan'}</button>
+   <button disabled={busy || setupWarnings.length>0 || (hasPhysical&&(quoteLoading||!shippingGroups.length||shippingSelections.some(x=>!x))) || (isCod&&!codAvailable)} className="w-full rounded-xl bg-blue-600 px-5 py-3 font-extrabold text-white disabled:opacity-60">{busy ? 'Menyimpan pesanan...' : hasPhysical&&quoteLoading ? 'Menghitung ongkir...' : isCod ? 'Buat pesanan COD' : 'Buat pesanan'}</button>
    <p className="text-xs text-slate-500">Tidak perlu membuat akun untuk memesan. Simpan tautan privat pesanan yang muncul setelah checkout. Produk dari toko berbeda harus checkout secara terpisah.</p>
   </form>
  );
