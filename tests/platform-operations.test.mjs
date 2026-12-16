@@ -246,14 +246,14 @@ test('checkout creates transfer orders before buyer selects a seller-owned activ
   const order = read('app/pesanan/[code]/page.tsx');
   const picker = read('app/pesanan/[code]/PaymentMethodPicker.tsx');
   const methodRoute = read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
-  assert.doesNotMatch(checkout, /from\\('seller_payment_methods'\\)/);
+  assert.doesNotMatch(checkout, /from\('seller_payment_methods'\)/);
   assert.doesNotMatch(form, /paymentMethodId|paymentMethods/);
   assert.match(checkout, /const paymentMethod=null/);
   assert.match(checkout, /payment_method_snapshot:isCod\?\{method_type:'cod'/);
   assert.match(order, /PaymentMethodPicker/);
-  assert.match(picker, /seller_payment_methods/);
-  assert.match(methodRoute, /\\.eq\\('seller_id',order\\.store_id\\)/);
-  assert.match(methodRoute, /\\.eq\\('is_active',true\\)/);
+  assert.match(methodRoute, /from\('seller_payment_methods'\)/);
+  assert.match(methodRoute, /\.eq\('seller_id',order\.store_id\)/);
+  assert.match(methodRoute, /\.eq\('is_active',true\)/);
 });
 
 test('seller payment method management supports bank, QRIS, and e-wallet', () => {
@@ -514,12 +514,12 @@ test('E12 transfer payment method is selected after order creation and must belo
   const route=read('app/api/checkout/route.ts');
   const picker=read('app/pesanan/[code]/PaymentMethodPicker.tsx');
   const methodRoute=read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
-  assert.doesNotMatch(route,/from\\('seller_payment_methods'\\)/);
+  assert.doesNotMatch(route,/from\('seller_payment_methods'\)/);
   assert.match(route,/const paymentMethod=null/);
   assert.match(route,/payment_method_snapshot:isCod\?\{method_type:'cod'/);
-  assert.match(picker,/seller_payment_methods/);
-  assert.match(methodRoute,/\\.eq\\('seller_id',order\\.store_id\\)/);
-  assert.match(methodRoute,/\\.eq\\('is_active',true\\)/);
+  assert.match(methodRoute,/from\('seller_payment_methods'\)/);
+  assert.match(methodRoute,/\.eq\('seller_id',order\.store_id\)/);
+  assert.match(methodRoute,/\.eq\('is_active',true\)/);
 });
 
 test('H05-H06 buyer proof upload is validated and Admin membership review records approve or reject',()=>{
