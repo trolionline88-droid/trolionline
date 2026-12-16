@@ -34,6 +34,7 @@ type Product = {
 };
 type Warehouse = { id: string; name: string; is_active: boolean };
 type SellerCategory = { id: string; name: string };
+type ProductVariantDraft = { id?: string; name: string; sku: string; price: string; stock: string; is_active: boolean };
 
 const money = (n: number) => new Intl.NumberFormat('id-ID', {
   style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
@@ -51,6 +52,7 @@ export default function ProductsPage() {
   const [volume, setVolume] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
+  const [productVariants, setProductVariants] = useState<ProductVariantDraft[]>([]);
   const [name, setName] = useState('');
   const [productType, setProductType] = useState('fisik');
   const [allowCod, setAllowCod] = useState(false);
@@ -101,9 +103,23 @@ export default function ProductsPage() {
 
   useEffect(() => { void load(); }, []);
 
-  function startEdit(product: Product) {
+  async function startEdit(product: Product) {
     setEditing(product);
     setFormOpen(true);
+    setProductVariants([]);
+    const db = createClient();
+    const { data: variantRows, error: variantError } = await db.from('product_variants')
+      .select('id,name,sku,price,stock,is_active')
+      .eq('product_id', product.id)
+      .order('created_at');
+    if (variantError) {
+      setError('Variasi produk belum dapat dimuat. Coba buka kembali formulir edit.');
+      return;
+    }
+    setProductVariants((variantRows || []).map(v => ({
+      id: v.id, name: v.name, sku: v.sku || '', price: String(v.price ?? 0),
+      stock: String(v.stock ?? 0), is_active: v.is_active !== false,
+    })));
     setName(product.name);
     setProductType(product.type || 'fisik');
     setAllowCod(Boolean(product.allow_cod));
@@ -129,6 +145,7 @@ export default function ProductsPage() {
   function resetForm() {
     setEditing(null);
     setFormOpen(false);
+    setProductVariants([]);
     setName('');
     setProductType('fisik');
     setAllowCod(false);
@@ -154,6 +171,18 @@ export default function ProductsPage() {
     const parsedResellerTiers = resellerTiers.map(t=>({min_qty:Number(t.min_qty),price:Number(t.price)})).sort((a,b)=>a.min_qty-b.min_qty);
     const parsedModalPrice = modalPrice.trim() ? Number(modalPrice) : 0;
     const parsedStock = Number(stock);
+    const parsedVariants = productType === 'fisik' ? productVariants.map(v => ({
+      ...v, name: v.name.trim(), sku: v.sku.trim().toUpperCase(),
+      parsedPrice: Number(v.price), parsedStock: Number(v.stock),
+    })) : [];
+    const variantSkus = parsedVariants.map(v => v.sku).filter(Boolean);
+    if (parsedVariants.length > 100 || parsedVariants.some(v =>
+      !v.name || v.name.length > 80 || !Number.isSafeInteger(v.parsedPrice) || v.parsedPrice < 0 ||
+      !Number.isSafeInteger(v.parsedStock) || v.parsedStock < 0 || v.parsedStock > 10000000
+    ) || new Set(variantSkus).size !== variantSkus.length) {
+      setError('Periksa nama, SKU, harga, dan stok setiap variasi. SKU tidak boleh duplikat.');
+      return;
+    }
     if (!name.trim() || name.trim().length > 120 ||
         !Number.isSafeInteger(parsedPrice) || parsedPrice < 1 ||
         (productType==='fisik' && !isValidResellerTiers(parsedResellerTiers,parsedPrice)) ||
@@ -227,6 +256,7 @@ export default function ProductsPage() {
       digital_file_type: productType === 'digital' ? 'link' : null,
     };
 
+    let savedProductId = editing?.id || '';
     const result = editing
       ? await db.from('products').update(values).eq('id', editing.id).eq('owner_id', user.id)
       : await db.from('products').insert({
@@ -234,7 +264,7 @@ export default function ProductsPage() {
           owner_id: user.id,
           sku: 'TL-' + crypto.randomUUID().slice(0, 8).toUpperCase(),
           is_active: false,
-        });
+        }).select('id').single();
 
     if (result.error) {
       if (uploadedPaths.length) await db.storage.from('products').remove(uploadedPaths);
@@ -243,6 +273,68 @@ export default function ProductsPage() {
         : 'Produk belum tersimpan. Periksa kembali data dan izin toko.');
       setBusy(false);
       return;
+    }
+    if (!editing) savedProductId = result.data?.id || '';
+    if (!savedProductId) {
+      if (uploadedPaths.length) await db.storage.from('products').remove(uploadedPaths);
+      setError('ID produk belum berhasil diperoleh. Silakan coba kembali.');
+      setBusy(false);
+      return;
+    }
+
+    const existingVariantIds = new Set(productVariants.flatMap(v => v.id ? [v.id] : []));
+    const newVariants = parsedVariants.filter(v => !v.id);
+    if (newVariants.length) {
+      const { data: insertedVariants, error: insertVariantError } = await db.from('product_variants')
+        .insert(newVariants.map(v => ({
+          product_id: savedProductId, name: v.name, sku: v.sku || null,
+          price: v.parsedPrice, stock: v.parsedStock, is_active: v.is_active,
+        })))
+        .select('id,name,sku,price,stock,is_active');
+      if (insertVariantError) {
+        if (!editing) await db.from('products').delete().eq('id', savedProductId).eq('owner_id', user.id);
+        if (uploadedPaths.length) await db.storage.from('products').remove(uploadedPaths);
+        setError(insertVariantError.code === '23505'
+          ? 'SKU variasi sudah digunakan. Periksa kembali SKU setiap variasi.'
+          : 'Produk belum disimpan karena variasinya gagal dibuat. Periksa izin dan data variasi.');
+        setBusy(false);
+        return;
+      }
+      const insertedByName = new Map((insertedVariants || []).map(v => [v.name + '|' + (v.sku || ''), v]));
+      setProductVariants(current => current.map(v => {
+        if (v.id) return v;
+        const saved = insertedByName.get(v.name.trim() + '|' + v.sku.trim().toUpperCase());
+        return saved ? { ...v, id: saved.id } : v;
+      }));
+    }
+
+    for (const variant of parsedVariants.filter(v => v.id)) {
+      const { error: updateVariantError } = await db.from('product_variants')
+        .update({ name: variant.name, sku: variant.sku || null, price: variant.parsedPrice,
+          stock: variant.parsedStock, is_active: variant.is_active, updated_at: new Date().toISOString() })
+        .eq('id', variant.id!)
+        .eq('product_id', savedProductId);
+      if (updateVariantError) {
+        setError(updateVariantError.message.includes('stock is reserved')
+          ? 'Produk tersimpan, tetapi stok variasi tidak dapat diubah karena masih ada pesanan yang menahan stok.'
+          : 'Produk tersimpan, tetapi sebagian variasi gagal diperbarui. Periksa kembali variasi lalu simpan ulang.');
+        setBusy(false);
+        return;
+      }
+    }
+
+    const retainedVariantIds = new Set(parsedVariants.flatMap(v => v.id ? [v.id] : []));
+    const removedVariantIds = Array.from(existingVariantIds).filter(id => !retainedVariantIds.has(id));
+    if (removedVariantIds.length) {
+      const { error: deactivateError } = await db.from('product_variants')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('product_id', savedProductId)
+        .in('id', removedVariantIds);
+      if (deactivateError) {
+        setError('Produk tersimpan, tetapi variasi yang dihapus belum berhasil dinonaktifkan.');
+        setBusy(false);
+        return;
+      }
     }
 
     if (removedPhotos.length) {
@@ -359,6 +451,33 @@ export default function ProductsPage() {
                 <input readOnly value={Number(price)>0 ? (((Number(price)-Number(modalPrice||0))/Number(price))*100).toFixed(1)+'%' : '0.0%'} className="mt-1 w-full rounded-xl border bg-slate-50 px-3 py-3 font-normal text-slate-700" />
               </label>
               {productType === 'fisik' && <section className="sm:col-span-2 rounded-xl border border-blue-200 bg-blue-50/50 p-4"><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={allowCod} onChange={e=>setAllowCod(e.target.checked)} className="mt-1"/><span><b>Izinkan pembayaran COD (Bayar di Tempat)</b><span className="mt-1 block text-xs font-normal text-slate-600">Jika diaktifkan, pembeli dapat memilih COD hanya pada layanan kurir dan wilayah yang mendukung COD. Jika tidak, pilihan COD tidak akan muncul untuk produk ini.</span></span></label></section>}
+              {productType === 'fisik' && <section className="sm:col-span-2 rounded-xl border border-violet-200 bg-violet-50/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><h3 className="text-sm font-extrabold text-violet-950">Variasi produk</h3>
+                    <p className="mt-1 text-xs font-normal text-slate-600">Tambahkan ukuran, warna, rasa, atau pilihan lainnya langsung saat membuat produk. Setiap variasi memiliki harga dan stok sendiri.</p></div>
+                  <button type="button" disabled={productVariants.length>=100} onClick={()=>setProductVariants(old=>[...old,{name:'',sku:'',price:'0',stock:'0',is_active:true}])} className="rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold disabled:opacity-50">+ Tambah variasi</button>
+                </div>
+                {productVariants.length===0 ? <p className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-500">Produk tanpa variasi menggunakan harga dan stok utama produk.</p> :
+                  productVariants.map((variant,index)=><div key={variant.id||'new-'+index} className="mt-3 grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-2">
+                    <label className="text-xs font-bold">Nama variasi
+                      <input required maxLength={80} value={variant.name} onChange={e=>setProductVariants(old=>old.map((v,i)=>i===index?{...v,name:e.target.value}:v))} placeholder="Contoh: Merah / Ukuran L" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"/>
+                    </label>
+                    <label className="text-xs font-bold">SKU (opsional)
+                      <input maxLength={60} value={variant.sku} onChange={e=>setProductVariants(old=>old.map((v,i)=>i===index?{...v,sku:e.target.value}:v))} placeholder="SKU variasi" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"/>
+                    </label>
+                    <label className="text-xs font-bold">Harga variasi (Rp)
+                      <input required type="number" min="0" step="1" value={variant.price} onChange={e=>setProductVariants(old=>old.map((v,i)=>i===index?{...v,price:e.target.value}:v))} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"/>
+                      <span className="mt-1 block font-normal text-slate-500">Isi 0 untuk mengikuti harga utama produk.</span>
+                    </label>
+                    <label className="text-xs font-bold">Stok variasi
+                      <input required type="number" min="0" step="1" value={variant.stock} onChange={e=>setProductVariants(old=>old.map((v,i)=>i===index?{...v,stock:e.target.value}:v))} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"/>
+                    </label>
+                    <div className="flex items-center justify-between gap-2 sm:col-span-2">
+                      <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={variant.is_active} onChange={e=>setProductVariants(old=>old.map((v,i)=>i===index?{...v,is_active:e.target.checked}:v))}/>Aktif di toko</label>
+                      <button type="button" onClick={()=>setProductVariants(old=>old.filter((_,i)=>i!==index))} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600">Hapus variasi</button>
+                    </div>
+                  </div>)}
+              </section>}
               {productType === 'fisik' && <label className="block text-sm font-bold">Stok tersedia
                 <input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-3 font-normal" />
               </label>}
