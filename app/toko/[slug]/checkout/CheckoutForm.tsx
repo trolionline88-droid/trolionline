@@ -135,9 +135,7 @@ export default function CheckoutForm({slug,products,paymentMethods,setupWarnings
        <span className="min-w-0 flex-1">
         <b>{method.label}</b>
         <span className="block text-xs text-slate-500">{method.method_type === 'bank' ? 'Transfer bank' : method.method_type === 'qris' ? 'QRIS' : 'E-wallet'}{method.provider_name ? ' · ' + method.provider_name : ''}</span>
-        {method.account_number && <span className="mt-1 block text-sm font-bold">{method.account_number}</span>}
-        {method.account_holder && <span className="block text-xs text-slate-500">a.n. {method.account_holder}</span>}
-        {method.image_url && <img src={method.image_url} alt="QRIS" className="mt-2 max-h-40 rounded-lg border bg-white object-contain" />}
+        <span className="mt-1 block text-xs text-slate-500">Detail rekening atau QRIS akan ditampilkan setelah pesanan dibuat.</span>
        </span>
       </label>
      ))
