@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '../../../../../lib/supabase/server';
 import {createAdminClient} from '../../../../../lib/supabase/admin';
+import {resolveFulfillmentOrigins} from '../../../../../lib/commerce/fulfillment-origin';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const validCourierCode=(value:string)=>/^[a-z0-9][a-z0-9_-]{1,39}$/i.test(value)&&!value.toLowerCase().endsWith('cargo');
