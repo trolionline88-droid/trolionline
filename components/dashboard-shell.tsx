@@ -63,6 +63,7 @@ export default function DashboardShell({
       { label: 'Produk Saya', href: '/seller/produk' },
       { label: 'Kategori Produk', href: '/seller/kategori' },
       { label: 'Promo dan Diskon', href: '/seller/promo' },
+      { label: 'Landing Page Builder', href: '/seller/landing-page' },
       { label: 'Pesanan', href: '/seller/pesanan' },
       { label: 'Gudang', href: '/seller/gudang' },
       { label: 'Banner & Info', href: '/seller/banner' },
@@ -113,7 +114,7 @@ export default function DashboardShell({
         ? 'multidropship'
         : ['/seller/domain', '/seller/pengaturan', '/seller/pembayaran'].some(isPath)
           ? 'settings'
-          : ['/seller/produk', '/seller/kategori', '/seller/promo', '/seller/pesanan', '/seller/gudang', '/seller/banner'].some(isPath)
+          : ['/seller/produk', '/seller/kategori', '/seller/promo', '/seller/landing-page', '/seller/pesanan', '/seller/gudang', '/seller/banner'].some(isPath)
             ? 'trolionline'
             : 'general')
     : (['/admin/multidropship', '/admin/produk-dropship', '/admin/supplier-dropship', '/admin/kategori-dropship', '/admin/pesanan-dropship'].some(isPath)
