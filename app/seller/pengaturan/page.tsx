@@ -19,7 +19,7 @@ const linkPlatforms:LinkPlatform[]=[
  {name:'Email',kind:'web',icon:'✉',placeholder:'mailto:halo@tokosaya.com'},
  {name:'Telegram',kind:'social',icon:'➤',placeholder:'https://t.me/namatoko'}
 ];
-const validLinks=(links:StoreLink[])=>links.length<=30&&links.every(x=>x.name.length>0&&x.name.length<=40&&/^https:\/\//i.test(x.url)&&x.url.length<=500);
+const validLinks=(links:StoreLink[])=>links.length<=30&&links.every(x=>x.name.length>0&&x.name.length<=40&&(/^(https:\/\/|mailto:)/i.test(x.url))&&x.url.length<=500);
 export default function SellerSettings(){
  const [id,setId]=useState('');const [store,setStore]=useState('');const [storeSlug,setStoreSlug]=useState('');const [description,setDescription]=useState('');
  const [bank,setBank]=useState('');const [account,setAccount]=useState('');const [holder,setHolder]=useState('');
