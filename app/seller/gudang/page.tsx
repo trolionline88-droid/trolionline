@@ -79,6 +79,22 @@ export default function WarehousesPage(){
     }catch(e){setError(e instanceof Error?e.message:'Sinkronisasi pickup gagal. Silakan coba kembali.');}
     finally{setSyncingWarehouse(null);}
   }
+  async function deleteWarehouse(item:Warehouse){
+    if(!window.confirm('Hapus gudang "'+item.name+'"? Gudang yang masih dipakai produk atau riwayat transaksi tidak dapat dihapus.'))return;
+    setError('');setMessage('');
+    if(item.is_active&&rows.filter(x=>x.is_active).length<=1){setError('Gudang aktif terakhir tidak dapat dihapus. Aktifkan gudang lain terlebih dahulu.');return;}
+    const db=createClient();
+    const {data:used,error:lookupError}=await db.from('products').select('id').eq('owner_id',userId).eq('warehouse_id',item.id).limit(1);
+    if(lookupError){setError('Pemakaian gudang belum dapat diperiksa. Coba kembali.');return;}
+    if(used?.length){setError('Gudang masih dipakai produk. Pindahkan produk ke gudang lain terlebih dahulu.');return;}
+    setBusy(true);
+    const {error:deleteError}=await db.from('warehouses').delete().eq('id',item.id).eq('owner_id',userId);
+    setBusy(false);
+    if(deleteError){setError(deleteError.code==='23503'?'Gudang masih terkait riwayat pengiriman/transaksi sehingga tidak dapat dihapus.':'Gudang belum berhasil dihapus. Coba kembali.');return;}
+    setMessage('Gudang berhasil dihapus.');
+    if(editing===item.id)reset();
+    await load();
+  }
   async function setWarehouseActive(id:string,next:boolean){
     setError('');setMessage('');
     const activeCount=rows.filter(x=>x.is_active).length;
@@ -136,7 +152,7 @@ export default function WarehousesPage(){
             <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-[#14213d]">{item.name}</h3><p className="text-xs text-slate-500">{item.code||'Tanpa kode'} · {[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')||'Wilayah belum diisi'}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{item.is_active?'Aktif':'Nonaktif'}</span></div>
             {item.address&&<p className="mt-2 text-xs text-slate-600">{item.address}</p>}
             <p className="mt-1 text-xs text-slate-500">{item.pic_name||'PIC belum diisi'} {item.phone?'· '+item.phone:''}</p>
-            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});setRegion({id:item.address_region_id||'',province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={!item.is_active||syncingWarehouse===item.id} onClick={()=>void syncPickup(item.id)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-700 disabled:opacity-40">{syncingWarehouse===item.id?'Menyinkronkan...':item.mengantar_address_id?'Sinkronkan ulang pickup':'Sinkronkan pickup Mengantar'}</button><button onClick={()=>void setWarehouseActive(item.id,!item.is_active)} className={item.is_active?'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700':'rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700'}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></div>
+            <div className="mt-3 flex gap-2"><button onClick={()=>{setEditing(item.id);setDraft({name:item.name,code:item.code||'',address:item.address||'',city:item.city||'',phone:item.phone||'',pic_name:item.pic_name||''});setRegion({id:item.address_region_id||'',province:item.province||'',city:item.city||'',cityRaw:item.city||'',district:item.district||'',village:item.village||'',postalCode:item.postal_code||'',destinationCode:item.destination_code||'',originCode:item.origin_code||'',label:[item.province,item.city,item.district,item.village,item.postal_code].filter(Boolean).join(', ')});}} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Ubah</button><button disabled={!item.is_active||syncingWarehouse===item.id} onClick={()=>void syncPickup(item.id)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-700 disabled:opacity-40">{syncingWarehouse===item.id?'Menyinkronkan...':item.mengantar_address_id?'Sinkronkan ulang pickup':'Sinkronkan pickup Mengantar'}</button><button onClick={()=>void setWarehouseActive(item.id,!item.is_active)} className={item.is_active?'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700':'rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700'}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button><button disabled={busy} onClick={()=>void deleteWarehouse(item)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 disabled:opacity-50">Hapus</button></div>
           </article>):<div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Belum ada gudang. Tambahkan lokasi penyimpanan pertamamu.</div>}
         </section>
       </div>
