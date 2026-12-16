@@ -1,7 +1,9 @@
-import {notFound} from 'next/navigation';\nimport type {Metadata} from 'next';
+import {notFound} from 'next/navigation';
+import type {Metadata} from 'next';
 import PublicLandingPage from '../../../components/public-landing-page';
 import {createAdminClient} from '../../../lib/supabase/admin';
-export const dynamic='force-dynamic';\nexport async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const db=createAdminClient();const {data}=await db.from('store_landing_pages').select('title,seo_title,seo_description,og_image,status').eq('slug',slug).eq('status','published').maybeSingle();if(!data)return {title:'Halaman tidak ditemukan'};const title=data.seo_title||data.title;const description=data.seo_description||'Lihat penawaran produk di TROLIONLINE.';return {title,description,openGraph:{title,description,images:data.og_image?[data.og_image]:[]},twitter:{card:'summary_large_image',title,description,images:data.og_image?[data.og_image]:[]}}}
+export const dynamic='force-dynamic';
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const db=createAdminClient();const {data}=await db.from('store_landing_pages').select('title,seo_title,seo_description,og_image,status').eq('slug',slug).eq('status','published').maybeSingle();if(!data)return {title:'Halaman tidak ditemukan'};const title=data.seo_title||data.title;const description=data.seo_description||'Lihat penawaran produk di TROLIONLINE.';return {title,description,openGraph:{title,description,images:data.og_image?[data.og_image]:[]},twitter:{card:'summary_large_image',title,description,images:data.og_image?[data.og_image]:[]}}}
 export default async function LandingPagePublic({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;if(!/^[a-z0-9-]{2,80}$/.test(slug))notFound();const db=createAdminClient();
  const {data:page}=await db.from('store_landing_pages').select('id,owner_id,product_id,slug,title,content,status,seo_title,seo_description,og_image').eq('slug',slug).eq('status','published').maybeSingle();if(!page)notFound();
