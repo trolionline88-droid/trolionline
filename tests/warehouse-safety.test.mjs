@@ -15,8 +15,11 @@ test('warehouse deactivation protects the last active warehouse and active produ
   assert.match(warehouse,/\.eq\('warehouse_id',id\)\.eq\('is_active',true\)/);
   assert.match(warehouse,/Pindahkan produk tersebut ke gudang lain/);
 });
-test('checkout rejects products assigned to inactive or foreign warehouses',()=>{
-  assert.match(checkout,/\.from\('warehouses'\)\.select\('id,is_active'\)\.eq\('owner_id',store\.id\)/);
-  assert.match(checkout,/activeWarehouseIds\.has\(p\.warehouse_id\)/);
-  assert.match(checkout,/gudang yang belum aktif/);
+test('checkout validates seller warehouses and maps dropship products only to their active admin supplier warehouse',()=>{
+  const origins=readFileSync('lib/commerce/fulfillment-origin.ts','utf8');
+  assert.match(checkout,/resolveFulfillmentOrigins\(admin,store\.id,products\|\|\[\]\)/);
+  assert.match(origins,/from\('dropship_products'\)/);
+  assert.match(origins,/warehouse\?\.owner_id===null&&warehouse\?\.kind==='supplier'/);
+  assert.match(origins,/warehouse\?\.owner_id===storeId/);
+  assert.match(origins,/!warehouse\.is_active/);
 });
