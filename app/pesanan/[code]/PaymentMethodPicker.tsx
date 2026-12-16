@@ -1,0 +1,15 @@
+'use client';
+import {useState} from 'react';
+import PaymentProofForm from './PaymentProofForm';
+type Method={id:string;method_type:'bank'|'qris'|'ewallet';label:string;provider_name:string|null;account_number:string|null;account_holder:string|null;image_url:string|null};
+export default function PaymentMethodPicker({code,token,methods,initialSnapshot}:{code:string;token:string;methods:Method[];initialSnapshot:Method|null}){
+ const [selected,setSelected]=useState<Method|null>(initialSnapshot);const [choice,setChoice]=useState(initialSnapshot?.id||'');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ async function save(){if(!choice||busy)return;setBusy(true);setError('');try{const response=await fetch('/api/pesanan/'+encodeURIComponent(code)+'/metode-pembayaran',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,paymentMethodId:choice})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Pilihan pembayaran gagal disimpan.');setSelected(result.method);}catch(e){setError(e instanceof Error?e.message:'Terjadi kendala.');}finally{setBusy(false);}}
+ return <div className="mt-4 space-y-4">
+ {!selected&&<><div className="space-y-2">{methods.map(method=><label key={method.id} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 '+(choice===method.id?'border-blue-600 bg-blue-50':'bg-white')}><input type="radio" name="order-payment-method" checked={choice===method.id} onChange={()=>setChoice(method.id)} className="mt-1"/><span><b>{method.label}</b><span className="block text-xs text-slate-500">{method.method_type==='bank'?'Transfer bank':method.method_type==='qris'?'QRIS':'E-wallet'}{method.provider_name?' · '+method.provider_name:''}</span></span></label>)}</div>
+ {methods.length===0&&<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Penjual belum mengaktifkan rekening, QRIS, atau e-wallet. Hubungi penjual.</p>}
+ {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+ <button type="button" disabled={!choice||busy} onClick={save} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-50">{busy?'Menyimpan pilihan...':'Gunakan metode pembayaran ini'}</button></>}
+ {selected&&<><div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold">{selected.label}</p><p className="mt-1 text-xs text-slate-500">{selected.method_type==='bank'?'Transfer bank':selected.method_type==='qris'?'QRIS':'E-wallet'} · {selected.provider_name||''}</p>{selected.account_number&&<p className="mt-2 font-extrabold">{selected.account_number}</p>}{selected.account_holder&&<p className="text-slate-500">a.n. {selected.account_holder}</p>}{selected.image_url&&<img src={selected.image_url} alt="QRIS toko" className="mt-3 max-h-64 rounded-lg border bg-white object-contain"/>}</div><PaymentProofForm code={code} token={token}/></>}
+ </div>;
+}
