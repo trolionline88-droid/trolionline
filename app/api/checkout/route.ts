@@ -4,6 +4,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { calculateCheckoutPricing, CheckoutPricingError, type PricingProduct, type PricingPromo } from '../../../lib/commerce/pricing';
 import { getStorefrontShippingQuotes } from '../../../lib/mengantar/checkout-estimate';
+import { resolveFulfillmentOrigins } from '../../../lib/commerce/fulfillment-origin';
 
 type RequestedItem={productId:string;variantId:string|null;quantity:number};
 export async function POST(request:Request){
@@ -20,7 +21,7 @@ export async function POST(request:Request){
   if(!store||store.seller_status!=='active'||store.membership_status!=='active'||!store.membership_expires_at||new Date(store.membership_expires_at)<=new Date())return NextResponse.json({error:'Toko sedang tidak menerima pesanan.'},{status:404});
   const paymentMethod=null;
   const ids=requested.map(x=>x.productId);
-  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,type,allow_cod,digital_link,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers,weight_gram,warehouse_id').eq('owner_id',store.id).in('id',ids);
+  const {data:products,error:productError}=await admin.from('products').select('id,owner_id,name,type,allow_cod,digital_link,price,stock,is_active,image_urls,reseller_price,reseller_min_qty,reseller_tiers,weight_gram,warehouse_id,source_dropship_product_id').eq('owner_id',store.id).in('id',ids);
   if(productError){console.error('checkout product lookup failed',productError.message);return NextResponse.json({error:'Produk belum dapat diperiksa. Silakan coba kembali.'},{status:500});}
   const byId=new Map((products||[]).map(p=>[p.id,p]));
   if(byId.size!==new Set(requested.map(x=>x.productId)).size)return NextResponse.json({error:'Ada produk yang tidak tersedia di toko ini.'},{status:409});
@@ -45,11 +46,9 @@ export async function POST(request:Request){
   let codFee=0;
   let selectedShipmentRows:Array<{warehouse_id:string;courier:string;service:string;shipping_cost:number;weight_gram:number;quantity:number;cargo:boolean;request_state:'not_requested';created_at:string;updated_at:string}>=[];
   if((products||[]).some(p=>p.type==='digital'&&(!p.digital_link||!/^https?:\/\//i.test(p.digital_link))))return NextResponse.json({error:'Tautan salah satu produk digital belum valid. Hubungi penjual.'},{status:409});
-  const warehouseIds=Array.from(new Set(physicalProducts.map(p=>p.warehouse_id).filter((id):id is string=>typeof id==='string'&&id.length>0)));
-  const {data:warehouseRows,error:warehouseError}=warehouseIds.length?await admin.from('warehouses').select('id,is_active').eq('owner_id',store.id).in('id',warehouseIds):{data:[],error:null};
-  if(warehouseError){console.error('checkout warehouse lookup failed',warehouseError.message);return NextResponse.json({error:'Gudang asal produk belum dapat diperiksa.'},{status:500});}
-  const activeWarehouseIds=new Set((warehouseRows||[]).filter(w=>w.is_active===true).map(w=>w.id));
-  if(physicalProducts.some(p=>!p.warehouse_id||!activeWarehouseIds.has(p.warehouse_id)))return NextResponse.json({error:'Salah satu produk berasal dari gudang yang belum aktif. Penjual perlu mengaktifkan gudang atau memindahkan produk terlebih dahulu.'},{status:409});
+  const fulfillmentOrigins=await resolveFulfillmentOrigins(admin,store.id,products||[]);
+  if(!fulfillmentOrigins.ok)return NextResponse.json({error:fulfillmentOrigins.error},{status:409});
+  const warehouseIdByProduct=fulfillmentOrigins.warehouseByProductId;
   let variants: {id:string;product_id:string;name:string;price:number|null;stock:number|null;is_active:boolean|null}[]=[];
   const {data:variantRows,error:variantError}=await admin.from('product_variants').select('id,product_id,name,price,stock,is_active').in('product_id',ids);
   if(variantError){console.error('checkout variant lookup failed',variantError.message);return NextResponse.json({error:'Pilihan produk belum dapat diperiksa.'},{status:500});}
@@ -97,7 +96,7 @@ export async function POST(request:Request){
   if(hasPhysical){
    if(!providerRegionValid)return NextResponse.json({error:'Alamat tujuan belum memiliki ID tujuan Mengantar yang valid. Pilih kelurahan dan kode pos yang terverifikasi agar ongkir dapat dihitung otomatis.'},{status:400});
    const physicalGoodsValueByWarehouse:Record<string,number>={};
-   for(const [index,item] of items.entries()){const product=physicalProducts.find(p=>p.id===item.product_id);if(product?.warehouse_id)physicalGoodsValueByWarehouse[product.warehouse_id]=(physicalGoodsValueByWarehouse[product.warehouse_id]||0)+codLineTotals[index];}
+   for(const [index,item] of items.entries()){const warehouseId=warehouseIdByProduct.get(item.product_id);if(warehouseId)physicalGoodsValueByWarehouse[warehouseId]=(physicalGoodsValueByWarehouse[warehouseId]||0)+codLineTotals[index];}
    const quoteResult=await getStorefrontShippingQuotes(store.id,requested.map(x=>({productId:x.productId,quantity:x.quantity})),String(buyerRegion!.id),isCod?physicalGoodsValueByWarehouse:0);
    if(!quoteResult.ok)return NextResponse.json({error:quoteResult.error},{status:quoteResult.status});
    if(shippingSelections.some(selection=>!selection||typeof selection.warehouseId!=='string'||typeof selection.courier!=='string'||typeof selection.service!=='string'||typeof selection.serviceCode!=='string')||new Set(shippingSelections.map(selection=>selection.warehouseId)).size!==shippingSelections.length){
@@ -124,7 +123,7 @@ export async function POST(request:Request){
    shippingFeePlatform=Math.min(Math.round(shippingCost*0.04),3000);
   }
 
-  const orderItems=items.map((item,index)=>({...item,line_total:isCod?codLineTotals[index]:item.line_total,product_type:byId.get(item.product_id)?.type==='digital'?'digital':'fisik',warehouse_id:byId.get(item.product_id)?.type==='digital'?null:(byId.get(item.product_id)?.warehouse_id||null)}));
+  const orderItems=items.map((item,index)=>({...item,line_total:isCod?codLineTotals[index]:item.line_total,product_type:byId.get(item.product_id)?.type==='digital'?'digital':'fisik',warehouse_id:byId.get(item.product_id)?.type==='digital'?null:(warehouseIdByProduct.get(item.product_id)||null)}));
   if(orderItems.some(item=>item.product_type!=='digital'&&!item.warehouse_id))return NextResponse.json({error:'Salah satu produk belum ditetapkan ke gudang. Hubungi penjual agar data pengiriman dilengkapi.'},{status:409});
   const code='TRL-'+slug.slice(0,18).toUpperCase()+'-'+randomUUID().slice(0,8).toUpperCase();
   const initialStatus='awaiting_payment';
