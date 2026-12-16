@@ -510,7 +510,17 @@ test('E01 guest checkout does not require a buyer account or login',()=>{
   assert.doesNotMatch(route,/if\(!user\).*401|if\s*\(!user\)\s*return.*401/);
 });
 
-test('seller order list is compact, expands details, confirms received payments and offers WhatsApp notice',()=>{\n const page=read('app/seller/pesanan/page.tsx');\n assert.match(page,/space-y-2/);\n assert.match(page,/Detail pesanan/);\n assert.match(page,/Konfirmasi pembayaran masuk/);\n assert.match(page,/seller_review_order_payment/);\n assert.match(page,/Info konsumen via WhatsApp/);\n assert.match(page,/https:\\/\\/wa\\.me\\//);\n});\n\ntest('E12 transfer payment method is selected after order creation and must belong to the store seller',()=>{
+test('seller order list is compact, expands details, confirms received payments and offers WhatsApp notice',()=>{
+  const page=read('app/seller/pesanan/page.tsx');
+  assert.match(page,/space-y-2/);
+  assert.match(page,/Detail pesanan/);
+  assert.match(page,/Konfirmasi pembayaran masuk/);
+  assert.match(page,/seller_review_order_payment/);
+  assert.match(page,/Info konsumen via WhatsApp/);
+  assert.ok(page.includes('https://wa.me/'));
+});
+
+test('E12 transfer payment method is selected after order creation and must belong to the store seller',()=>{
   const route=read('app/api/checkout/route.ts');
   const picker=read('app/pesanan/[code]/PaymentMethodPicker.tsx');
   const methodRoute=read('app/api/pesanan/[code]/metode-pembayaran/route.ts');
