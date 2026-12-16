@@ -164,7 +164,11 @@ export default function CheckoutForm({slug,products,setupWarnings=[],origins=[],
       <div className="flex justify-between"><span>Estimasi asuransi</span><b>{insurance?money(estimatedInsurance):money(0)}</b></div><div className="flex justify-between border-t pt-2 text-base"><b>Estimasi total pembayaran</b><b>{money(estimatedTotal)}</b></div><p className="pt-1 text-xs text-slate-500">{isCod?'Estimasi yang dibayarkan kepada kurir saat barang diterima.':'Estimasi total transfer ke rekening/metode yang dipilih.'} Diskon produk dan kupon akan mengurangi total; nilai akhir divalidasi ulang saat pesanan dibuat.</p>
      </div>
     ) : (
-     <p className="text-xs text-emerald-700">Tidak ada ongkos kirim. Setelah penjual memeriksa pembayaran, tautan produk digital akan dibuka melalui halaman pesanan privat.</p>
+     <div className="space-y-2 rounded-xl bg-slate-50 p-3">
+      <p className="text-xs text-emerald-700">Produk digital tidak dikenakan ongkos kirim.</p>
+      <div className="flex justify-between"><span>Estimasi total pembayaran</span><b>{money(estimatedTotal)}</b></div>
+      <p className="text-xs text-slate-500">Estimasi sebelum potongan promo/kupon. Nilai akhir divalidasi ulang saat pesanan dibuat.</p>
+     </div>
     )}
    </div>
 
