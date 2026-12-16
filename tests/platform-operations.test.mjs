@@ -794,7 +794,7 @@ test('dropship storefront checkout resolves the admin supplier warehouse as the 
  assert.match(importer,/source_dropship_product_id:p\.id/);
  assert.match(origin,/source_dropship_product_id/);
  assert.match(origin,/from\('dropship_products'\)/);
- assert.match(origin,/warehouse\?\.owner_id===null&&warehouse\?\.kind==='supplier'/);
+ assert.match(origin,/warehouse\\?\\.owner_id\\s*===\\s*null\\s*&&\\s*warehouse\\?\\.kind\\s*===\\s*'supplier'/);
  assert.match(checkoutPage,/resolveFulfillmentOrigins/);
  assert.match(checkoutPage,/warehouseIdByProduct\.get\(p\.id\)/);
  assert.match(checkoutApi,/resolveFulfillmentOrigins/);
