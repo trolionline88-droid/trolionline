@@ -13,3 +13,5 @@ test('public landing page renders theme, gallery, FAQ, countdown and mobile buy 
 test('public route passes saved theme configuration to the renderer',async()=>{const s=await read('app/lp/[slug]/page.tsx');assert.ok(s.includes('content.theme'));assert.ok(s.includes('theme={'))});
 
 test('related products with variants require a variant before existing checkout',async()=>{const p=await read('components/public-landing-page.tsx');const r=await read('app/lp/[slug]/page.tsx');assert.ok(p.includes('Pilih varian untuk semua produk tambahan'));assert.ok(p.includes('extraVariantIds[x.id]'));assert.ok(r.includes('relatedVariantRows'));assert.ok(r.includes('variantsByRelated'))});
+
+test('seller can configure a validated Meta Pixel and public page emits standard funnel events',async()=>{const b=await read('components/seller-landing-page-builder.tsx');const p=await read('components/public-landing-page.tsx');const r=await read('app/lp/[slug]/page.tsx');assert.ok(b.includes('Meta Pixel ID'));for(const e of ['PageView','ViewContent','AddToCart','InitiateCheckout'])assert.ok(p.includes("'"+e+"'"),e);assert.ok(r.includes('pixelId={'))});
