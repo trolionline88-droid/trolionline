@@ -40,7 +40,7 @@
     "test:membership-proof-upload": "node --test tests/membership-proof-upload.test.mjs",
     "test:seller-deposit-proof-upload": "node --test tests/seller-deposit-proof-upload.test.mjs",
     "test:order-privacy": "node --test tests/order-privacy.test.mjs",
-    "test:landing-pages": "node --test tests/landing-page-builder.test.mjs"
+    "test:landing-pages": "node --test tests/landing-page-builder.test.mjs tests/landing-page-analytics.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
