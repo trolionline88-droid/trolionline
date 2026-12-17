@@ -21,3 +21,5 @@ test('public page renders timed promotion popup, order bump label and WhatsApp C
 test('public route passes only validated WhatsApp number and order bump metadata',async()=>{const r=await read('app/lp/[slug]/page.tsx');assert.ok(r.includes('whatsappNumber={'));assert.ok(r.includes('orderBump:Array.isArray'))});
 
 test('seller can export a portable TROLIONLINE landing page design without order or product data',async()=>{const b=await read('components/seller-landing-page-builder.tsx');assert.ok(b.includes("format:'trolionline-landing-page'"));assert.ok(b.includes('JSON.stringify(payload,null,2)'));assert.ok(b.includes('Ekspor desain'));assert.ok(b.includes('URL.createObjectURL'));});
+
+test('landing page design import validates format, component types, size, theme and product references',async()=>{const b=await read('components/seller-landing-page-builder.tsx');for(const token of ["raw?.format!=='trolionline-landing-page'",'file.size>2*1024*1024','raw.content.blocks.length>80','allowedTypes.has(b.type)','startsWith(\'https://\')','relatedProductIds:related','Impor desain','Ekspor desain'])assert.ok(b.includes(token),token);});
