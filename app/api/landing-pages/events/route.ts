@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 
-const allowed = new Set(['PageView','ViewContent','AddToCart','InitiateCheckout','Purchase']);
+// Purchase must never be accepted from this public browser endpoint. It requires a verified order transition.
+const allowed = new Set(['PageView','ViewContent','AddToCart','InitiateCheckout']);
 const clean = (value: unknown, max = 120) => typeof value === 'string' ? value.trim().slice(0,max) || null : null;
 const uuid = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
