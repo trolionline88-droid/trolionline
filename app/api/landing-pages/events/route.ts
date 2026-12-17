@@ -18,13 +18,16 @@ export async function POST(request: Request) {
     }
     const admin = createAdminClient();
     const { data: page } = await admin.from('store_landing_pages')
-      .select('id,owner_id').eq('slug',slug).eq('status','published').maybeSingle();
+      .select('id,owner_id,content').eq('slug',slug).eq('status','published').maybeSingle();
     if (!page) return NextResponse.json({ ok: true });
+    const abTest = page.content && typeof page.content === 'object' ? (page.content as {abTest?:{enabled?:boolean}}).abTest : undefined;
+    const variantKey = abTest?.enabled === true && body?.variantKey === 'b' ? 'b' : 'a';
     const { error } = await admin.from('store_landing_page_events').upsert({
       page_id: page.id,
       owner_id: page.owner_id,
       event_name: eventName,
       event_id: eventId,
+      variant_key: variantKey,
       referrer: clean(body.referrer,300),
       utm_source: clean(body.utm?.source),
       utm_medium: clean(body.utm?.medium),
@@ -55,7 +58,7 @@ export async function GET(request: Request) {
   if (!page) return NextResponse.json({ error: 'Landing page tidak ditemukan.' }, { status: 404 });
   const since = new Date(Date.now()-30*24*60*60*1000).toISOString();
   const { data, error } = await admin.from('store_landing_page_events')
-    .select('event_name,created_at,utm_source,utm_campaign')
+    .select('event_name,created_at,utm_source,utm_campaign,variant_key')
     .eq('owner_id',user.id).eq('page_id',pageId).gte('created_at',since).limit(10000);
   if (error) {
     console.error('landing page analytics read failed', error.message);
@@ -63,9 +66,12 @@ export async function GET(request: Request) {
   }
   const counts: Record<string,number> = {};
   const sources: Record<string,number> = {};
+  const variants: Record<string,Record<string,number>> = {a:{},b:{}};
   for (const row of data || []) {
     counts[row.event_name] = (counts[row.event_name] || 0) + 1;
+    const variant = row.variant_key === 'b' ? 'b' : 'a';
+    variants[variant][row.event_name] = (variants[variant][row.event_name] || 0) + 1;
     if (row.utm_source) sources[row.utm_source] = (sources[row.utm_source] || 0) + 1;
   }
-  return NextResponse.json({ periodDays:30, total:(data||[]).length, counts, sources });
+  return NextResponse.json({ periodDays:30, total:(data||[]).length, counts, sources, variants });
 }
